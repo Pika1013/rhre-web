@@ -582,6 +582,33 @@ export default {
     "Makes a video from beat 0 to the end, looking like presentation mode ({d} in total).": "把第 0 拍到最後做成和展示模式同樣畫面的影片（共 {d}）。",
     "Makes a video from the playback start flag to the end, looking like presentation mode ({d} in total).": "把播放開始的旗子到最後做成和展示模式同樣畫面的影片（共 {d}）。",
     "It waits {s} seconds before playback starts.": "會先等 {s} 秒再開始播放。",
+    "Stored Patterns": "儲存的片段",
+    "Store as pattern": "儲存為片段",
+    "+ Store selected blocks": "＋ 儲存選取的方塊",
+    "Select blocks, then press \"+ Store selected blocks\" to save them with a name (or use \"Store as pattern\" in \"…\" on the edit bar). You can place them in any remix.": "選取方塊後按「＋ 儲存選取的方塊」，就能取名並儲存（也可以用編輯列「…」裡的「儲存為片段」）。在其他混音中也能放置。",
+    "Rename or delete": "改名或刪除",
+    "Clipboard": "剪貼簿",
+    "Paste the blocks you copied": "貼上拷貝的方塊",
+    "{n} blocks": "{n} 個方塊",
+    "No stored patterns yet.": "還沒有儲存的片段。",
+    "Edit pattern": "編輯片段",
+    "Store a pattern": "儲存片段",
+    "You can rename or delete it.": "可以改名或刪除。",
+    "Enter a name to save it. You can place it in any remix from the Stored Patterns tab.": "取個名字後儲存。可以從「儲存的片段」分頁，在其他混音中放置。",
+    "Pattern name": "片段名稱",
+    "A pattern with that name already exists.": "已經有同名的片段。",
+    "Select the blocks you want to store first.": "請先選取要儲存的方塊。",
+    "Renamed to \"{name}\"": "已改名為「{name}」",
+    "Stored \"{name}\". You can place it in any remix from the Stored Patterns tab.": "已儲存「{name}」。可以從「儲存的片段」分頁，在其他混音中放置。",
+    "Delete a pattern": "刪除片段",
+    "Delete \"{name}\"? This can't be undone.": "要刪除「{name}」嗎？刪除後無法復原。",
+    "Deleted \"{name}\"": "已刪除「{name}」",
+    "This pattern could not be loaded.": "無法讀取這個片段。",
+    "Not enough tracks to place this (it uses {n}).": "音軌不夠，無法放置（需要 {n} 條）。",
+    "Icon": "圖示",
+    "Choose icon": "選擇圖示",
+    "No icon": "不使用圖示",
+    "You can now save your own patterns!": "現在可以儲存自己的片段了！",
     "Font": "字型",
     "Your language's own characters stay the same; letters and numbers change.": "介面語言本身的文字維持原樣，只有英文字母和數字的字形會改變。",
     "Background image": "背景圖片",
@@ -725,6 +752,7 @@ export default {
   <li>選取：點方塊。按下「多選」後，點擊就能加入或取消</li>
   <li>框選範圍：長按音軌上的空位後用手指拖曳（電腦直接拖曳即可）</li>
   <li>拷貝、貼上、拆分：從編輯列的「…」（電腦也可以用 Ctrl+C／Ctrl+V）</li>
+  <li>儲存自己的片段：選取方塊後，從編輯列「…」選「儲存為片段」（或「儲存的片段」分頁的「＋ 儲存選取的方塊」）。取名後會存在這台裝置上，可以從「儲存的片段」分頁在其他混音中放置。用名稱右邊的鉛筆可以改名、刪除，或選擇顯示在名稱旁的圖示（小遊戲的圖示）。用喇叭按鈕可以試聽</li>
   <li>移動：拖曳選取的方塊（不能放在重疊的位置）</li>
   <li>調整長度：可以拉長的方塊，選取後兩端會出現白色把手</li>
   <li>刪除、複製、音高、音量：選取後，上方工具列會變成藍色的編輯列（按 ✕ 返回）</li>

@@ -1,13 +1,13 @@
-import { loadRemix, loadRemixJSON, emptyRemixJSON, cleanName, isMulti, DEFAULT_DB_COMMIT, TempoMap, subtitleKind } from './remix.js?v=22';
+import { loadRemix, loadRemixJSON, emptyRemixJSON, cleanName, isMulti, DEFAULT_DB_COMMIT, TempoMap, subtitleKind } from './remix.js?v=23';
 import { analyzeTempo } from './tempo.js?v=2';
 import { AudioEngine, Player, Previewer, renderWav, renderMix, mixEndSec, detectOnset, rhreMusicLeadIn } from './audio.js?v=24';
 import { customRegistry, gameFromJSON, parseLenientJSON } from './db.js?v=12';
-import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=56';
+import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=59';
 import { EditorView, fmtTime, LABELS, applyTheme, FONT, setCanvasFont, loadIcon } from './view.js?v=47';
 import { makeZip, readZip } from './zip.js?v=6';
 import { PLAYALONG_GAME_ID, PlayalongJudge, WINDOW } from './playalong.js?v=4';
 import { canRenderFast, canRecord, renderVideoFast, recordVideoRealtime, makeVideoPreview } from './video.js?v=11';
-import { CHANGELOG } from './changelog.js?v=43';
+import { CHANGELOG } from './changelog.js?v=45';
 import { GAME_NAMES_JA } from './gamenames.js?v=2';
 import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=5';
 import { SongShare, songHash, canShareSongs } from './songshare.js?v=1';
@@ -15,7 +15,7 @@ import { SongShare, songHash, canShareSongs } from './songshare.js?v=1';
 // みんなで編集のリンク（?room=合言葉）で開いたときの合言葉。iPhone の「ホーム画面に追加」の案内にも出す
 const LINK_ROOM = (() => { const c = cleanRoomCode(new URLSearchParams(location.search).get('room')); return isRoomCode(c) ? c : ''; })();
 
-const VERSION = '1.19.0';
+const VERSION = '1.20.0';
 const t2 = t; // ループの変数名 t と重ならないように
 const CUSTOM_GAME_ID = 'custom_web';
 const $ = (id) => document.getElementById(id);
@@ -42,16 +42,18 @@ let multiSelect = false;
 let armed = null; // 置こうとしているデータモデル（一覧で名前を押したもの）
 let pasteArmed = false; // 貼り付ける場所を待っている
 let clipboard = null; // { items: [{ json, dB, dT }], width, height }
+let pasteSrc = null; // 今置こうとしているもの（clipboard か、保存したパターン { uuid, name, items, width, height }）
 const textureImages = new Map(); // texHash → Image
 const undoStack = [];
 const redoStack = [];
 
 const SNAPS = [[1, '1'], [0.5, '1/2'], [0.25, '1/4'], [0.125, '1/8'], [0.0625, '1/16'], [0.03125, '1/32']];
 
-// 並び：シリーズ → 特殊 → 使用中・お気に入り・最近・カスタム（検索は右端に固定）
+// 並び：シリーズ → 保存したパターン → 特殊 → 使用中・お気に入り・最近・カスタム（検索は右端に固定）
 const SERIES_TABS = [
   ['tengoku', 'GBA'], ['ds', 'DS'], ['fever', 'Wii'], ['megamix', '3DS'], ['groove', 'Groove'], ['side', 'サイド'],
-  ['other', 'その他'], ['special', '特殊'], ['used', '使用中'], ['fav', 'お気に入り'], ['recent', '最近'], ['custom', 'カスタム'],
+  ['other', 'その他'], ['stored', '保存したパターン'], ['special', '特殊'], // 保存したパターンは本人の希望で「その他」と「特殊」の間
+  ['used', '使用中'], ['fav', 'お気に入り'], ['recent', '最近'], ['custom', 'カスタム'],
 ];
 let gamesIndex = [];
 
@@ -607,28 +609,44 @@ function copySelection() {
   setStatus(t('{n} 個をコピーしました。貼り付ける場所をタップしてください', { n: sel.length }));
 }
 
-function startPaste() {
-  if (!clipboard) return;
+// src：貼り付けるもの（はじめはコピーしたもの。保存したパターンもここから置く）
+function startPaste(src = clipboard) {
+  if (!src) return;
   if (armed) setArmed(null);
+  pasteSrc = src;
   pasteArmed = true;
-  view.armed = { width: clipboard.width, height: clipboard.height };
+  view.armed = { width: src.width, height: src.height };
   view.dirty = true;
   updateCtxbar();
-  setStatus(t('貼り付ける場所をタップしてください（続けて貼れます）'));
+  setStatus(src.uuid ? t('「{name}」を置く：トラックの空いている所をタップ', { name: src.name }) : t('貼り付ける場所をタップしてください（続けて貼れます）'));
+  if (currentTab === 'stored' && !$('search').value) showStoredList();
 }
 
 function pasteAt(beat, track) {
-  if (!clipboard) return;
-  const tr = clamp(track, 0, Math.max(0, remix.trackCount - clipboard.height));
-  const items = clipboard.items.map((it) => {
+  const src = pasteSrc || clipboard;
+  if (!src) return;
+  const tr = clamp(track, 0, Math.max(0, remix.trackCount - src.height));
+  const items = src.items.map((it) => {
     const c = remix.entFromJSON(it.json);
     c.beat = beat + it.dB;
     c.track = tr + it.dT;
     return c;
   });
-  if (items.some((c) => remix.collides(c.beat, c.track, c.width, c.height))) { toast(t('ほかのブロックと重なるので貼り付けられません'), 2500); return; }
+  if (items.some((c) => remix.collides(c.beat, c.track, c.width, c.height))) {
+    toast(t(src.uuid ? 'ほかのブロックと重なるので置けません' : 'ほかのブロックと重なるので貼り付けられません'), 2500);
+    return;
+  }
   if (!edit(() => { remix.entities.push(...items); })) return;
   view.selection.clear();
+  if (src.uuid) {
+    // 保存したパターンは、一覧から置いたときと同じく編集モードにしない（続けて置ける）。置いた所だけ一瞬光らせる
+    const now = performance.now();
+    for (const c of items) c.flashAt = now;
+    for (const c of items) if (c.o) engine.loadSounds(remix.soundUrlsOf(c.o), remix.db);
+    updateCtxbar();
+    setStatus(`${t('置きました')}：${src.name}`);
+    return;
+  }
   for (const c of items) view.selection.add(c);
   updateCtxbar();
   setStatus(t('{n} 個を貼り付けました', { n: items.length }));
@@ -721,7 +739,9 @@ function updateCtxbar() {
   closeMore();
   if (!remix || !$('coachBar').hidden) { show(false); return; }
   const sel = [...view.selection];
-  if (!sel.length && !multiSelect && !pasteArmed) { show(false); return; }
+  // 保存したパターンを置こうとしているときは、一覧から置くときと同じく編集バーを出さない
+  const pasting = pasteArmed && !pasteSrc?.uuid;
+  if (!sel.length && !multiSelect && !pasting) { show(false); return; }
   const one = sel.length === 1 ? sel[0] : null;
   // 再生中も編集バーは出したまま（右端の再生・一時停止・停止を使えるように）。編集のボタンだけ押せなくする
   const playing = mode === 'playing';
@@ -760,7 +780,8 @@ function openMore(anchor) {
   const canSplit = sel.length === 1 && remix.model.canSplit(sel[0].o);
   m.innerHTML = `<button data-m="copy"${sel.length ? '' : ' disabled'}>${esc(t('コピー'))}</button>`
     + `<button data-m="paste"${clipboard ? '' : ' disabled'}>${esc(t('貼り付け'))}</button>`
-    + `<button data-m="split"${canSplit ? '' : ' disabled'}>${esc(t('分解'))}</button>`;
+    + `<button data-m="split"${canSplit ? '' : ' disabled'}>${esc(t('分解'))}</button>`
+    + `<button data-m="store"${sel.length ? '' : ' disabled'}>${esc(t('パターンとして保存'))}</button>`;
   m.hidden = false;
   const r = anchor.getBoundingClientRect();
   const w = m.offsetWidth;
@@ -803,7 +824,12 @@ function buildTabs() {
     b.textContent = t(label);
     b.dataset.ja = label;
     b.setAttribute('role', 'tab');
-    b.addEventListener('click', () => { $('search').value = ''; currentTab = key; renderGrid(); });
+    b.addEventListener('click', () => {
+      $('search').value = '';
+      currentTab = key;
+      if (key === 'stored') closeFeatureTip('tipStored'); // 開いたら、お知らせはもう出さない
+      renderGrid();
+    });
     tabs.appendChild(b);
   }
   $('search').addEventListener('input', () => renderGrid());
@@ -885,6 +911,9 @@ function renderGrid() {
     return;
   } else if (!q && currentTab === 'custom') {
     renderCustomGrid(grid);
+    return;
+  } else if (!q && currentTab === 'stored') {
+    renderStoredGrid(grid);
     return;
   } else if (!q && (currentTab === 'fav' || currentTab === 'recent')) {
     const ids = currentTab === 'fav' ? (settings.favs || []) : (settings.recent || []);
@@ -1052,6 +1081,7 @@ const isSharedBase = (gid) => !!sharedBasesOf(gid)?.includes(gid);
 
 // extra：一番下に足す項目のまとまり [{ title, objects }]。2 つ以上あるときは、まとまりごとに見出しを付ける
 function showGameList(game, highlightObj, filter, extra) {
+  if (game.id === '__stored') { showStoredList(); return; }
   // 別のミニゲームに変えたときは、右のリストを一番上から（同じゲームを描き直すときは、そのままの位置）
   const changed = !shownGame || shownGame.id !== game.id;
   shownGame = game;
@@ -1767,7 +1797,7 @@ function doAction(act) {
   }
 }
 
-$('menuBtn').addEventListener('click', () => { closeFeatureTip(); $('menuModal').hidden = false; });
+$('menuBtn').addEventListener('click', () => { closeFeatureTip('tipCollab'); $('menuModal').hidden = false; });
 $('menuModal').addEventListener('click', (e) => {
   if (e.target === $('menuModal')) { $('menuModal').hidden = true; return; }
   const act = e.target.closest('[data-act]')?.dataset.act;
@@ -2717,6 +2747,337 @@ async function loadTexturesFromExtra() {
     if (m) await addTextureImage(m[1], f.data);
   }
 }
+
+// ---------------------------------------------------------------- 保存したパターン（v1.20.0。RHRE fresh の Stored Patterns と同じ）
+// 選んだブロックに名前を付けて端末に保存し、どのリミックスでも置ける。中身は RHRE fresh の FileStoredPattern と同じ形
+// { uuid, name, data }。data は RHRE fresh の PatternStoreScreen.entitiesToJson と同じ：ブロックの JSON の並び（文字列）で、
+// いちばん左のブロックを 0 拍目、いちばん下の段を 0 段目にずらしたもの。画像のブロックは、同じ画像の最初の 1 つに
+// 画像そのもの（_textureData_hash と、PNG を base64 にした _textureData_data）を入れる。名前は 40 文字まで、名前の順に並べる
+const PATTERN_NAME_MAX = 40;
+let storedPatterns = [];
+const lowerName = (p) => String(p.name).toLowerCase();
+const sortStoredPatterns = () => storedPatterns.sort((a, b) => (lowerName(a) < lowerName(b) ? -1 : lowerName(a) > lowerName(b) ? 1 : 0));
+store.get('storedPatterns').then((v) => {
+  if (!Array.isArray(v)) return;
+  storedPatterns = v.filter((p) => p && typeof p.uuid === 'string' && typeof p.data === 'string');
+  sortStoredPatterns();
+  if (currentTab === 'stored' && !$('search').value) renderGrid();
+});
+const saveStoredPatterns = () => store.set('storedPatterns', storedPatterns);
+const newUuid = () => (crypto.randomUUID ? crypto.randomUUID()
+  : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) => (c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (c / 4)))).toString(16)));
+function bytesToB64(bytes) {
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+const b64ToBytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+const blockCount = (n) => t('{n} 個のブロック', { n });
+
+// 選んだブロックを、保存する形（文字列）に
+function patternDataOf(sel) {
+  const minB = Math.min(...sel.map((e) => e.beat));
+  const minT = Math.min(...sel.map((e) => e.track));
+  const withTex = new Set();
+  const arr = [...sel].sort((a, b) => a.beat - b.beat || a.track - b.track).map((e) => {
+    const j = remix.entToJSON(e);
+    j.beat = e.beat - minB;
+    j.track = e.track - minT;
+    const h = e.type === 'textureEntity' ? e.extra?.texHash : null;
+    const f = h && !withTex.has(h) ? extraFiles.find((x) => x.name === `${h}.png`) : null;
+    if (f) { j._textureData_hash = h; j._textureData_data = bytesToB64(f.data); withTex.add(h); }
+    return j;
+  });
+  return JSON.stringify(arr);
+}
+const patternSize = (p) => { try { const a = JSON.parse(p.data); return Array.isArray(a) ? a.length : 0; } catch (_) { return 0; } };
+// 保存したパターンの中身（ブロックの JSON の並び）。読めないものは空
+function patternBlocks(p) {
+  let arr;
+  try { arr = JSON.parse(p.data); } catch (_) { arr = null; }
+  return Array.isArray(arr) ? arr.filter((j) => j && typeof j === 'object' && typeof j.datamodel === 'string') : [];
+}
+
+// パターンの名前の横に出すアイコン（ミニゲームのアイコン。本人の希望で、保存したパターンだけ選べる。RHRE fresh には無い）。
+// p.icon はゲームの id。保存したときに、いちばん多く使っているゲームを入れておく（あとから「アイコンを選ぶ」で変えられる）
+function mostUsedGame(games) {
+  const count = new Map();
+  for (const g of games) if (g && !g.id.startsWith('special') && !g.isCustom && gamesIndex.some((x) => x.id === g.id)) count.set(g.id, (count.get(g.id) || 0) + 1);
+  let best = null, n = 0;
+  for (const [id, c] of count) if (c > n) { best = id; n = c; }
+  return best;
+}
+const gameIconUrl = (gid) => `${remix.db.base}games/${gid}/icon.png`;
+function gameIconImg(gid, cls) {
+  const img = document.createElement('img');
+  img.className = cls;
+  img.alt = '';
+  img.loading = 'lazy';
+  img.src = gameIconUrl(gid);
+  img.onerror = () => { if (!img.dataset.fb) { img.dataset.fb = '1'; img.src = remix.db.rawUrl(img.src); } };
+  return img;
+}
+const gameTitle = (gid) => { const g = gamesIndex.find((x) => x.id === gid); return g ? gname(g.group || g.name) : gid; };
+
+// 試聴：パターンのブロックを、今のテンポでまとめて鳴らす
+async function previewStored(p) {
+  if (!remix) return;
+  engine.unlock();
+  const arr = patternBlocks(p);
+  if (!arr.length) { toast(t('このパターンは読み込めませんでした'), 2500); return; }
+  try { await remix.db.ensureAll(arr.map((j) => j.datamodel)); } catch (_) { /* 読めた分だけ鳴らす */ }
+  const urls = new Set();
+  for (const j of arr) { const o = remix.db.get(j.datamodel); if (o) for (const u of remix.soundUrlsOf(o)) urls.add(u); }
+  await engine.loadSounds([...urls], remix.db);
+  const beat = view.playhead ?? remix.playbackStart;
+  previewer.play(remix.previewEventsOfJSON(arr, remix.tempo.tempoAt(beat)));
+  setTimeout(() => { if (mode !== 'playing') engine.stopKeepAlive(); }, 8000);
+}
+
+// 保存したパターンを置く準備：ミニゲームの定義と画像を読み込んでから、貼り付けと同じしくみで置く
+async function armStoredPattern(p) {
+  if (!remix) return;
+  if (pasteArmed && pasteSrc?.uuid === p.uuid) { pasteArmed = false; view.armed = null; view.dirty = true; updateCtxbar(); setStatus(summaryText()); showStoredList(); return; }
+  const arr = patternBlocks(p);
+  if (!arr.length) { toast(t('このパターンは読み込めませんでした'), 2500); return; }
+  setStatus(t('読み込み中…'));
+  try { await remix.db.ensureAll(arr.map((j) => j.datamodel)); } catch (_) { /* 読めなかったブロックは、開いたときと同じく「見つからない」になる */ }
+  for (const j of arr) {
+    const h = j._textureData_hash, d = j._textureData_data;
+    if (typeof h !== 'string' || typeof d !== 'string' || extraFiles.some((f) => f.name === `${h}.png`)) continue;
+    try { const bytes = b64ToBytes(d); extraFiles.push({ name: `${h}.png`, data: bytes }); await addTextureImage(h, bytes); } catch (_) { /* 画像が壊れていたら、画像なし */ }
+  }
+  const minB = Math.min(...arr.map((j) => Number(j.beat) || 0));
+  const minT = Math.min(...arr.map((j) => Number(j.track) || 0));
+  const items = arr.map((j) => {
+    const json = { ...j };
+    delete json._textureData_hash;
+    delete json._textureData_data;
+    delete json._uid;
+    return { json, dB: (Number(j.beat) || 0) - minB, dT: ((Number(j.track) || 0) - minT) | 0 };
+  });
+  const width = Math.max(...arr.map((j) => (Number(j.beat) || 0) + (Number(j.width) || 0))) - minB;
+  const height = Math.max(...arr.map((j) => (Number(j.track) || 0) + Math.max(1, Number(j.height) || 1))) - minT;
+  if (height > remix.trackCount) { toast(t('トラックが足りないので置けません（{n} 段使います）', { n: height }), 3000); setStatus(summaryText()); return; }
+  startPaste({ uuid: p.uuid, name: p.name, items, width: Math.max(0.25, width), height });
+}
+
+// 「保存したパターン」タブ：左に「＋ 選んだブロックを保存」、右の一覧にクリップボードと保存したパターン
+function renderStoredGrid(grid) {
+  const b = document.createElement('button');
+  b.className = 'game txt';
+  b.textContent = t('＋ 選んだブロックを保存');
+  b.addEventListener('click', () => openPatternDialog(null));
+  grid.appendChild(b);
+  const p = document.createElement('div');
+  p.className = 'empty';
+  p.textContent = t('ブロックを選んでから「＋ 選んだブロックを保存」を押すと、名前を付けて保存できます（編集バーの「…」の「パターンとして保存」でも）。ほかのリミックスでも置けます。');
+  grid.appendChild(p);
+  showStoredList();
+}
+
+const PEN_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
+function showStoredList() {
+  shownGame = { id: '__stored', name: t('保存したパターン'), nameKey: '保存したパターン', objects: [] };
+  renderListHead(shownGame);
+  for (const b of $('gameGrid').children) b.classList?.toggle('sel', false);
+  const list = $('list');
+  list.textContent = '';
+  const cur = pasteArmed ? pasteSrc : null;
+  const row = (name, sub, tag, on, onMain, onEdit, icon, onPreview) => {
+    const r = document.createElement('div');
+    r.className = 'item' + (on ? ' sel' : '');
+    const main = document.createElement('button');
+    main.className = 'main';
+    main.title = t('押してからトラックをタップすると置けます');
+    const arrow = document.createElement('span');
+    arrow.className = 'arrow';
+    arrow.textContent = '➜';
+    const txt = document.createElement('span');
+    txt.className = 'txt';
+    const nm = document.createElement('span');
+    nm.className = 'nm';
+    nm.textContent = name;
+    txt.appendChild(nm);
+    if (sub) { const ex = document.createElement('span'); ex.className = 'ex'; ex.textContent = sub; txt.appendChild(ex); }
+    if (tag) { const tags = document.createElement('span'); tags.className = 'tags'; const k = document.createElement('span'); k.className = 'kind'; k.textContent = tag; tags.appendChild(k); txt.appendChild(tags); }
+    // 名前の横のアイコン（アイコンが無いパターンは、同じ幅の空き）
+    const ic = icon ? gameIconImg(icon, 'pat-icon') : document.createElement('span');
+    if (!icon) ic.className = 'pat-icon none';
+    if (icon) ic.title = gameTitle(icon);
+    main.append(arrow, ic, txt);
+    main.addEventListener('click', onMain);
+    r.appendChild(main);
+    if (onPreview) {
+      const pv = document.createElement('button');
+      pv.className = 'pv';
+      pv.title = t('試聴');
+      pv.setAttribute('aria-label', t('{n} を試聴', { n: name }));
+      pv.innerHTML = PV_SVG;
+      pv.addEventListener('click', onPreview);
+      r.appendChild(pv);
+    }
+    if (onEdit) {
+      const ed = document.createElement('button');
+      ed.className = 'pv';
+      ed.title = t('名前の変更・削除');
+      ed.setAttribute('aria-label', `${t('名前の変更・削除')}：${name}`);
+      ed.innerHTML = PEN_SVG;
+      ed.addEventListener('click', onEdit);
+      r.appendChild(ed);
+    }
+    list.appendChild(r);
+  };
+  // RHRE fresh と同じく、一番上にクリップボード（「…」の「コピー」でコピーしたもの）
+  if (clipboard) {
+    const clipIcon = mostUsedGame(clipboard.items.map((it) => remix.db.get(it.json.datamodel)?.game));
+    row(t('クリップボード'), t('コピーしたブロックを貼り付けます'), blockCount(clipboard.items.length), !!cur && cur === clipboard,
+      () => { if (pasteArmed && pasteSrc === clipboard) { pasteArmed = false; view.armed = null; view.dirty = true; updateCtxbar(); setStatus(summaryText()); showStoredList(); } else startPaste(); },
+      null, clipIcon, () => previewStored({ data: JSON.stringify(clipboard.items.map((it) => ({ ...it.json, beat: it.dB, track: it.dT }))) }));
+  }
+  for (const p of storedPatterns) {
+    row(p.name, '', blockCount(patternSize(p)), cur?.uuid === p.uuid, () => armStoredPattern(p), () => openPatternDialog(p), p.icon || null, () => previewStored(p));
+  }
+  if (!storedPatterns.length && !clipboard) list.innerHTML = `<div class="empty">${esc(t('まだ保存したパターンはありません。'))}</div>`;
+}
+
+// 保存・名前の変更・削除のウィンドウ（RHRE fresh の PatternStoreScreen と PatternDeleteScreen）
+let patternEditing = null; // 名前を変えているパターン（新しく保存するときは null）
+let patternNewData = null;
+let patternIcon = null; // ウィンドウで選んでいるアイコン（ゲームの id か null）
+function showPatternIcon() {
+  const box = $('patternIconBox');
+  box.textContent = '';
+  if (patternIcon) box.appendChild(gameIconImg(patternIcon, 'pat-icon big'));
+  else { const s = document.createElement('span'); s.className = 'pat-icon big none'; box.appendChild(s); }
+  $('patternIconName').textContent = patternIcon ? gameTitle(patternIcon) : t('アイコンなし');
+}
+function updatePatternDialog() {
+  const name = $('patternName').value.trim();
+  $('patternCount').textContent = `${[...name].length} / ${PATTERN_NAME_MAX}`;
+  // 同じ名前があっても保存はできる（RHRE fresh も注意だけ）
+  $('patternWarn').hidden = !storedPatterns.some((p) => p !== patternEditing && p.name === name);
+  $('patternOk').disabled = !name;
+}
+function openPatternDialog(p) {
+  if (!remix) return;
+  closeFeatureTip('tipStored');
+  if (!p) {
+    const sel = [...view.selection];
+    if (!sel.length) { toast(t('保存したいブロックを選んでから押してください。'), 3000, 'info'); return; }
+    patternNewData = patternDataOf(sel);
+  }
+  patternEditing = p;
+  patternIcon = p ? (p.icon || null) : mostUsedGame([...view.selection].map((e) => e.game));
+  showPatternIcon();
+  $('patternIconLabel').textContent = t('アイコン');
+  $('patternIconBtn').textContent = t('アイコンを選ぶ');
+  $('patternTitle').textContent = t(p ? 'パターンを編集' : 'パターンを保存');
+  $('patternMsg').textContent = p ? t('名前を変えるか、消すことができます。') : t('名前を決めて保存します。「保存したパターン」タブから、ほかのリミックスでも置けます。');
+  $('patternName').value = p ? p.name : '';
+  $('patternName').setAttribute('aria-label', t('パターンの名前'));
+  $('patternWarn').textContent = t('同じ名前のパターンがもうあります。');
+  $('patternOk').textContent = t('保存');
+  $('patternDel').textContent = t('消す');
+  $('patternCancel').textContent = t('やめる');
+  $('patternDel').hidden = !p;
+  updatePatternDialog();
+  $('patternModal').hidden = false;
+  setTimeout(() => $('patternName').focus(), 50);
+}
+function closePatternDialog() {
+  $('patternModal').hidden = true;
+  patternEditing = null;
+  patternNewData = null;
+}
+function commitPatternDialog() {
+  const name = [...$('patternName').value.trim()].slice(0, PATTERN_NAME_MAX).join('');
+  if (!name) return;
+  if (patternEditing) {
+    patternEditing.name = name;
+    if (patternIcon) patternEditing.icon = patternIcon; else delete patternEditing.icon;
+    if (pasteSrc?.uuid === patternEditing.uuid) pasteSrc.name = name;
+    setStatus(t('名前を「{name}」に変えました', { name }));
+  } else if (patternNewData) {
+    storedPatterns.push({ uuid: newUuid(), name, data: patternNewData, ...(patternIcon ? { icon: patternIcon } : {}) });
+    toast(t('「{name}」を保存しました。「保存したパターン」タブから、ほかのリミックスでも置けます。', { name }), 4000, 'info');
+  }
+  sortStoredPatterns();
+  saveStoredPatterns();
+  closePatternDialog();
+  if (currentTab === 'stored' && !$('search').value) showStoredList();
+}
+$('patternName').addEventListener('input', updatePatternDialog);
+$('patternName').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); commitPatternDialog(); }
+  else if (e.key === 'Escape') { e.preventDefault(); closePatternDialog(); }
+});
+$('patternOk').addEventListener('click', commitPatternDialog);
+
+// アイコンを選ぶ一覧：ミニゲームのアイコンを、シリーズ（GBA・DS…）ごとに。言語違いは 1 つにまとめる（ほかのタブと同じ）
+const ICON_TABS = SERIES_TABS.filter(([k]) => ['tengoku', 'ds', 'fever', 'megamix', 'groove', 'side', 'other'].includes(k));
+let iconTab = 'tengoku';
+function renderIconPicker() {
+  const tabs = $('iconTabs');
+  tabs.textContent = '';
+  const q = $('iconSearch').value.trim().toLowerCase();
+  for (const [key, label] of ICON_TABS) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'tab' + (!q && key === iconTab ? ' on' : '');
+    b.textContent = t(label);
+    b.addEventListener('click', () => { iconTab = key; $('iconSearch').value = ''; renderIconPicker(); });
+    tabs.appendChild(b);
+  }
+  let list;
+  if (q) list = gamesIndex.filter((g) => !g.id.startsWith('special') && (g.name.toLowerCase().includes(q) || g.id.toLowerCase().includes(q)
+    || [g.name, g.group].some((n) => GAME_NAMES_JA[n] && kana(GAME_NAMES_JA[n]).includes(kana(q)))));
+  else if (iconTab === 'other') list = gamesIndex.filter((g) => (g.series === 'other' || g.noDisplay) && !g.id.startsWith('special'));
+  else list = gamesIndex.filter((g) => g.series === iconTab && !g.noDisplay);
+  const tiles = groupsOf(list).map(({ rep }) => rep).sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || (a.group || a.name).localeCompare(b.group || b.name));
+  const grid = $('iconGrid');
+  grid.textContent = '';
+  for (const g of tiles) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'game' + (g.id === patternIcon ? ' sel' : '');
+    b.title = gname(g.group || g.name);
+    b.setAttribute('aria-label', b.title);
+    b.appendChild(gameIconImg(g.id, ''));
+    b.addEventListener('click', () => { patternIcon = g.id; showPatternIcon(); $('iconModal').hidden = true; });
+    grid.appendChild(b);
+  }
+  if (!tiles.length) grid.innerHTML = `<div class="empty">${esc(t('見つかりませんでした。'))}</div>`;
+}
+$('patternIconBtn').addEventListener('click', () => {
+  // 今のアイコンのシリーズを開く
+  const g = gamesIndex.find((x) => x.id === patternIcon);
+  if (g) iconTab = g.noDisplay || g.series === 'other' ? 'other' : (ICON_TABS.some(([k]) => k === g.series) ? g.series : iconTab);
+  $('iconSearch').value = '';
+  $('iconTitle').textContent = t('アイコンを選ぶ');
+  $('iconSearch').placeholder = t('検索');
+  $('iconNone').textContent = t('アイコンなし');
+  $('iconCancel').textContent = t('やめる');
+  renderIconPicker();
+  $('iconModal').hidden = false;
+  requestAnimationFrame(() => $('iconGrid').querySelector('.sel')?.scrollIntoView({ block: 'nearest' }));
+});
+$('iconSearch').addEventListener('input', renderIconPicker);
+$('iconNone').addEventListener('click', () => { patternIcon = null; showPatternIcon(); $('iconModal').hidden = true; });
+$('iconCancel').addEventListener('click', () => { $('iconModal').hidden = true; });
+$('patternCancel').addEventListener('click', closePatternDialog);
+$('patternDel').addEventListener('click', () => {
+  const p = patternEditing;
+  if (!p) return;
+  closePatternDialog();
+  confirmBox(t('パターンを消す'), t('「{name}」を消しますか？元に戻せません。', { name: p.name }), t('消す'), () => {
+    storedPatterns = storedPatterns.filter((x) => x !== p);
+    saveStoredPatterns();
+    if (pasteArmed && pasteSrc?.uuid === p.uuid) { pasteArmed = false; view.armed = null; view.dirty = true; updateCtxbar(); }
+    setStatus(t('「{name}」を消しました', { name: p.name }));
+    if (currentTab === 'stored' && !$('search').value) showStoredList();
+  });
+});
 
 // ---------------------------------------------------------------- カスタム効果音（自分の音声ファイル）
 
@@ -3855,33 +4216,61 @@ function maybeStartTour() {
 }
 
 // ---------------------------------------------------------------- 新しい機能のお知らせ
-// 更新内容を見ない人にも気づいてもらうため、左上のメニューのボタンの下に吹き出しを一度だけ出す。
-// 吹き出しをタップするか、メニュー・「みんなで編集」を開いたら消えて、もう出さない（settings.tipCollab）。今は「みんなで編集」（v1.15.1）
+// 更新内容を見ない人にも気づいてもらうため、その機能のボタンの下に吹き出しを一度だけ出す（1 回に 1 つ、新しいものから）。
+// 吹き出しをタップするか、その機能を開いたら消えて、もう出さない（settings の key）。
+//  ・「保存したパターン」（v1.20.0）：「保存したパターン」のタブを指す。タブか「パターンとして保存」を開いたら消える
+//  ・「みんなで編集」（v1.15.1）：左上のメニューのボタンを指す。メニューか「みんなで編集」を開いたら消える
+const FEATURE_TIPS = [
+  // ゲーム一覧を隠しているとき（スマホで多い）は、タブの代わりに「ゲームを選ぶ」のボタンを指す
+  { key: 'tipStored', text: '自分のパターンを保存できるようになりました！', target: () => {
+    const tab = $('tabs').querySelector('.tab[data-tab="stored"]');
+    return tab && tab.offsetParent && tab.getBoundingClientRect().width ? tab : $('panelToggle');
+  } },
+  { key: 'tipCollab', text: 'みんなで編集ができるようになりました！', target: () => $('menuBtn') },
+];
 let tipTimer = 0;
+let curTip = null;
+let tipScrolled = false; // 指すタブを、横にスクロールするタブの列の見える所まで動かしたか（1 回だけ。あとは使う人のスクロールに任せる）
 function showFeatureTip() {
-  if (settings.tipCollab || tour.on || guide.on) return;
-  $('featureTip').textContent = t('みんなで編集ができるようになりました！');
+  if (tour.on || guide.on) return;
+  curTip = FEATURE_TIPS.find((x) => !settings[x.key]) || null;
+  if (!curTip) return;
+  $('featureTip').textContent = t(curTip.text);
   $('featureTip').hidden = false;
+  tipScrolled = false;
   placeFeatureTip();
   clearInterval(tipTimer);
-  tipTimer = setInterval(placeFeatureTip, 400); // お知らせの帯が消えた・画面を回したときに位置を合わせ直す
+  tipTimer = setInterval(placeFeatureTip, 400); // お知らせの帯が消えた・画面を回した・タブを動かしたときに位置を合わせ直す
 }
-// メニューのボタンのすぐ下に（矢印がメニューを指すように）。「アップデートしました！」などの帯と重なるときは、帯のほうを吹き出しの下にずらす
+// 指すボタンのすぐ下に（矢印がボタンを指すように）。「アップデートしました！」などの帯と重なるときは、帯のほうを吹き出しの下にずらす
 function placeFeatureTip() {
   const tip = $('featureTip');
-  if (tip.hidden) return;
-  const btn = $('menuBtn');
-  const r = btn.getBoundingClientRect();
-  // プレゼンテーション・プレイモード・チュートリアルの間は隠しておく
-  if (!btn.offsetParent || !r.width || presenting || playMode || tour.on || guide.on) {
+  if (tip.hidden || !curTip) return;
+  const btn = curTip.target();
+  const row = $('tabs');
+  // タブは横にスクロールする列にあるので、初めて見えたときに列の見える所まで動かす
+  if (btn && row.contains(btn) && !tipScrolled) {
+    const er = btn.getBoundingClientRect(), rr0 = row.getBoundingClientRect();
+    if (er.left < rr0.left || er.right > rr0.right) row.scrollLeft += er.left - rr0.left - (rr0.width - er.width) / 2;
+    tipScrolled = true;
+  }
+  const r = btn ? btn.getBoundingClientRect() : null;
+  // 横にスクロールするタブの列から外れて見えていないときも隠す
+  const rr = btn && row.contains(btn) ? row.getBoundingClientRect() : null;
+  const offRow = rr && (r.right < rr.left + 4 || r.left > rr.right - 4);
+  // プレゼンテーション・プレイモード・チュートリアルの間、ボタンが見えていないとき（ゲーム一覧を隠したときなど）は隠しておく
+  if (!btn || !btn.offsetParent || !r.width || offRow || presenting || playMode || tour.on || guide.on) {
     tip.style.visibility = 'hidden';
     $('updateBar').style.top = '';
     $('newsBar').style.top = '';
     return;
   }
   tip.style.visibility = '';
-  const left = Math.max(8, r.left - 6);
-  const top = r.bottom + 12;
+  const left = Math.max(8, Math.min(r.left - 6, window.innerWidth - tip.offsetWidth - 8));
+  // 下に入りきらないとき（画面の下の端のボタン）は、上に出して矢印を下向きに
+  const up = r.bottom + 12 + tip.offsetHeight > window.innerHeight - 8;
+  tip.classList.toggle('up', up);
+  const top = up ? r.top - 12 - tip.offsetHeight : r.bottom + 12;
   tip.style.left = `${left}px`;
   tip.style.top = `${top}px`;
   tip.style.setProperty('--ft-arrow', `${Math.max(8, r.left + r.width / 2 - left - 9)}px`);
@@ -3898,14 +4287,17 @@ function placeFeatureTip() {
     y += b.height + 8;
   }
 }
-function closeFeatureTip() {
+// key を渡したときは、そのお知らせを出しているときだけ消す（ほかの機能を開いても、別のお知らせは消さない）
+function closeFeatureTip(key) {
+  if (!curTip || (typeof key === 'string' && curTip.key !== key)) return;
   clearInterval(tipTimer);
   $('updateBar').style.top = '';
   $('newsBar').style.top = '';
-  if (!settings.tipCollab) { settings.tipCollab = true; saveSettings(); }
+  if (!settings[curTip.key]) { settings[curTip.key] = true; saveSettings(); }
   $('featureTip').hidden = true;
+  curTip = null;
 }
-$('featureTip').addEventListener('click', closeFeatureTip);
+$('featureTip').addEventListener('click', () => closeFeatureTip());
 addEventListener('resize', placeFeatureTip);
 
 // ゲーム名を日本語にするか、画面が日本語の人に一度だけ聞く（あとから設定の「ゲーム名」で変えられる）
@@ -4563,7 +4955,7 @@ window.addEventListener('resize', () => { if (guide.on) requestAnimationFrame(po
   const X_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   const CLOSERS = {
     menuModal: '[data-act="close"]', markerModal: '#markerCancel', textModal: '#textCancel', saveNameModal: '#saveNameCancel',
-    tracksModal: '#tracksCancel', musicModal: '#musicCancel', confirmModal: '#confirmCancel', exportModal: '#exportClose',
+    tracksModal: '#tracksCancel', patternModal: '#patternCancel', iconModal: '#iconCancel', musicModal: '#musicCancel', confirmModal: '#confirmCancel', exportModal: '#exportClose',
     saveModal: '#saveClose', settingsModal: '#settingsClose', helpModal: '#helpClose', videoModal: '#videoClose', videoOptModal: '#voClose', newsModal: '#newsClose',
     songModal: '#songCancel', roomModal: '#roomClose', tempoAskModal: '#tempoAskSkip', tapTempoModal: '#tapClose', errModal: '#errOk', keysModal: '#keysOk', editKeysModal: '#editKeysClose',
   };
@@ -4978,6 +5370,7 @@ $('moreMenu').addEventListener('click', (e) => {
   if (b.dataset.m === 'copy') copySelection();
   else if (b.dataset.m === 'paste') startPaste();
   else if (b.dataset.m === 'split') splitSelection();
+  else if (b.dataset.m === 'store') openPatternDialog(null);
 });
 document.addEventListener('pointerdown', (e) => { if (!$('moreMenu').hidden && !e.target.closest('#moreMenu, [data-c="more"]')) closeMore(); });
 
@@ -5865,7 +6258,7 @@ function maybeJoinRoom() {
 
 // ---- 画面：下の段の「部屋」の札と、「みんなで編集」のウィンドウ
 function openRoomModal() {
-  closeFeatureTip(); // 「みんなで編集」を開いたら、お知らせはもう出さない
+  closeFeatureTip('tipCollab'); // 「みんなで編集」を開いたら、お知らせはもう出さない
   $('menuModal').hidden = true;
   room.lobby = null;
   room.step = 'name';

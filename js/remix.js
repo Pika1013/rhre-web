@@ -722,6 +722,23 @@ export class Remix {
     return events.sort((a, b) => a.start - b.start);
   }
 
+  // 保存したパターンの試聴（v1.20.0）：ブロックの JSON の並び（拍はパターンの中の位置）を、決まったテンポで鳴らす音にする
+  previewEventsOfJSON(list, bpm) {
+    const tempo = new TempoMap([{ beat: 0, bpm }], bpm);
+    const leaves = [];
+    for (const j of list) {
+      const e = this.entFromJSON(j);
+      const o = this.db.get(e.id);
+      if (!o) continue;
+      this.model.expand(o, e.beat, e.track, e.width, e.semitone, e.volume / 100, Math.random, leaves, { stopAtEnd: e.stopAtEnd });
+    }
+    const events = [];
+    for (const lf of leaves) leafToEvents(lf, tempo, this.db, Math.random, null, events);
+    const shift = Math.min(0, ...events.map((e) => e.start));
+    for (const e of events) { e.start -= shift; e.end -= shift; }
+    return events.sort((a, b) => a.start - b.start);
+  }
+
   soundUrlsOf(o) {
     const urls = new Set();
     const visit = (x, seen = new Set()) => {

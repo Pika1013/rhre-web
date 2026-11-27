@@ -582,6 +582,33 @@ export default {
     "Makes a video from beat 0 to the end, looking like presentation mode ({d} in total).": "Crée une vidéo du temps 0 jusqu'à la fin, avec l'aspect du mode présentation ({d} au total).",
     "Makes a video from the playback start flag to the end, looking like presentation mode ({d} in total).": "Crée une vidéo du drapeau de début de lecture jusqu'à la fin, avec l'aspect du mode présentation ({d} au total).",
     "It waits {s} seconds before playback starts.": "La lecture commence après {s} secondes.",
+    "Stored Patterns": "Motifs enregistrés",
+    "Store as pattern": "Enregistrer comme motif",
+    "+ Store selected blocks": "+ Enregistrer les blocs sélectionnés",
+    "Select blocks, then press \"+ Store selected blocks\" to save them with a name (or use \"Store as pattern\" in \"…\" on the edit bar). You can place them in any remix.": "Sélectionnez des blocs, puis appuyez sur « + Enregistrer les blocs sélectionnés » pour les enregistrer avec un nom (ou utilisez « Enregistrer comme motif » dans « … » de la barre d'édition). Vous pouvez les placer dans n'importe quel remix.",
+    "Rename or delete": "Renommer ou supprimer",
+    "Clipboard": "Presse-papiers",
+    "Paste the blocks you copied": "Colle les blocs que vous avez copiés",
+    "{n} blocks": "{n} blocs",
+    "No stored patterns yet.": "Aucun motif enregistré pour l'instant.",
+    "Edit pattern": "Modifier le motif",
+    "Store a pattern": "Enregistrer un motif",
+    "You can rename or delete it.": "Vous pouvez le renommer ou le supprimer.",
+    "Enter a name to save it. You can place it in any remix from the Stored Patterns tab.": "Saisissez un nom pour l'enregistrer. Vous pourrez le placer dans n'importe quel remix depuis l'onglet Motifs enregistrés.",
+    "Pattern name": "Nom du motif",
+    "A pattern with that name already exists.": "Un motif portant ce nom existe déjà.",
+    "Select the blocks you want to store first.": "Sélectionnez d'abord les blocs à enregistrer.",
+    "Renamed to \"{name}\"": "Renommé en « {name} »",
+    "Stored \"{name}\". You can place it in any remix from the Stored Patterns tab.": "« {name} » enregistré. Vous pouvez le placer dans n'importe quel remix depuis l'onglet Motifs enregistrés.",
+    "Delete a pattern": "Supprimer un motif",
+    "Delete \"{name}\"? This can't be undone.": "Supprimer « {name} » ? Cette action est irréversible.",
+    "Deleted \"{name}\"": "« {name} » supprimé",
+    "This pattern could not be loaded.": "Impossible de charger ce motif.",
+    "Not enough tracks to place this (it uses {n}).": "Pas assez de pistes pour le placer (il en utilise {n}).",
+    "Icon": "Icône",
+    "Choose icon": "Choisir une icône",
+    "No icon": "Aucune icône",
+    "You can now save your own patterns!": "Vous pouvez maintenant enregistrer vos propres motifs !",
     "Font": "Police",
     "Your language's own characters stay the same; letters and numbers change.": "Les lettres et les chiffres changent de forme.",
     "Background image": "Image de fond",
@@ -725,6 +752,7 @@ export default {
   <li>Sélectionner : touchez un bloc. Activez « Sélection multiple » pour ajouter ou retirer des blocs en les touchant.</li>
   <li>Sélection de zone : appuyez longuement sur un espace libre des pistes, puis faites glisser (sur ordinateur, faites simplement glisser).</li>
   <li>Copier, coller et diviser : depuis « … » dans la barre d'édition (Ctrl+C / Ctrl+V fonctionnent aussi sur ordinateur).</li>
+  <li>Enregistrer vos propres motifs : sélectionnez des blocs et choisissez « Enregistrer comme motif » dans « … » de la barre d'édition (ou « + Enregistrer les blocs sélectionnés » dans l'onglet Motifs enregistrés). Avec un nom, il est enregistré sur cet appareil et vous pouvez le placer dans n'importe quel remix depuis l'onglet Motifs enregistrés. Le crayon à côté du nom permet de le renommer, de le supprimer ou de choisir l'icône (d'un mini-jeu) affichée à côté du nom. Le bouton haut-parleur permet de l'écouter.</li>
   <li>Déplacer : faites glisser un bloc sélectionné (il ne peut pas chevaucher un autre bloc).</li>
   <li>Redimensionner : les blocs extensibles affichent des poignées blanches aux deux bouts quand ils sont sélectionnés.</li>
   <li>Supprimer, dupliquer, hauteur, volume : sélectionner un bloc transforme la barre du haut en barre d'édition bleue (✕ pour revenir).</li>

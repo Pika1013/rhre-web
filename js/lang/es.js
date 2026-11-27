@@ -582,6 +582,33 @@ export default {
     "Makes a video from beat 0 to the end, looking like presentation mode ({d} in total).": "Crea un vídeo desde el pulso 0 hasta el final, con el aspecto del modo presentación ({d} en total).",
     "Makes a video from the playback start flag to the end, looking like presentation mode ({d} in total).": "Crea un vídeo desde la bandera de inicio de reproducción hasta el final, con el aspecto del modo presentación ({d} en total).",
     "It waits {s} seconds before playback starts.": "Espera {s} segundos antes de empezar.",
+    "Stored Patterns": "Patrones guardados",
+    "Store as pattern": "Guardar como patrón",
+    "+ Store selected blocks": "+ Guardar los bloques seleccionados",
+    "Select blocks, then press \"+ Store selected blocks\" to save them with a name (or use \"Store as pattern\" in \"…\" on the edit bar). You can place them in any remix.": "Selecciona bloques y pulsa \"+ Guardar los bloques seleccionados\" para guardarlos con un nombre (o usa \"Guardar como patrón\" en \"…\" de la barra de edición). Puedes colocarlos en cualquier remix.",
+    "Rename or delete": "Renombrar o eliminar",
+    "Clipboard": "Portapapeles",
+    "Paste the blocks you copied": "Pega los bloques que copiaste",
+    "{n} blocks": "{n} bloques",
+    "No stored patterns yet.": "Todavía no hay patrones guardados.",
+    "Edit pattern": "Editar patrón",
+    "Store a pattern": "Guardar un patrón",
+    "You can rename or delete it.": "Puedes cambiarle el nombre o eliminarlo.",
+    "Enter a name to save it. You can place it in any remix from the Stored Patterns tab.": "Escribe un nombre para guardarlo. Puedes colocarlo en cualquier remix desde la pestaña Patrones guardados.",
+    "Pattern name": "Nombre del patrón",
+    "A pattern with that name already exists.": "Ya existe un patrón con ese nombre.",
+    "Select the blocks you want to store first.": "Primero selecciona los bloques que quieres guardar.",
+    "Renamed to \"{name}\"": "Renombrado a \"{name}\"",
+    "Stored \"{name}\". You can place it in any remix from the Stored Patterns tab.": "Se guardó \"{name}\". Puedes colocarlo en cualquier remix desde la pestaña Patrones guardados.",
+    "Delete a pattern": "Eliminar un patrón",
+    "Delete \"{name}\"? This can't be undone.": "¿Eliminar \"{name}\"? No se puede deshacer.",
+    "Deleted \"{name}\"": "Se eliminó \"{name}\"",
+    "This pattern could not be loaded.": "No se pudo cargar este patrón.",
+    "Not enough tracks to place this (it uses {n}).": "No hay pistas suficientes para colocarlo (usa {n}).",
+    "Icon": "Icono",
+    "Choose icon": "Elegir icono",
+    "No icon": "Sin icono",
+    "You can now save your own patterns!": "¡Ahora puedes guardar tus propios patrones!",
     "Font": "Fuente",
     "Your language's own characters stay the same; letters and numbers change.": "Las letras y los números cambian de forma.",
     "Background image": "Imagen de fondo",
@@ -725,6 +752,7 @@ export default {
   <li>Seleccionar: toca un bloque. Activa "Selección múltiple" para añadir o quitar bloques tocándolos.</li>
   <li>Seleccionar una zona: mantén pulsado un hueco libre en las pistas y arrastra (en ordenador, simplemente arrastra).</li>
   <li>Copiar, pegar y dividir: desde "…" en la barra de edición (en ordenador también funcionan Ctrl+C / Ctrl+V).</li>
+  <li>Guardar tus propios patrones: selecciona bloques y elige "Guardar como patrón" en "…" de la barra de edición (o "+ Guardar los bloques seleccionados" en la pestaña Patrones guardados). Con un nombre se guarda en este dispositivo y puedes colocarlo en cualquier remix desde la pestaña Patrones guardados. Usa el lápiz junto al nombre para renombrarlo, eliminarlo o elegir el icono (de un minijuego) que se muestra junto al nombre. El botón del altavoz lo reproduce.</li>
   <li>Mover: arrastra un bloque seleccionado (no puede solaparse con otro).</li>
   <li>Cambiar la longitud: los bloques que se pueden estirar muestran asas blancas en los extremos al seleccionarlos.</li>
   <li>Borrar, duplicar, tono, volumen: al seleccionar un bloque, la barra superior se convierte en la barra de edición azul (✕ para volver).</li>

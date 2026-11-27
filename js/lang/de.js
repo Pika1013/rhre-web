@@ -582,6 +582,33 @@ export default {
     "Makes a video from beat 0 to the end, looking like presentation mode ({d} in total).": "Erstellt ein Video von Schlag 0 bis zum Ende im Stil des Präsentationsmodus (insgesamt {d}).",
     "Makes a video from the playback start flag to the end, looking like presentation mode ({d} in total).": "Erstellt ein Video von der Wiedergabestart-Flagge bis zum Ende im Stil des Präsentationsmodus (insgesamt {d}).",
     "It waits {s} seconds before playback starts.": "Die Wiedergabe startet nach {s} Sekunden.",
+    "Stored Patterns": "Gespeicherte Muster",
+    "Store as pattern": "Als Muster speichern",
+    "+ Store selected blocks": "+ Ausgewählte Blöcke speichern",
+    "Select blocks, then press \"+ Store selected blocks\" to save them with a name (or use \"Store as pattern\" in \"…\" on the edit bar). You can place them in any remix.": "Wähle Blöcke aus und tippe auf „+ Ausgewählte Blöcke speichern“, um sie mit einem Namen zu speichern (oder nutze „Als Muster speichern“ unter „…“ in der Bearbeitungsleiste). Du kannst sie in jedem Remix platzieren.",
+    "Rename or delete": "Umbenennen oder löschen",
+    "Clipboard": "Zwischenablage",
+    "Paste the blocks you copied": "Fügt die kopierten Blöcke ein",
+    "{n} blocks": "{n} Blöcke",
+    "No stored patterns yet.": "Noch keine gespeicherten Muster.",
+    "Edit pattern": "Muster bearbeiten",
+    "Store a pattern": "Muster speichern",
+    "You can rename or delete it.": "Du kannst es umbenennen oder löschen.",
+    "Enter a name to save it. You can place it in any remix from the Stored Patterns tab.": "Gib einen Namen ein, um es zu speichern. Über den Tab „Gespeicherte Muster“ kannst du es in jedem Remix platzieren.",
+    "Pattern name": "Name des Musters",
+    "A pattern with that name already exists.": "Ein Muster mit diesem Namen gibt es schon.",
+    "Select the blocks you want to store first.": "Wähle zuerst die Blöcke aus, die du speichern möchtest.",
+    "Renamed to \"{name}\"": "Umbenannt in „{name}“",
+    "Stored \"{name}\". You can place it in any remix from the Stored Patterns tab.": "„{name}“ gespeichert. Über den Tab „Gespeicherte Muster“ kannst du es in jedem Remix platzieren.",
+    "Delete a pattern": "Muster löschen",
+    "Delete \"{name}\"? This can't be undone.": "„{name}“ löschen? Das kann nicht rückgängig gemacht werden.",
+    "Deleted \"{name}\"": "„{name}“ gelöscht",
+    "This pattern could not be loaded.": "Dieses Muster konnte nicht geladen werden.",
+    "Not enough tracks to place this (it uses {n}).": "Nicht genug Spuren zum Platzieren (es braucht {n}).",
+    "Icon": "Symbol",
+    "Choose icon": "Symbol wählen",
+    "No icon": "Kein Symbol",
+    "You can now save your own patterns!": "Du kannst jetzt eigene Muster speichern!",
     "Font": "Schriftart",
     "Your language's own characters stay the same; letters and numbers change.": "Buchstaben und Zahlen ändern ihre Form.",
     "Background image": "Hintergrundbild",
@@ -725,6 +752,7 @@ export default {
   <li>Auswählen: tippe auf einen Block. Mit „Mehrfachauswahl“ fügst du Blöcke per Tippen hinzu oder entfernst sie.</li>
   <li>Bereich auswählen: halte eine freie Stelle auf den Spuren gedrückt und zieh dann (am Computer einfach ziehen).</li>
   <li>Kopieren, Einfügen und Aufteilen: über „…“ in der Bearbeitungsleiste (am Computer gehen auch Strg+C / Strg+V).</li>
+  <li>Eigene Muster speichern: Blöcke auswählen und unter „…“ in der Bearbeitungsleiste „Als Muster speichern“ wählen (oder im Tab „Gespeicherte Muster“ auf „+ Ausgewählte Blöcke speichern“). Mit einem Namen wird es auf diesem Gerät gespeichert und lässt sich über den Tab „Gespeicherte Muster“ in jedem Remix platzieren. Mit dem Stift neben dem Namen kannst du es umbenennen, löschen oder das Symbol (eines Minispiels) neben dem Namen wählen. Mit dem Lautsprecher kannst du es anhören.</li>
   <li>Verschieben: zieh einen ausgewählten Block (er darf keinen anderen Block überlappen).</li>
   <li>Länge ändern: dehnbare Blöcke zeigen beim Auswählen weiße Griffe an beiden Enden.</li>
   <li>Löschen, Duplizieren, Tonhöhe, Lautstärke: wenn du einen Block auswählst, wird die obere Leiste zur blauen Bearbeitungsleiste (✕ zum Zurückkehren).</li>

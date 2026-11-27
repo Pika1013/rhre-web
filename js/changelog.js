@@ -4,6 +4,37 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.20.0', date: '2026-11-27',
+    ja: [
+      '自分で作ったパターンを保存できるようにしました。ブロックを選んで、編集バーの「…」の「パターンとして保存」で名前を付けると、端末に保存されます。新しい「保存したパターン」タブから、ほかのリミックスでも置けます',
+      '「保存したパターン」タブ（「その他」と「特殊」の間）では、スピーカーのボタンで試聴でき、名前の右のえんぴつで名前の変更・削除と、名前の横に出すアイコン（ミニゲームのアイコン）を選べます。コピーしたブロックも「クリップボード」として一番上に出ます',
+    ],
+    en: [
+      'You can now save your own patterns. Select blocks and choose "Store as pattern" from "…" on the edit bar to save them on this device with a name. Place them in any remix from the new Stored Patterns tab.',
+      'In the Stored Patterns tab (between Other and Special), the speaker button plays a preview, and the pencil next to a name lets you rename it, delete it, or choose the icon (a minigame icon) shown next to the name. Blocks you copied also appear at the top as "Clipboard".',
+    ],
+    'zh-Hant': [
+      '現在可以儲存自己做的片段了。選取方塊後，從編輯列「…」選「儲存為片段」並取名，就會存在這台裝置上。可以從新的「儲存的片段」分頁，在其他混音中放置。',
+      '在「儲存的片段」分頁（「其他」和「特殊」之間）中，用喇叭按鈕可以試聽；用名稱右邊的鉛筆可以改名、刪除，或選擇顯示在名稱旁的圖示（小遊戲的圖示）。拷貝的方塊也會以「剪貼簿」顯示在最上面。',
+    ],
+    ko: [
+      '직접 만든 패턴을 저장할 수 있게 했어요. 블록을 선택하고 편집 바의 "…"에서 "패턴으로 저장"을 눌러 이름을 붙이면 이 기기에 저장돼요. 새 "저장한 패턴" 탭에서 다른 리믹스에도 놓을 수 있어요.',
+      '"저장한 패턴" 탭("기타"와 "특수" 사이)에서는 스피커 버튼으로 미리 들을 수 있고, 이름 오른쪽의 연필로 이름 바꾸기·삭제와 이름 옆에 나오는 아이콘(미니게임 아이콘) 고르기를 할 수 있어요. 복사한 블록도 "클립보드"로 맨 위에 나와요.',
+    ],
+    es: [
+      'Ahora puedes guardar tus propios patrones. Selecciona bloques y elige "Guardar como patrón" en "…" de la barra de edición para guardarlos en este dispositivo con un nombre. Colócalos en cualquier remix desde la nueva pestaña Patrones guardados.',
+      'En la pestaña Patrones guardados (entre Otros y Especial), el botón del altavoz reproduce el patrón, y el lápiz junto al nombre permite renombrarlo, eliminarlo o elegir el icono (de un minijuego) que se muestra junto al nombre. Los bloques que copiaste también aparecen arriba como "Portapapeles".',
+    ],
+    fr: [
+      "Vous pouvez maintenant enregistrer vos propres motifs. Sélectionnez des blocs et choisissez « Enregistrer comme motif » dans « … » de la barre d'édition pour les enregistrer sur cet appareil avec un nom. Placez-les dans n'importe quel remix depuis le nouvel onglet Motifs enregistrés.",
+      "Dans l'onglet Motifs enregistrés (entre Autres et Spécial), le bouton haut-parleur permet d'écouter le motif, et le crayon à côté du nom permet de le renommer, de le supprimer ou de choisir l'icône (d'un mini-jeu) affichée à côté du nom. Les blocs copiés apparaissent aussi en haut sous « Presse-papiers ».",
+    ],
+    de: [
+      'Du kannst jetzt eigene Muster speichern. Wähle Blöcke aus und tippe unter „…“ in der Bearbeitungsleiste auf „Als Muster speichern“, um sie mit einem Namen auf diesem Gerät zu speichern. Über den neuen Tab „Gespeicherte Muster“ kannst du sie in jedem Remix platzieren.',
+      'Im Tab „Gespeicherte Muster“ (zwischen „Sonstige“ und „Spezial“) spielt der Lautsprecher das Muster ab, und mit dem Stift neben dem Namen kannst du es umbenennen, löschen oder das Symbol (eines Minispiels) neben dem Namen wählen. Kopierte Blöcke erscheinen oben als „Zwischenablage“.',
+    ],
+  },
+  {
     v: '1.19.0', date: '2026-11-21',
     ja: [
       '「動画で書き出す」に「オプション」を足しました。再生開始の旗（緑）から始める、画面の拡大・縮小（見える拍の数）、最初に待つ時間（なし〜5 秒）、画面に出すもの（今のゲーム・テンポなど・字幕・ブロックの名前）を変えられます。はじめは今までと同じです',

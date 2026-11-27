@@ -191,6 +191,7 @@
   #featureTip::before {
     content: ''; position: absolute; top: -6px; left: var(--ft-arrow, 14px); width: 13px; height: 13px; background: #fff; transform: rotate(45deg);
   }
+  #featureTip.up::before { top: auto; bottom: -6px; }
   /* みんなで編集：段階ごとの画面 */
   #roomBody .room-step { margin: 0; font-size: 12px; font-weight: 700; opacity: 0.65; }
   #roomBody .room-q { margin: 2px 0 12px; font-size: 18px; }
@@ -531,6 +532,21 @@
   #gate .g-col { display: flex; flex-direction: column; align-items: center; gap: 12px; }
   .gate-ios #gate .g-android, .gate-android #gate .g-ios { display: none; }
   .btn.danger { background: var(--danger); }
+  /* 保存したパターンのアイコン（ミニゲームのアイコン） */
+  .item .pat-icon { flex: none; width: 30px; height: 30px; margin-right: 8px; align-self: flex-start; image-rendering: pixelated; border-radius: 3px; }
+  .pat-icon.none { display: inline-block; background: rgba(128, 128, 128, 0.15); }
+  .pat-icon.big { width: 40px; height: 40px; image-rendering: pixelated; border-radius: 4px; display: block; }
+  .pat-icon-row { display: flex; align-items: center; gap: 10px; margin: 10px 0 2px; }
+  .pat-icon-label { flex: none; font-weight: 700; }
+  .pat-icon-name { flex: 1; min-width: 0; font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pat-icon-row .btn { flex: none; min-height: 36px; font-size: 14px; }
+  .modal .card.icon-card { width: min(640px, calc(100% - 40px)); max-height: calc(100dvh - 28px); overflow: hidden; display: flex; flex-direction: column; }
+  .icon-top { flex: none; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .icon-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+  #iconSearch { flex: 1; min-width: 100px; height: 34px; box-sizing: border-box; padding: 0 10px; border-radius: 6px; border: 1px solid #555; background: #161616; color: var(--text); font: 700 14px var(--font); }
+  #iconGrid { flex: 1; min-height: 120px; overflow-y: auto; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 6px; padding: 8px 0; overscroll-behavior: contain; }
+  .icon-card .row { flex: none; }
+  .pat-count { flex: none; min-width: 52px; text-align: right; font-size: 13px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
   .card ul { margin: 0 0 8px; padding-left: 18px; font-size: 14px; line-height: 1.6; color: #ddd; }
   .menu-list { display: grid; gap: 6px; }
   .menu-list .btn { justify-content: flex-start; gap: 10px; width: 100%; }
@@ -900,7 +916,7 @@
   :root[data-theme="light"] body, :root[data-theme="light"] #editor { background: #eef1f5; }
   :root[data-theme="light"] .tb svg { stroke: #1b2430; }
   :root[data-theme="light"] #timebox, :root[data-theme="light"] #snapBtn, :root[data-theme="light"] #transport .tb { background: #c9d0d8; }
-  :root[data-theme="light"] .tab, :root[data-theme="light"] .chip, :root[data-theme="light"] #search, :root[data-theme="light"] .game { background: #fff; border-color: #c3c9d1; color: #1b2430; }
+  :root[data-theme="light"] .tab, :root[data-theme="light"] .chip, :root[data-theme="light"] #search, :root[data-theme="light"] #iconSearch, :root[data-theme="light"] .game { background: #fff; border-color: #c3c9d1; color: #1b2430; }
   :root[data-theme="light"] .tab.on { background: #ffd23f; border-color: #ffd23f; }
   :root[data-theme="light"] #status { background: #dfe3e8; }
   :root[data-theme="light"] .card { background: #fff; border-color: #c3c9d1; }
@@ -1113,7 +1129,7 @@
     </div>
     <div id="psTouch" aria-label="タッチの枠（タッチ・はじく・スライド）"><canvas></canvas></div>
   </section>
-  <footer id="status"><span id="statusText">読み込み中…</span><span id="onlineCount" hidden></span><button id="roomBadge" type="button" hidden></button><span id="version">RHRE Web v1.19.0</span></footer>
+  <footer id="status"><span id="statusText">読み込み中…</span><span id="onlineCount" hidden></span><button id="roomBadge" type="button" hidden></button><span id="version">RHRE Web v1.20.0</span></footer>
 </div>
 
 <div class="popover" id="snapMenu" hidden role="menu" aria-label="スナップ"></div>
@@ -1268,6 +1284,26 @@
     <p>名前を決めて保存します。RHRE fresh でそのまま開けます。</p>
     <div class="field"><input id="saveNameInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="ファイル名"><span>.rhref</span></div>
     <div class="row"><button class="btn primary" id="saveNameOk">保存</button><button class="btn" id="saveNameCancel">やめる</button></div>
+  </div>
+</div>
+
+<div class="modal" id="patternModal" hidden>
+  <div class="card">
+    <h2 id="patternTitle">パターンを保存</h2>
+    <p id="patternMsg">名前を決めて保存します。「保存したパターン」タブから、ほかのリミックスでも置けます。</p>
+    <div class="field"><input id="patternName" type="text" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="パターンの名前"><span id="patternCount" class="pat-count">0 / 40</span></div>
+    <p class="note" id="patternWarn" hidden>同じ名前のパターンがもうあります。</p>
+    <div class="pat-icon-row"><span id="patternIconLabel" class="pat-icon-label">アイコン</span><span id="patternIconBox"></span><span id="patternIconName" class="pat-icon-name"></span><button class="btn" id="patternIconBtn" type="button">アイコンを選ぶ</button></div>
+    <div class="row"><button class="btn primary" id="patternOk">保存</button><button class="btn danger" id="patternDel" hidden>消す</button><button class="btn" id="patternCancel">やめる</button></div>
+  </div>
+</div>
+
+<div class="modal" id="iconModal" hidden>
+  <div class="card icon-card">
+    <h2 id="iconTitle">アイコンを選ぶ</h2>
+    <div class="icon-top"><div id="iconTabs" class="icon-tabs"></div><input id="iconSearch" type="search" placeholder="検索" autocomplete="off" spellcheck="false" aria-label="検索"></div>
+    <div id="iconGrid"></div>
+    <div class="row"><button class="btn" id="iconNone" type="button">アイコンなし</button><button class="btn" id="iconCancel" type="button">やめる</button></div>
   </div>
 </div>
 
@@ -1509,7 +1545,7 @@
 
 <div class="modal" id="helpModal" hidden>
   <div class="card">
-    <h2>RHRE Web v1.19.0</h2>
+    <h2>RHRE Web v1.20.0</h2>
     <div id="helpJa">
     <p>RHRE fresh の .rhref を開いて、RHRE fresh と同じ規則で再生・編集します。効果音は RHRE fresh と同じデータベースから、使う分だけ読み込みます。</p>
     <p class="note">RHRE Web は、RHRE fresh を元にしたファンメイドです。RHRE fresh を作った人たちとは関係ありません。RHRE Web のことは、RHRE fresh の人たちに聞かないでください。</p>
@@ -1530,6 +1566,7 @@
       <li>選ぶ：ブロックをタップ。「複数選択」を押すと、タップで追加・解除できます</li>
       <li>範囲選択：トラックの空いている所を長押ししてから、指でなぞる（パソコンはそのままドラッグ）</li>
       <li>コピー・貼り付け・分解：編集バーの「…」から（パソコンは Ctrl+C／Ctrl+V も使えます）</li>
+      <li>自分のパターンを保存：ブロックを選んで、編集バーの「…」の「パターンとして保存」（または「保存したパターン」タブの「＋ 選んだブロックを保存」）。名前を付けて端末に保存され、「保存したパターン」タブから、ほかのリミックスでも置けます。名前の右のえんぴつで、名前の変更・削除と、名前の横に出すアイコン（ミニゲームのアイコン）を選べます。スピーカーのボタンで試聴できます</li>
       <li>動かす：選んだブロックをドラッグ（重なる所には置けません）</li>
       <li>長さを変える：伸ばせるブロックは、選ぶと両端に白いつまみが出ます</li>
       <li>削除・複製・音程・音量：選ぶと上のツールバーが青い編集バーに変わります（✕ で戻る）</li>
@@ -1594,6 +1631,7 @@
       <li>Select: tap a block. Turn on "Multi-select" to add or remove blocks by tapping.</li>
       <li>Range select: long-press an empty spot on the tracks, then drag (on a computer, just drag).</li>
       <li>Copy, paste and split: from "…" on the edit bar (Ctrl+C / Ctrl+V also work on a computer).</li>
+      <li>Save your own patterns: select blocks and choose "Store as pattern" from "…" on the edit bar (or "+ Store selected blocks" in the Stored Patterns tab). Give it a name and it is saved on this device; place it from the Stored Patterns tab in any remix. Use the pencil next to a name to rename it, delete it, or choose the icon (a minigame icon) shown next to the name. The speaker button plays a preview.</li>
       <li>Move: drag a selected block (it can't overlap another block).</li>
       <li>Resize: blocks that can stretch show white handles at both ends when selected.</li>
       <li>Delete, duplicate, pitch, volume: selecting a block turns the top bar into the blue edit bar (✕ to go back).</li>
@@ -1651,7 +1689,7 @@
 <input type="file" id="customInput" accept="audio/*,.mp3,.ogg,.wav,.m4a,.aac,.flac" multiple hidden>
 <input type="file" id="customZipInput" accept=".zip,application/zip" multiple hidden>
 <input type="file" id="customDirInput" webkitdirectory hidden>
-<script type="module" src="js/app.js?v=121"></script>
+<script type="module" src="js/app.js?v=125"></script>
 <!-- アクセス数（GoatCounter：Cookie なし・個人を特定する情報は集めない）。
      更新したときの ?u=… などで別のページに分かれないように、ページ名は場所だけにする -->
 <script>window.goatcounter = { path: function () { return location.pathname || '/'; } };</script>

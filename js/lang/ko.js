@@ -582,6 +582,33 @@ export default {
     "Makes a video from beat 0 to the end, looking like presentation mode ({d} in total).": "0박부터 끝까지를 프레젠테이션 모드와 같은 화면의 동영상으로 만들어요(모두 {d}).",
     "Makes a video from the playback start flag to the end, looking like presentation mode ({d} in total).": "재생 시작 깃발부터 끝까지를 프레젠테이션 모드와 같은 화면의 동영상으로 만들어요(모두 {d}).",
     "It waits {s} seconds before playback starts.": "{s}초 기다린 뒤 재생해요.",
+    "Stored Patterns": "저장한 패턴",
+    "Store as pattern": "패턴으로 저장",
+    "+ Store selected blocks": "+ 선택한 블록 저장",
+    "Select blocks, then press \"+ Store selected blocks\" to save them with a name (or use \"Store as pattern\" in \"…\" on the edit bar). You can place them in any remix.": "블록을 선택한 뒤 \"+ 선택한 블록 저장\"을 누르면 이름을 붙여 저장할 수 있어요(편집 바의 \"…\"에 있는 \"패턴으로 저장\"으로도 돼요). 다른 리믹스에서도 놓을 수 있어요.",
+    "Rename or delete": "이름 바꾸기·삭제",
+    "Clipboard": "클립보드",
+    "Paste the blocks you copied": "복사한 블록을 붙여넣어요",
+    "{n} blocks": "블록 {n}개",
+    "No stored patterns yet.": "아직 저장한 패턴이 없어요.",
+    "Edit pattern": "패턴 편집",
+    "Store a pattern": "패턴 저장",
+    "You can rename or delete it.": "이름을 바꾸거나 삭제할 수 있어요.",
+    "Enter a name to save it. You can place it in any remix from the Stored Patterns tab.": "이름을 정해 저장해요. \"저장한 패턴\" 탭에서 다른 리믹스에도 놓을 수 있어요.",
+    "Pattern name": "패턴 이름",
+    "A pattern with that name already exists.": "같은 이름의 패턴이 이미 있어요.",
+    "Select the blocks you want to store first.": "저장할 블록을 먼저 선택해 주세요.",
+    "Renamed to \"{name}\"": "이름을 \"{name}\"(으)로 바꿨어요",
+    "Stored \"{name}\". You can place it in any remix from the Stored Patterns tab.": "\"{name}\"을(를) 저장했어요. \"저장한 패턴\" 탭에서 다른 리믹스에도 놓을 수 있어요.",
+    "Delete a pattern": "패턴 삭제",
+    "Delete \"{name}\"? This can't be undone.": "\"{name}\"을(를) 삭제할까요? 되돌릴 수 없어요.",
+    "Deleted \"{name}\"": "\"{name}\"을(를) 삭제했어요",
+    "This pattern could not be loaded.": "이 패턴을 불러올 수 없었어요.",
+    "Not enough tracks to place this (it uses {n}).": "트랙이 모자라서 놓을 수 없어요({n}개 사용).",
+    "Icon": "아이콘",
+    "Choose icon": "아이콘 고르기",
+    "No icon": "아이콘 없음",
+    "You can now save your own patterns!": "내 패턴을 저장할 수 있게 됐어요!",
     "Font": "글꼴",
     "Your language's own characters stay the same; letters and numbers change.": "한글은 지금 그대로이고, 영문자와 숫자의 모양이 바뀌어요.",
     "Background image": "배경 이미지",
@@ -725,6 +752,7 @@ export default {
   <li>선택: 블록을 탭. "여러 개 선택"을 누르면 탭으로 추가·해제할 수 있어요</li>
   <li>범위 선택: 트랙의 빈 곳을 길게 누른 뒤 손가락으로 그어요(컴퓨터는 그냥 드래그)</li>
   <li>복사·붙여넣기·나누기: 편집 바의 "…"에서(컴퓨터는 Ctrl+C / Ctrl+V도 돼요)</li>
+  <li>내 패턴 저장: 블록을 선택하고 편집 바의 "…"에서 "패턴으로 저장"(또는 "저장한 패턴" 탭의 "+ 선택한 블록 저장"). 이름을 붙이면 이 기기에 저장되고, "저장한 패턴" 탭에서 다른 리믹스에도 놓을 수 있어요. 이름 오른쪽의 연필로 이름 바꾸기·삭제, 이름 옆에 나오는 아이콘(미니게임 아이콘) 고르기를 할 수 있어요. 스피커 버튼으로 미리 들을 수 있어요</li>
   <li>움직이기: 선택한 블록을 드래그(겹치는 곳에는 놓을 수 없어요)</li>
   <li>길이 바꾸기: 늘릴 수 있는 블록은 선택하면 양 끝에 흰 손잡이가 나와요</li>
   <li>삭제·복제·음정·음량: 선택하면 위쪽 툴바가 파란 편집 바로 바뀌어요(✕로 돌아가기)</li>
