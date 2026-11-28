@@ -546,6 +546,22 @@
   #iconSearch { flex: 1; min-width: 100px; height: 34px; box-sizing: border-box; padding: 0 10px; border-radius: 6px; border: 1px solid #555; background: #161616; color: var(--text); font: 700 14px var(--font); }
   #iconGrid { flex: 1; min-height: 120px; overflow-y: auto; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 6px; padding: 8px 0; overscroll-behavior: contain; }
   .icon-card .row { flex: none; }
+  /* 同じグループの版を選ぶ欄（押したアイコンの上に出る。絵文字の肌の色を選ぶ形） */
+  #iconPop {
+    position: fixed; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: calc(100vw - 16px); box-sizing: border-box;
+    padding: 8px 10px 6px; border-radius: 12px; background: #4a4a4a; border: 1px solid #707070; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+  }
+  #iconPop[hidden] { display: none; }
+  #iconPop::after {
+    content: ''; position: absolute; bottom: -8px; left: var(--ip-arrow, 20px); width: 14px; height: 14px; background: #4a4a4a;
+    border-right: 1px solid #707070; border-bottom: 1px solid #707070; transform: rotate(45deg);
+  }
+  #iconPop.below::after { bottom: auto; top: -8px; border: 0; border-left: 1px solid #707070; border-top: 1px solid #707070; }
+  #iconPop .ip-sep { align-self: stretch; width: 1px; margin: 4px 2px; background: #808080; }
+  #iconPop .ip-name { flex-basis: 100%; font-size: 12px; font-weight: 700; color: #ddd; text-align: center; min-height: 1.3em; }
+  #iconGrid .game.popped { border-color: #8a8a8a; }
+  :root[data-theme="light"] #iconPop, :root[data-theme="light"] #iconPop::after { background: #fff; border-color: #c3c9d1; }
+  :root[data-theme="light"] #iconPop .ip-name { color: #1b2430; }
   .pat-count { flex: none; min-width: 52px; text-align: right; font-size: 13px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
   .card ul { margin: 0 0 8px; padding-left: 18px; font-size: 14px; line-height: 1.6; color: #ddd; }
   .menu-list { display: grid; gap: 6px; }
@@ -1129,7 +1145,7 @@
     </div>
     <div id="psTouch" aria-label="タッチの枠（タッチ・はじく・スライド）"><canvas></canvas></div>
   </section>
-  <footer id="status"><span id="statusText">読み込み中…</span><span id="onlineCount" hidden></span><button id="roomBadge" type="button" hidden></button><span id="version">RHRE Web v1.20.0</span></footer>
+  <footer id="status"><span id="statusText">読み込み中…</span><span id="onlineCount" hidden></span><button id="roomBadge" type="button" hidden></button><span id="version">RHRE Web v1.20.1</span></footer>
 </div>
 
 <div class="popover" id="snapMenu" hidden role="menu" aria-label="スナップ"></div>
@@ -1303,6 +1319,7 @@
     <h2 id="iconTitle">アイコンを選ぶ</h2>
     <div class="icon-top"><div id="iconTabs" class="icon-tabs"></div><input id="iconSearch" type="search" placeholder="検索" autocomplete="off" spellcheck="false" aria-label="検索"></div>
     <div id="iconGrid"></div>
+    <div id="iconPop" role="group" hidden></div>
     <div class="row"><button class="btn" id="iconNone" type="button">アイコンなし</button><button class="btn" id="iconCancel" type="button">やめる</button></div>
   </div>
 </div>
@@ -1545,7 +1562,7 @@
 
 <div class="modal" id="helpModal" hidden>
   <div class="card">
-    <h2>RHRE Web v1.20.0</h2>
+    <h2>RHRE Web v1.20.1</h2>
     <div id="helpJa">
     <p>RHRE fresh の .rhref を開いて、RHRE fresh と同じ規則で再生・編集します。効果音は RHRE fresh と同じデータベースから、使う分だけ読み込みます。</p>
     <p class="note">RHRE Web は、RHRE fresh を元にしたファンメイドです。RHRE fresh を作った人たちとは関係ありません。RHRE Web のことは、RHRE fresh の人たちに聞かないでください。</p>
@@ -1689,7 +1706,7 @@
 <input type="file" id="customInput" accept="audio/*,.mp3,.ogg,.wav,.m4a,.aac,.flac" multiple hidden>
 <input type="file" id="customZipInput" accept=".zip,application/zip" multiple hidden>
 <input type="file" id="customDirInput" webkitdirectory hidden>
-<script type="module" src="js/app.js?v=125"></script>
+<script type="module" src="js/app.js?v=128"></script>
 <!-- アクセス数（GoatCounter：Cookie なし・個人を特定する情報は集めない）。
      更新したときの ?u=… などで別のページに分かれないように、ページ名は場所だけにする -->
 <script>window.goatcounter = { path: function () { return location.pathname || '/'; } };</script>

@@ -7,7 +7,7 @@ import { EditorView, fmtTime, LABELS, applyTheme, FONT, setCanvasFont, loadIcon 
 import { makeZip, readZip } from './zip.js?v=6';
 import { PLAYALONG_GAME_ID, PlayalongJudge, WINDOW } from './playalong.js?v=4';
 import { canRenderFast, canRecord, renderVideoFast, recordVideoRealtime, makeVideoPreview } from './video.js?v=11';
-import { CHANGELOG } from './changelog.js?v=45';
+import { CHANGELOG } from './changelog.js?v=47';
 import { GAME_NAMES_JA } from './gamenames.js?v=2';
 import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=5';
 import { SongShare, songHash, canShareSongs } from './songshare.js?v=1';
@@ -15,7 +15,7 @@ import { SongShare, songHash, canShareSongs } from './songshare.js?v=1';
 // みんなで編集のリンク（?room=合言葉）で開いたときの合言葉。iPhone の「ホーム画面に追加」の案内にも出す
 const LINK_ROOM = (() => { const c = cleanRoomCode(new URLSearchParams(location.search).get('room')); return isRoomCode(c) ? c : ''; })();
 
-const VERSION = '1.20.0';
+const VERSION = '1.20.1';
 const t2 = t; // ループの変数名 t と重ならないように
 const CUSTOM_GAME_ID = 'custom_web';
 const $ = (id) => document.getElementById(id);
@@ -2817,7 +2817,8 @@ function gameIconImg(gid, cls) {
   img.onerror = () => { if (!img.dataset.fb) { img.dataset.fb = '1'; img.src = remix.db.rawUrl(img.src); } };
   return img;
 }
-const gameTitle = (gid) => { const g = gamesIndex.find((x) => x.id === gid); return g ? gname(g.group || g.name) : gid; };
+// 言語違いはグループの名前、名前の違う版（Rap Women・Sweeper Star 2 など）はその版の名前
+const gameTitle = (gid) => { const g = gamesIndex.find((x) => x.id === gid); return g ? gname(g.language ? (g.group || g.name) : g.name) : gid; };
 
 // 試聴：パターンのブロックを、今のテンポでまとめて鳴らす
 async function previewStored(p) {
@@ -3014,7 +3015,9 @@ $('patternName').addEventListener('keydown', (e) => {
 });
 $('patternOk').addEventListener('click', commitPatternDialog);
 
-// アイコンを選ぶ一覧：ミニゲームのアイコンを、シリーズ（GBA・DS…）ごとに。言語違いは 1 つにまとめる（ほかのタブと同じ）
+// アイコンを選ぶ一覧：ミニゲームのアイコンを、シリーズ（GBA・DS…）ごとに。声だけ違う言語違いは 1 つにまとめる。
+// 名前の違う版（Rap Women・Sweeper Star 2・Second Contact など。アイコンも違う。v1.20.1、YouTube のコメントから）は、
+// 本人の希望で同じグループを 1 つのアイコンにして左上に種類の数を出し、押すとアイコンの上に版を並べて選ぶ（絵文字の肌の色を選ぶ形）
 const ICON_TABS = SERIES_TABS.filter(([k]) => ['tengoku', 'ds', 'fever', 'megamix', 'groove', 'side', 'other'].includes(k));
 let iconTab = 'tengoku';
 function renderIconPicker() {
@@ -3034,17 +3037,43 @@ function renderIconPicker() {
     || [g.name, g.group].some((n) => GAME_NAMES_JA[n] && kana(GAME_NAMES_JA[n]).includes(kana(q)))));
   else if (iconTab === 'other') list = gamesIndex.filter((g) => (g.series === 'other' || g.noDisplay) && !g.id.startsWith('special'));
   else list = gamesIndex.filter((g) => g.series === iconTab && !g.noDisplay);
-  const tiles = groupsOf(list).map(({ rep }) => rep).sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || (a.group || a.name).localeCompare(b.group || b.name));
+  closeIconPop();
+  const tiles = []; // [{ kinds: [{ id, ids, title }] }]（kinds が 2 つ以上なら、押すと上に並べて選ぶ）
+  const groups = groupsOf(list).sort((a, b) => (a.rep.order ?? 0) - (b.rep.order ?? 0) || (a.rep.group || a.rep.name).localeCompare(b.rep.group || b.rep.name));
+  for (const { variants } of groups) {
+    const langs = variants.filter((v) => v.language);
+    const others = variants.filter((v) => !v.language).sort((a, b) => (b.groupDefault ? 1 : 0) - (a.groupDefault ? 1 : 0));
+    // グループの標準が言語違いのほうなら、言語違いを先に
+    const langFirst = langs.some((v) => v.groupDefault) || !others.some((v) => v.groupDefault);
+    const langKind = langs.length ? (() => { const r = pickVariant(langs); return { id: r.id, ids: langs.map((v) => v.id), title: gname(r.group || r.name) }; })() : null;
+    const kinds = [];
+    if (langKind && langFirst) kinds.push(langKind);
+    for (const v of others) kinds.push({ id: v.id, ids: [v.id], title: gname(v.name) });
+    if (langKind && !langFirst) kinds.push(langKind);
+    tiles.push({ kinds });
+  }
   const grid = $('iconGrid');
   grid.textContent = '';
-  for (const g of tiles) {
+  const choose = (k) => { patternIcon = k.ids.includes(patternIcon) ? patternIcon : k.id; showPatternIcon(); closeIconPop(); $('iconModal').hidden = true; };
+  for (const { kinds } of tiles) {
+    // 今のアイコンがこのグループの版なら、その版のアイコンを出す
+    const cur = kinds.find((k) => k.ids.includes(patternIcon)) || kinds[0];
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'game' + (g.id === patternIcon ? ' sel' : '');
-    b.title = gname(g.group || g.name);
+    b.className = 'game' + (cur.ids.includes(patternIcon) ? ' sel' : '');
+    b.title = kinds.length > 1 ? kinds.map((k) => k.title).join(' / ') : cur.title;
     b.setAttribute('aria-label', b.title);
-    b.appendChild(gameIconImg(g.id, ''));
-    b.addEventListener('click', () => { patternIcon = g.id; showPatternIcon(); $('iconModal').hidden = true; });
+    b.appendChild(gameIconImg(cur.id, ''));
+    if (kinds.length > 1) {
+      const n = document.createElement('span');
+      n.className = 'vcount';
+      n.textContent = kinds.length;
+      b.appendChild(n);
+      b.setAttribute('aria-haspopup', 'true');
+      b.addEventListener('click', () => (iconPopFor === b ? closeIconPop() : openIconPop(b, kinds, choose)));
+    } else {
+      b.addEventListener('click', () => choose(cur));
+    }
     grid.appendChild(b);
   }
   if (!tiles.length) grid.innerHTML = `<div class="empty">${esc(t('見つかりませんでした。'))}</div>`;
@@ -3063,8 +3092,54 @@ $('patternIconBtn').addEventListener('click', () => {
   requestAnimationFrame(() => $('iconGrid').querySelector('.sel')?.scrollIntoView({ block: 'nearest' }));
 });
 $('iconSearch').addEventListener('input', renderIconPicker);
-$('iconNone').addEventListener('click', () => { patternIcon = null; showPatternIcon(); $('iconModal').hidden = true; });
-$('iconCancel').addEventListener('click', () => { $('iconModal').hidden = true; });
+
+// 同じグループの版を、押したアイコンの上に横に並べる（最初が標準の版、仕切りのあとにほかの版）。入らなければ下に
+let iconPopFor = null;
+function openIconPop(anchor, kinds, choose) {
+  const pop = $('iconPop');
+  pop.textContent = '';
+  kinds.forEach((k, i) => {
+    if (i === 1) { const sep = document.createElement('span'); sep.className = 'ip-sep'; pop.appendChild(sep); }
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'game' + (k.ids.includes(patternIcon) ? ' sel' : '');
+    b.title = k.title;
+    b.setAttribute('aria-label', k.title);
+    b.appendChild(gameIconImg(k.id, ''));
+    b.addEventListener('click', () => choose(k));
+    pop.appendChild(b);
+  });
+  const name = document.createElement('div');
+  name.className = 'ip-name';
+  name.textContent = (kinds.find((k) => k.ids.includes(patternIcon)) || kinds[0]).title;
+  pop.appendChild(name);
+  // 指を乗せた・マウスを乗せた版の名前を下に出す
+  for (const b of pop.querySelectorAll('.game')) b.addEventListener('pointerenter', () => { name.textContent = b.title; });
+  pop.hidden = false;
+  iconPopFor = anchor;
+  anchor.classList.add('popped');
+  const r = anchor.getBoundingClientRect();
+  const w = pop.offsetWidth, h = pop.offsetHeight;
+  const left = Math.max(8, Math.min(r.left + r.width / 2 - w / 2, window.innerWidth - w - 8));
+  const above = r.top - 10 - h >= 8;
+  pop.classList.toggle('below', !above);
+  pop.style.left = `${left}px`;
+  pop.style.top = `${above ? r.top - 10 - h : r.bottom + 10}px`;
+  pop.style.setProperty('--ip-arrow', `${Math.round(r.left + r.width / 2 - left - 7)}px`);
+}
+function closeIconPop() {
+  $('iconPop').hidden = true;
+  iconPopFor?.classList.remove('popped');
+  iconPopFor = null;
+}
+// 並べた所の外を押したら閉じる
+document.addEventListener('pointerdown', (e) => {
+  if (!iconPopFor || e.target.closest('#iconPop') || iconPopFor.contains(e.target)) return;
+  closeIconPop();
+});
+$('iconGrid').addEventListener('scroll', closeIconPop);
+$('iconNone').addEventListener('click', () => { patternIcon = null; showPatternIcon(); closeIconPop(); $('iconModal').hidden = true; });
+$('iconCancel').addEventListener('click', () => { closeIconPop(); $('iconModal').hidden = true; });
 $('patternCancel').addEventListener('click', closePatternDialog);
 $('patternDel').addEventListener('click', () => {
   const p = patternEditing;

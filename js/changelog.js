@@ -4,6 +4,30 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.20.1', date: '2026-11-28',
+    ja: [
+      '保存したパターンのアイコンに、Rap Women（ラップウィメン）や Sweeper Star 2（デッキブラシ2）のように、同じゲームの中でアイコンが違う版も選べるようにしました。版があるアイコンは左上に数字が出ていて、押すとアイコンの上に版が並びます',
+    ],
+    en: [
+      'Stored pattern icons can now use versions of a game that have their own icon, such as Rap Women or Sweeper Star 2. Icons with versions show a number in the top-left corner; tap one to see its versions above it.',
+    ],
+    'zh-Hant': [
+      '儲存的片段的圖示，現在也能選擇同一個遊戲中圖示不同的版本，例如 Rap Women 或 Sweeper Star 2。有多個版本的圖示左上會顯示數字，點一下就會在圖示上方列出各版本。',
+    ],
+    ko: [
+      '저장한 패턴의 아이콘으로, Rap Women이나 Sweeper Star 2처럼 같은 게임 안에서 아이콘이 다른 버전도 고를 수 있게 했어요. 버전이 있는 아이콘은 왼쪽 위에 숫자가 나오고, 누르면 아이콘 위에 버전이 나란히 나와요.',
+    ],
+    es: [
+      'Ahora los iconos de los patrones guardados también pueden usar versiones de un juego con su propio icono, como Rap Women o Sweeper Star 2. Los iconos con versiones muestran un número arriba a la izquierda; tócalo para ver las versiones encima.',
+    ],
+    fr: [
+      "Les icônes des motifs enregistrés peuvent maintenant utiliser les versions d'un jeu qui ont leur propre icône, comme Rap Women ou Sweeper Star 2. Les icônes qui ont des versions affichent un nombre en haut à gauche ; touchez-en une pour voir ses versions au-dessus.",
+    ],
+    de: [
+      'Für die Symbole gespeicherter Muster kannst du jetzt auch Versionen eines Spiels mit eigenem Symbol wählen, zum Beispiel Rap Women oder Sweeper Star 2. Symbole mit Versionen zeigen oben links eine Zahl; tippe darauf, um die Versionen darüber zu sehen.',
+    ],
+  },
+  {
     v: '1.20.0', date: '2026-11-27',
     ja: [
       '自分で作ったパターンを保存できるようにしました。ブロックを選んで、編集バーの「…」の「パターンとして保存」で名前を付けると、端末に保存されます。新しい「保存したパターン」タブから、ほかのリミックスでも置けます',
