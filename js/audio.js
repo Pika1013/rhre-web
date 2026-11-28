@@ -201,9 +201,12 @@ export class AudioEngine {
   }
 }
 
-// 音の後ろに無音を足したもの（くり返しの終わりが音の長さより後ろのとき。RHRE fresh はその間を無音で鳴らす）
+// 音の後ろに無音を足したもの（くり返しの終わりが音の長さより後ろのとき。RHRE fresh はその間を無音で鳴らす）。
+// 作れないほど長いとき（10 分より長い）は null
 const paddedBuffers = new WeakMap();
+const PAD_MAX_SEC = 600;
 function paddedBuffer(ctx, buf, sec) {
+  if (!(sec > 0 && sec <= PAD_MAX_SEC)) return null;
   const frames = Math.ceil(sec * buf.sampleRate);
   let byLen = paddedBuffers.get(buf);
   if (!byLen) paddedBuffers.set(buf, (byLen = new Map()));
@@ -216,8 +219,18 @@ function paddedBuffer(ctx, buf, sec) {
   return p;
 }
 
-// 1つの発音イベントを予約する（リアルタイム／オフライン共通）
+// 1つの発音イベントを予約する（リアルタイム／オフライン共通）。
+// 1つの音でうまくいかないことがあっても、ほかの音は止めない（その音だけ鳴らさない）
 export function scheduleEvent(ctx, dest, buffers, ev, when, off, speed = 1) {
+  try {
+    return scheduleEventInner(ctx, dest, buffers, ev, when, off, speed);
+  } catch (e) {
+    console.warn('音を鳴らせませんでした', ev?.url, e);
+    return null;
+  }
+}
+
+function scheduleEventInner(ctx, dest, buffers, ev, when, off, speed) {
   const buf = buffers.get(ev.url);
   if (!buf) return null;
   const src = ctx.createBufferSource();
@@ -225,12 +238,14 @@ export function scheduleEvent(ctx, dest, buffers, ev, when, off, speed = 1) {
   const pm = ev.speedPitch ? speed : 1;
   const rate = ev.rate * pm;
   let bufOff = (Math.max(0, off) / speed) * rate;
+  const span = Math.max(0, ev.end - ev.start - Math.max(0, off)) / speed;
   let stopAtBuf = Infinity; // 音の中のこの位置（秒）まで来たら止める
   if (ev.loop) {
     // くり返しは RHRE fresh（Beads の SamplePlayer、LOOP_FORWARDS）と同じにする：
     // 位置が「始めと終わりの大きいほう」を越えたら「小さいほう」に戻る。音の長さより後ろは無音。
     // 始めと終わりが同じ（The☆Bon Odori の pan - C などは 1.0 秒〜1.0 秒）なら、そこで止まったままでくり返さない。
-    // ブラウザは「始め ≥ 終わり」だと音の全体をくり返すので、そのまま渡すと最後に音の頭がもう一度鳴る
+    // ブラウザは「始め ≥ 終わり」だと音の全体をくり返すので、そのまま渡すと最後に音の頭がもう一度鳴る。
+    // 終わりがとても大きい（リズムお習字 (GBA) の nrr... hya! - 1 は 1e22 秒）ときは、ブロックの間に戻ってこないので、くり返さないのと同じ
     const dur = buf.duration;
     const eps = 1 / buf.sampleRate;
     const a = ev.loop.start > 0 ? ev.loop.start : 0;
@@ -238,12 +253,19 @@ export function scheduleEvent(ctx, dest, buffers, ev, when, off, speed = 1) {
     const lo = Math.min(a, b), hi = Math.max(a, b);
     bufOff = Math.min(bufOff, dur); // RHRE fresh も始める位置を音の長さまでにする
     if (bufOff >= hi - eps) bufOff = lo; // 終わりを越えたら始めへ（RHRE fresh と同じく、続きの位置ではなく始めから）
-    if (hi - lo < eps || lo >= dur - eps) {
-      // くり返す所が無い（長さ 0、または音の後ろの無音だけ）：hi（音の長さより後ろなら音の最後）まで鳴らす
+    // このブロックの間に音の中のどこまで進むか（止めない音なら終わりなし）
+    const fastest = Math.max(rate, ev.rateEnd != null ? ev.rateEnd * pm : 0);
+    const reach = ev.stops ? bufOff + span * fastest : Infinity;
+    let padded = null;
+    const noLoop = hi - lo < eps || lo >= dur - eps
+      || (hi > dur + eps && (reach <= hi || !(padded = paddedBuffer(ctx, buf, hi))));
+    if (noLoop) {
+      // くり返す所が無い（長さ 0、音の後ろの無音だけ、またはブロックの間に戻ってこない）：
+      // hi（音の長さより後ろなら音の最後）まで鳴らす
       if (bufOff >= Math.min(hi, dur) - eps) return null;
       if (hi < dur) stopAtBuf = hi;
     } else {
-      if (hi > dur + eps) srcBuf = paddedBuffer(ctx, buf, hi); // 音の後ろに無音を足して、そこまでくり返す
+      if (padded) srcBuf = padded; // 音の後ろに無音を足して、そこまでくり返す
       src.loop = true;
       src.loopStart = lo;
       src.loopEnd = Math.min(hi, srcBuf.duration);
@@ -252,7 +274,6 @@ export function scheduleEvent(ctx, dest, buffers, ev, when, off, speed = 1) {
     return null;
   }
   src.buffer = srcBuf;
-  const span = Math.max(0, ev.end - ev.start - Math.max(0, off)) / speed;
   src.playbackRate.value = rate;
   if (ev.rateEnd != null && span > 0) {
     src.playbackRate.setValueAtTime(rate, when);

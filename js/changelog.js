@@ -4,6 +4,30 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.20.3', date: '2026-11-28',
+    ja: [
+      'リズムお習字 (GBA) のパターンなどで、途中から音が鳴らなくなっていたのを直しました（v1.20.2 で起きていました）',
+    ],
+    en: [
+      'Fixed sounds stopping partway through some patterns, such as in Power Calligraphy (GBA). This happened in v1.20.2.',
+    ],
+    'zh-Hant': [
+      '修正了 Power Calligraphy (GBA) 等部分片段中，聲音會從中途開始不再播放的問題（v1.20.2 發生的問題）。',
+    ],
+    ko: [
+      'Power Calligraphy (GBA) 등 일부 패턴에서 중간부터 소리가 나지 않던 문제를 고쳤어요 (v1.20.2에서 생긴 문제예요).',
+    ],
+    es: [
+      'Se corrigió que los sonidos dejaran de oírse a mitad de algunos patrones, como en Power Calligraphy (GBA). Ocurría en la v1.20.2.',
+    ],
+    fr: [
+      "Correction des sons qui s'arrêtaient en cours de route dans certains motifs, par exemple dans Power Calligraphy (GBA). Le problème venait de la v1.20.2.",
+    ],
+    de: [
+      'Behoben, dass in manchen Mustern, etwa in Power Calligraphy (GBA), ab einer Stelle keine Sounds mehr zu hören waren. Das trat in v1.20.2 auf.',
+    ],
+  },
+  {
     v: '1.20.2', date: '2026-11-28',
     ja: [
       'The☆Bon Odori の「pan - C」など、一部の音の最後に「プツッ」という音が鳴っていたのを直しました',

@@ -1,4 +1,4 @@
-# RHRE Web v1.20.2
+# RHRE Web v1.20.3
 
 リズム天国のリミックスを、スマホやPCのブラウザで作って再生できる、ファンメイドのエディタです。[RHRE fresh](https://github.com/RHREfresh/RhythmHeavenRemixEditorRefresh) のリミックス（`.rhref`）も開けます。
 
