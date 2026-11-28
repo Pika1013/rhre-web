@@ -4,6 +4,30 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.20.2', date: '2026-11-28',
+    ja: [
+      'The☆Bon Odori の「pan - C」など、一部の音の最後に「プツッ」という音が鳴っていたのを直しました',
+    ],
+    en: [
+      'Fixed a popping noise at the end of some sounds, such as "pan - C" in The☆Bon Odori.',
+    ],
+    'zh-Hant': [
+      '修正了 The☆Bon Odori 的「pan - C」等部分音效，在結尾會多出「啪」一聲雜音的問題。',
+    ],
+    ko: [
+      'The☆Bon Odori의 "pan - C" 등 일부 소리의 끝에서 "툭" 하는 잡음이 나던 문제를 고쳤어요.',
+    ],
+    es: [
+      'Se corrigió un chasquido al final de algunos sonidos, como «pan - C» de The☆Bon Odori.',
+    ],
+    fr: [
+      "Correction d'un claquement à la fin de certains sons, comme « pan - C » dans The☆Bon Odori.",
+    ],
+    de: [
+      'Ein Knacken am Ende mancher Sounds, etwa „pan - C“ in The☆Bon Odori, wurde behoben.',
+    ],
+  },
+  {
     v: '1.20.1', date: '2026-11-28',
     ja: [
       '保存したパターンのアイコンに、Rap Women（ラップウィメン）や Sweeper Star 2（デッキブラシ2）のように、同じゲームの中でアイコンが違う版も選べるようにしました。版があるアイコンは左上に数字が出ていて、押すとアイコンの上に版が並びます',
