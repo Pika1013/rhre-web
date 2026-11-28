@@ -390,11 +390,11 @@ const EN = {
 export const LANGS = [
   { code: 'ja', name: '日本語' },
   { code: 'en', name: 'English' },
-  { code: 'zh-Hant', name: '繁體中文', v: 13 },
-  { code: 'ko', name: '한국어', v: 13 },
-  { code: 'es', name: 'Español', v: 13 },
-  { code: 'fr', name: 'Français', v: 13 },
-  { code: 'de', name: 'Deutsch', v: 13 },
+  { code: 'zh-Hant', name: '繁體中文', v: 14 },
+  { code: 'ko', name: '한국어', v: 14 },
+  { code: 'es', name: 'Español', v: 14 },
+  { code: 'fr', name: 'Français', v: 14 },
+  { code: 'de', name: 'Deutsch', v: 14 },
 ];
 const CODES = LANGS.map((l) => l.code);
 export const validLang = (l) => (CODES.includes(l) ? l : null);
@@ -546,6 +546,10 @@ const STATIC_EN = {
   'トラックの数': '☰ Number of tracks', 'プレゼンテーションモード': 'Presentation mode', '使い方': 'Help',
   'テンポ': 'Tempo', '拍子': 'Time signature', '音楽の音量': 'Music volume', 'スウィング': 'Swing', '新規作成': 'New', 'サンプルを開く': 'Open sample', '開く': 'Open', '外す': 'Remove',
   'みんなで編集': 'Edit together', 'キーボードの操作': 'Keyboard shortcuts',
+  // 公開の部屋のお知らせ（左上）と、その設定
+  '公開の部屋が新しくできました': 'A new public room has opened',
+  '公開の部屋のお知らせ': 'Public room notices',
+  'だれかが公開の部屋を作ったとき、左上に小さく知らせるかどうかです。': 'Whether to show a small notice in the top-left when someone creates a public room.',
 };
 
 export function applyStatic(root = document.body) {

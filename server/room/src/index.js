@@ -3,6 +3,8 @@
 // だれかの変更を全員に配る。同じブロックを同時に変えたときは、あとから届いたほうが勝つ。
 //  ・/ws?room=合言葉&d=端末の番号&nick=名前[&create=1[&public=1&lang=言語]]：WebSocket でつなぐ
 //  ・/lobby：公開の部屋の一覧（JSON）
+// 新しい公開の部屋が一覧に載ったら、オンライン人数のサーバー（server/online の Notify）に伝え、開いている人みんなに知らせる
+// （同じ部屋は 6 時間に 1 回まで。ほかの部屋も合わせて 30 秒に 1 回まで）
 // 受け取るのは、リミックスの中身・端末ごとのランダムな番号・好きに付けた名前だけ。曲はここを通らない。
 // 全員が抜けて 2 分たったら、部屋の中身をすべて消す（サーバーに何も残さない）。
 // だれも何もしない時間が 2 時間続いた部屋も、閉じて中身を消す（つないだまま放っておかれた部屋）。
@@ -34,6 +36,8 @@ const IDLE_MS = 2 * 60 * 60_000; // だれも何もしない時間がこれだ�
 // v2：2026-11-15 の正式公開の前に、試しで作った部屋をすべて消すため
 const NS = 'v2:';
 const LOBBY_STALE_MS = 25 * 60_000; // これより長く出し直しの無い部屋は、一覧から消す
+const NOTIFY_SAME_MS = 6 * 60 * 60_000; // 同じ部屋を知らせ直さない時間（締めて開け直したときなど）
+const NOTIFY_GAP_MS = 30_000; // 知らせと知らせの間をこれだけあける（部屋を何度も作り直して連発できないように）
 const CODE_RE = /^[A-HJ-NP-Z2-9]{6}$/; // 見分けにくい I・O・0・1 は使わない
 const UID_RE = /^[a-z0-9]{1,24}$/i;
 const GAME_RE = /^[A-Za-z0-9_]{1,48}$/;
@@ -79,8 +83,11 @@ export class Lobby extends DurableObject {
     if (url.pathname === '/set') {
       const { code, info } = await request.json();
       if (!CODE_RE.test(code || '')) return new Response('bad', { status: 400 });
-      if (info) await this.ctx.storage.put(`r:${code}`, { ...info, code, at: Date.now() });
-      else await this.ctx.storage.delete(`r:${code}`);
+      if (info) {
+        const isNew = !(await this.ctx.storage.get(`r:${code}`));
+        await this.ctx.storage.put(`r:${code}`, { ...info, code, at: Date.now() });
+        if (isNew) await this.notifyNew(code, info);
+      } else await this.ctx.storage.delete(`r:${code}`);
       return new Response('ok');
     }
     if (url.pathname === '/list') {
@@ -94,6 +101,21 @@ export class Lobby extends DurableObject {
       return Response.json({ rooms: rooms.slice(0, 60), max: MAX_MEMBERS });
     }
     return new Response('not found', { status: 404 });
+  }
+
+  // 新しく一覧に載った部屋を、開いている人みんなに知らせてもらう（届かなくても部屋は使える）
+  async notifyNew(code, info) {
+    const now = Date.now();
+    const sent = (await this.ctx.storage.get('notified')) || {};
+    for (const k of Object.keys(sent)) if (now - sent[k] > NOTIFY_SAME_MS) delete sent[k];
+    const last = Math.max(0, ...Object.values(sent));
+    if (sent[code] || now - last < NOTIFY_GAP_MS) {
+      await this.ctx.storage.put('notified', sent);
+      return;
+    }
+    sent[code] = now;
+    await this.ctx.storage.put('notified', sent);
+    try { await this.env.ONLINE?.newPublicRoom({ lang: info.lang || '' }); } catch (_) { /* 知らせられなくてもよい */ }
   }
 }
 

@@ -3,9 +3,11 @@
 // 受け取るのは端末ごとのランダムな番号だけ（名前などは受け取らない・保存しない）。同じ端末のタブは 1 つと数える。
 //  ・/ws    ：WebSocket でつなぐ（?d=端末の番号）。人数が変わるたびに {"online": 人数} が届く
 //  ・/count ：今の人数を JSON で返す
+//  ・Notify（部屋のサーバー rhre-web-room からだけ呼べる。インターネットからは呼べない）：
+//    新しい公開の部屋ができたら、つないでいる全員に {"newRoom": {"lang": 言語}} を送る（アプリが左上に小さく知らせる）
 // 端末は 30 秒ごとに "ping"（サーバーを起こさずに "pong" を返す）、60 秒ごとに "count" を送る。
 // 90 秒以上 ping が来ない端末は、電源が切れたなどとみなして数えない。
-import { DurableObject } from 'cloudflare:workers';
+import { DurableObject, WorkerEntrypoint } from 'cloudflare:workers';
 
 const ALLOWED_ORIGINS = ['https://pika1013.github.io', 'http://localhost:8123'];
 const STALE_MS = 90_000;
@@ -29,6 +31,13 @@ export default {
     return new Response('RHRE Web online counter\n', { headers: { 'content-type': 'text/plain; charset=utf-8' } });
   },
 };
+
+// 部屋のサーバーから呼ぶ入り口（Service binding の RPC。URL は無いので外からは呼べない）
+export class Notify extends WorkerEntrypoint {
+  async newPublicRoom(info) {
+    await counterOf(this.env).newPublicRoom({ lang: String(info?.lang || '').replace(/[^a-zA-Z-]/g, '').slice(0, 8) });
+  }
+}
 
 export class OnlineCounter extends DurableObject {
   constructor(ctx, env) {
@@ -55,6 +64,14 @@ export class OnlineCounter extends DurableObject {
     const msg = JSON.stringify({ online: this.online(except) });
     for (const ws of this.ctx.getWebSockets()) {
       if (ws === except) continue;
+      try { ws.send(msg); } catch (_) { /* 閉じかけ */ }
+    }
+  }
+
+  // 新しい公開の部屋ができた：つないでいる全員に送る（人数の表示には関係しない）
+  newPublicRoom(info) {
+    const msg = JSON.stringify({ newRoom: { lang: info?.lang || '' } });
+    for (const ws of this.ctx.getWebSockets()) {
       try { ws.send(msg); } catch (_) { /* 閉じかけ */ }
     }
   }

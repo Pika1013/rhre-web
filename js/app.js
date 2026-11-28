@@ -2,7 +2,7 @@ import { loadRemix, loadRemixJSON, emptyRemixJSON, cleanName, isMulti, DEFAULT_D
 import { analyzeTempo } from './tempo.js?v=2';
 import { AudioEngine, Player, Previewer, renderWav, renderMix, mixEndSec, detectOnset, rhreMusicLeadIn } from './audio.js?v=26';
 import { customRegistry, gameFromJSON, parseLenientJSON } from './db.js?v=12';
-import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=59';
+import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=60';
 import { EditorView, fmtTime, LABELS, applyTheme, FONT, setCanvasFont, loadIcon } from './view.js?v=47';
 import { makeZip, readZip } from './zip.js?v=6';
 import { PLAYALONG_GAME_ID, PlayalongJudge, WINDOW } from './playalong.js?v=4';
@@ -15,7 +15,7 @@ import { SongShare, songHash, canShareSongs } from './songshare.js?v=1';
 // みんなで編集のリンク（?room=合言葉）で開いたときの合言葉。iPhone の「ホーム画面に追加」の案内にも出す
 const LINK_ROOM = (() => { const c = cleanRoomCode(new URLSearchParams(location.search).get('room')); return isRoomCode(c) ? c : ''; })();
 
-const VERSION = '1.20.3';
+const VERSION = '1.21.0';
 const t2 = t; // ループの変数名 t と重ならないように
 const CUSTOM_GAME_ID = 'custom_web';
 const $ = (id) => document.getElementById(id);
@@ -34,6 +34,8 @@ let musicBuf = null;
 let extraFiles = [];
 let fileName = 'remix.rhref';
 let mode = 'stopped'; // stopped | playing | paused
+// 公開の部屋が新しくできたお知らせの状態（再生を止めたときにも見るので、ここで作っておく）
+const roomNotice = { timer: 0, last: 0, pending: 0 };
 let pausedSec = 0;
 let rewound = false; // 0拍目に戻したあと（プレイモードの判定を最初からにする）
 let loading = false;
@@ -1681,6 +1683,7 @@ function pause() {
   pausedSec = player.pausedAt;
   mode = 'paused';
   roomApplyDeferred();
+  flushRoomNotice();
   letScreenSleep();
   engine.stopKeepAlive();
   updateButtons();
@@ -1698,6 +1701,7 @@ function stopPlayback() {
   }
   mode = 'stopped';
   roomApplyDeferred();
+  flushRoomNotice();
   if (room.together) { if (room.you?.host) room.client?.stop(); room.together = false; }
   letScreenSleep();
   view.playhead = null;
@@ -2064,6 +2068,7 @@ $('settingsBtn').addEventListener('click', () => {
   $('uiLangSelect').value = getLang();
   $('gameNamesSelect').value = settings.gameNamesJa ? 'ja' : 'en';
   $('playYanToggle').checked = settings.playYan !== false;
+  $('roomNoticeToggle').checked = settings.roomNotice !== false;
   showSettingsSection(settingsSection);
   $('settingsModal').hidden = false;
 });
@@ -2099,6 +2104,12 @@ $('playYanToggle').addEventListener('change', () => {
   saveSettings();
   view.showPlayYan = settings.playYan;
   view.dirty = true;
+});
+// 公開の部屋のお知らせ（はじめは出す）
+$('roomNoticeToggle').addEventListener('change', () => {
+  settings.roomNotice = $('roomNoticeToggle').checked;
+  saveSettings();
+  if (!settings.roomNotice) { roomNotice.pending = 0; hideRoomNotice(); }
 });
 $('langSelect').addEventListener('change', () => {
   settings.lang = $('langSelect').value;
@@ -4090,7 +4101,11 @@ function connectOnline() {
   };
   ws.onmessage = (e) => {
     if (e.data === 'pong') return;
-    try { const m = JSON.parse(e.data); if (typeof m.online === 'number') showOnline(m.online); } catch (_) { /* 知らない形 */ }
+    try {
+      const m = JSON.parse(e.data);
+      if (typeof m.online === 'number') showOnline(m.online);
+      if (m.newRoom) onNewPublicRoom(m.newRoom); // 新しい公開の部屋ができた
+    } catch (_) { /* 知らない形 */ }
   };
   ws.onclose = () => {
     clearInterval(online.ping);
@@ -6621,6 +6636,45 @@ async function shareRoom() {
 }
 $('roomBadge').addEventListener('click', openRoomModal);
 $('roomClose').addEventListener('click', () => { $('roomModal').hidden = true; room.lobby = null; room.titleFocus = false; });
+
+// 公開の部屋が新しくできたお知らせ（左上の |◀ の下に小さく。6 秒で消える。押すとすぐ消える）
+// 動きは付けない（パッと出てパッと消える。本人の希望）。更新内容には書かない（本人の希望）。
+// オンライン人数のサーバー（server/online）から {newRoom} が届いたら出す（部屋のサーバーが新しい公開の部屋を伝える）。
+// 設定の「公開の部屋のお知らせ」で消せる（settings.roomNotice）。部屋にいるとき・部屋の画面を開いているとき・
+// プレイモード・プレゼンテーションモードでは出さない。再生中に届いたら、止めたときに出す（1 分以内なら）。30 秒に 1 回まで
+function showRoomNotice() {
+  clearTimeout(roomNotice.timer);
+  roomNotice.pending = 0;
+  roomNotice.last = Date.now();
+  $('roomNotice').hidden = false;
+  roomNotice.timer = setTimeout(hideRoomNotice, 6000);
+}
+function hideRoomNotice() {
+  clearTimeout(roomNotice.timer);
+  $('roomNotice').hidden = true;
+}
+function roomNoticeBlocked() {
+  return settings.roomNotice === false || !!room.client || !$('roomModal').hidden || playMode
+    || root.classList.contains('presenting') || root.classList.contains('pa-playing');
+}
+function onNewPublicRoom() {
+  if (roomNoticeBlocked() || Date.now() - roomNotice.last < 30000) return;
+  if (mode === 'playing') { roomNotice.pending = Date.now(); return; }
+  showRoomNotice();
+}
+function flushRoomNotice() {
+  if (!roomNotice.pending) return;
+  const fresh = Date.now() - roomNotice.pending < 60000;
+  roomNotice.pending = 0;
+  if (fresh && !roomNoticeBlocked()) showRoomNotice();
+}
+$('roomNotice').addEventListener('click', hideRoomNotice);
+// お試し（見た目の確認用）：URL に ?demo=roomnotice（確認用のページは window.RHRE_DEMO でも）で 10 秒ごとに出す。設定で消していれば出さない
+if ((new URLSearchParams(location.search).get('demo') || window.RHRE_DEMO) === 'roomnotice') {
+  const demo = () => { if (!roomNoticeBlocked()) showRoomNotice(); };
+  setTimeout(demo, 1500);
+  setInterval(demo, 10000);
+}
 
 // 動作確認用（URL に ?debug を付けたときだけ）
 if (/[?&]debug\b/.test(location.search)) window.__rhre = { view, engine, player, get remix() { return remix; }, get judge() { return judge; }, get musicBuf() { return musicBuf; }, get videoBlob() { return videoBlob; }, get videoDiag() { return videoDiag; }, room, loadMusic: (bytes, name) => loadMusicBytes(bytes, name), askTempo: () => askTempo(null), addTexture: (hash, bytes) => addTextureImage(hash, bytes), edit: (fn) => edit(fn), undo: () => undo(), redo: () => redo() };

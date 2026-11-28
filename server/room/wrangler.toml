@@ -14,6 +14,12 @@ class_name = "Room"
 name = "LOBBY"
 class_name = "Lobby"
 
+# 新しい公開の部屋ができたら、オンライン人数のサーバー（server/online の Notify）に伝えて、みんなに知らせてもらう
+[[services]]
+binding = "ONLINE"
+service = "rhre-web-online"
+entrypoint = "Notify"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Room", "Lobby"]
