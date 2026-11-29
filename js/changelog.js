@@ -4,6 +4,37 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.21.1', date: '2026-11-29',
+    ja: [
+      'みんなで編集で、部屋に入ったままアプリを閉じたときは、次に開いたときに「部屋に入る前のリミックスに戻るか」を聞くようにしました（今までは戻せませんでした）',
+      '部屋を抜けるときのボタンを「部屋のリミックスを続ける」にして、選ぶと入る前のリミックスが消えることが分かるようにしました',
+    ],
+    en: [
+      'Edit together: if you close the app while in a room, you will be asked next time whether to go back to the remix you had before joining (before, it could not be restored).',
+      'When leaving a room, the button is now "Keep the room\'s remix", and the message says your earlier remix will be deleted if you choose it.',
+    ],
+    'zh-Hant': [
+      '一起編輯：在房間裡時關閉 App 的話，下次開啟時會詢問是否回到進入房間前的混音（以前無法回復）。',
+      '離開房間時的按鈕改為「繼續使用房間的混音」，並說明選擇後進入前的混音會被刪除。',
+    ],
+    ko: [
+      '함께 편집: 방에 있는 채로 앱을 닫았다면, 다음에 열 때 방에 들어가기 전의 리믹스로 돌아갈지 물어보게 했어요 (전에는 되돌릴 수 없었어요).',
+      '방에서 나갈 때의 버튼을 "방의 리믹스 계속하기"로 바꾸고, 고르면 들어가기 전의 리믹스가 지워진다는 것을 알 수 있게 했어요.',
+    ],
+    es: [
+      'Editar juntos: si cierras la app estando en una sala, la próxima vez se te preguntará si quieres volver al remix que tenías antes de entrar (antes no se podía recuperar).',
+      'Al salir de una sala, el botón ahora es "Seguir con el remix de la sala", y el mensaje avisa de que tu remix anterior se borrará si lo eliges.',
+    ],
+    fr: [
+      "Éditer ensemble : si vous fermez l'app pendant que vous êtes dans un salon, on vous demandera la prochaine fois si vous voulez revenir au remix d'avant (avant, il était impossible de le récupérer).",
+      "En quittant un salon, le bouton s'appelle maintenant « Garder le remix du salon », et le message indique que votre remix précédent sera supprimé si vous le choisissez.",
+    ],
+    de: [
+      'Gemeinsam bearbeiten: Wenn du die App schließt, während du in einem Raum bist, wirst du beim nächsten Öffnen gefragt, ob du zum Remix von vor dem Beitritt zurückkehren möchtest (bisher ging das nicht).',
+      'Beim Verlassen eines Raums heißt der Knopf jetzt „Remix des Raums behalten“, und die Meldung sagt, dass dein vorheriger Remix dann gelöscht wird.',
+    ],
+  },
+  {
     v: '1.20.3', date: '2026-11-28',
     ja: [
       'リズムお習字 (GBA) のパターンなどで、途中から音が鳴らなくなっていたのを直しました（v1.20.2 で起きていました）',

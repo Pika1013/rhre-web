@@ -2,12 +2,12 @@ import { loadRemix, loadRemixJSON, emptyRemixJSON, cleanName, isMulti, DEFAULT_D
 import { analyzeTempo } from './tempo.js?v=2';
 import { AudioEngine, Player, Previewer, renderWav, renderMix, mixEndSec, detectOnset, rhreMusicLeadIn } from './audio.js?v=26';
 import { customRegistry, gameFromJSON, parseLenientJSON } from './db.js?v=12';
-import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=60';
+import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=61';
 import { EditorView, fmtTime, LABELS, applyTheme, FONT, setCanvasFont, loadIcon } from './view.js?v=47';
 import { makeZip, readZip } from './zip.js?v=6';
 import { PLAYALONG_GAME_ID, PlayalongJudge, WINDOW } from './playalong.js?v=4';
 import { canRenderFast, canRecord, renderVideoFast, recordVideoRealtime, makeVideoPreview } from './video.js?v=11';
-import { CHANGELOG } from './changelog.js?v=49';
+import { CHANGELOG } from './changelog.js?v=50';
 import { GAME_NAMES_JA } from './gamenames.js?v=2';
 import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=5';
 import { SongShare, songHash, canShareSongs } from './songshare.js?v=1';
@@ -15,7 +15,7 @@ import { SongShare, songHash, canShareSongs } from './songshare.js?v=1';
 // みんなで編集のリンク（?room=合言葉）で開いたときの合言葉。iPhone の「ホーム画面に追加」の案内にも出す
 const LINK_ROOM = (() => { const c = cleanRoomCode(new URLSearchParams(location.search).get('room')); return isRoomCode(c) ? c : ''; })();
 
-const VERSION = '1.21.0';
+const VERSION = '1.21.1';
 const t2 = t; // ループの変数名 t と重ならないように
 const CUSTOM_GAME_ID = 'custom_web';
 const $ = (id) => document.getElementById(id);
@@ -1568,16 +1568,24 @@ $('musicInput').addEventListener('change', async (e) => {
 
 let confirmAction = null;
 let confirmCancelAction = null;
-function confirmBox(title, msg, okLabel, fn, onCancel) {
+// altLabel を渡すと、2 つ目のボタン（altLabel、押すと onCancel）を出す。そのときの左上の × は、何もせずに閉じるだけ
+// （渡さないときは、× ＝「やめる」で onCancel）
+let confirmAltAction = null;
+function confirmBox(title, msg, okLabel, fn, onCancel, altLabel) {
   $('confirmTitle').textContent = title;
   $('confirmMsg').textContent = msg;
   $('confirmOk').textContent = okLabel;
+  $('confirmAlt').hidden = !altLabel;
+  $('confirmAlt').textContent = altLabel || '';
   confirmAction = fn;
-  confirmCancelAction = onCancel || null;
+  confirmAltAction = altLabel ? onCancel || null : null;
+  confirmCancelAction = altLabel ? null : onCancel || null;
   $('confirmModal').hidden = false;
 }
-$('confirmOk').addEventListener('click', () => { $('confirmModal').hidden = true; const f = confirmAction; confirmAction = null; confirmCancelAction = null; f?.(); });
-$('confirmCancel').addEventListener('click', () => { $('confirmModal').hidden = true; confirmAction = null; const f = confirmCancelAction; confirmCancelAction = null; f?.(); });
+function closeConfirm() { $('confirmModal').hidden = true; confirmAction = null; confirmAltAction = null; confirmCancelAction = null; }
+$('confirmOk').addEventListener('click', () => { const f = confirmAction; closeConfirm(); f?.(); });
+$('confirmAlt').addEventListener('click', () => { const f = confirmAltAction; closeConfirm(); f?.(); });
+$('confirmCancel').addEventListener('click', () => { const f = confirmCancelAction; closeConfirm(); f?.(); });
 
 // ---------------------------------------------------------------- 再生
 
@@ -6209,12 +6217,30 @@ function leaveRoom(reason) {
   renderRoomUi();
   if (reason) toast(reason, 4000, 'info');
   if (!was) return;
-  // 入る前のリミックスに戻すか選ぶ（部屋を作った人は、もともと自分のリミックスなので聞かない）
+  // 入る前のリミックスに戻すか選ぶ（部屋を作った人は、もともと自分のリミックスなので聞かない）。
+  // 続けるほうを選ぶと、取っておいたリミックスは消える（ボタンの名前と文で分かるようにする）。
+  // 左上の × で閉じたときは決めずに残す（次に開いたときに、もう一度聞く）
   store.get('remixBeforeRoom').then((s) => {
     if (!s) return;
-    confirmBox(t('部屋を抜けました'), t('部屋に入る前のリミックスに戻りますか？「やめる」を押すと、部屋のリミックスをこのまま続けて編集できます。'), t('前のリミックスに戻る'),
-      () => roomUnstash(true), () => roomUnstash(false));
+    confirmBox(t('部屋を抜けました'), t('部屋に入る前のリミックスに戻りますか？「部屋のリミックスを続ける」を押すと、部屋のリミックスをこのまま編集できますが、入る前のリミックスは消えます。'), t('前のリミックスに戻る'),
+      () => roomUnstash(true), () => roomUnstash(false), t('部屋のリミックスを続ける'));
   });
+}
+
+// 部屋にいるままアプリを閉じたとき：入る前のリミックスが取ってあるまま残るので、次に開いたときに戻すか聞く
+// （同じタブで読み込み直したときは、部屋に入り直すので聞かない。スマホの案内が出ている間は、閉じてから聞く）
+async function askBeforeRoomRemix() {
+  const html = document.documentElement;
+  if (room.client || html.classList.contains('gate-ios')) return;
+  if (html.classList.contains('gate-android')) {
+    const mo = new MutationObserver(() => { if (!html.classList.contains('gate-android')) { mo.disconnect(); askBeforeRoomRemix(); } });
+    mo.observe(html, { attributes: true, attributeFilter: ['class'] });
+    return;
+  }
+  const s = await store.get('remixBeforeRoom');
+  if (!s || room.client) return;
+  confirmBox(t('部屋に入る前のリミックス'), t('部屋に入ったままアプリを閉じたので、入る前のリミックスを取ってあります。そちらに戻りますか？「今のリミックスを続ける」を押すと、取ってあったリミックスは消えます。'), t('前のリミックスに戻る'),
+    () => roomUnstash(true), () => roomUnstash(false), t('今のリミックスを続ける'));
 }
 
 // ---- 曲（第 2 段階）：端末どうしで直接送る（js/songshare.js）。サーバーには曲の名前・大きさ・目印だけ
@@ -6344,6 +6370,7 @@ function maybeJoinRoom() {
   let again = '';
   try { again = sessionStorage.getItem('rhre-room') || ''; } catch (_) { /* 使えない */ }
   if (isRoomCode(again)) { room.rejoin = true; joinRoom(again); }
+  else askBeforeRoomRemix();
 }
 
 // ---- 画面：下の段の「部屋」の札と、「みんなで編集」のウィンドウ

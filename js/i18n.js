@@ -327,8 +327,11 @@ const EN = {
   '部屋を作りました。合言葉を送って、友だちを呼びましょう': 'Room created. Send the room code to invite your friends!',
   '部屋にいる間は、ほかのリミックスを開けません。先に「みんなで編集」から部屋を抜けてください。': 'You can\'t open another remix while in a room. Leave the room from "Edit together" first.',
   'ほかの人がこのブロックを消しました': 'Someone else deleted this block', '部屋を抜けました': 'You left the room',
-  '部屋に入る前のリミックスに戻りますか？「やめる」を押すと、部屋のリミックスをこのまま続けて編集できます。':
-    'Go back to the remix you had before joining? Press "Cancel" to keep editing the room\'s remix.',
+  '部屋に入る前のリミックスに戻りますか？「部屋のリミックスを続ける」を押すと、部屋のリミックスをこのまま編集できますが、入る前のリミックスは消えます。':
+    "Go back to the remix you had before joining? If you press \"Keep the room's remix\", you can keep editing the room's remix, but your earlier remix will be deleted.",
+  '部屋のリミックスを続ける': "Keep the room's remix", '部屋に入る前のリミックス': "Your remix from before joining", '今のリミックスを続ける': "Keep this remix",
+  '部屋に入ったままアプリを閉じたので、入る前のリミックスを取ってあります。そちらに戻りますか？「今のリミックスを続ける」を押すと、取ってあったリミックスは消えます。':
+    "The app was closed while you were in a room, so your remix from before joining was kept. Go back to it? If you press \"Keep this remix\", the kept remix will be deleted.",
   '前のリミックスに戻る': 'Go back to my remix', '部屋 {code} に入りますか？': 'Join room {code}?',
   'RHRE Web で一緒にリミックスを作ろう！合言葉：{code}': "Let's make a remix together in RHRE Web! Room code: {code}", 'コピーしました': 'Copied',
   // キーボードの操作（パソコン）
@@ -390,11 +393,11 @@ const EN = {
 export const LANGS = [
   { code: 'ja', name: '日本語' },
   { code: 'en', name: 'English' },
-  { code: 'zh-Hant', name: '繁體中文', v: 14 },
-  { code: 'ko', name: '한국어', v: 14 },
-  { code: 'es', name: 'Español', v: 14 },
-  { code: 'fr', name: 'Français', v: 14 },
-  { code: 'de', name: 'Deutsch', v: 14 },
+  { code: 'zh-Hant', name: '繁體中文', v: 15 },
+  { code: 'ko', name: '한국어', v: 15 },
+  { code: 'es', name: 'Español', v: 15 },
+  { code: 'fr', name: 'Français', v: 15 },
+  { code: 'de', name: 'Deutsch', v: 15 },
 ];
 const CODES = LANGS.map((l) => l.code);
 export const validLang = (l) => (CODES.includes(l) ? l : null);
