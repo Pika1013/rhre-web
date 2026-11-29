@@ -590,6 +590,11 @@ export default {
     "Makes a video from the playback start flag to the end, looking like presentation mode ({d} in total).": "Crea un vídeo desde la bandera de inicio de reproducción hasta el final, con el aspecto del modo presentación ({d} en total).",
     "It waits {s} seconds before playback starts.": "Espera {s} segundos antes de empezar.",
     "Stored Patterns": "Patrones guardados",
+    "Ungroup": "Desagrupar",
+    "Ungrouped. You can now select the blocks one by one.": "Desagrupado. Ahora puedes seleccionar los bloques uno por uno.",
+    "Selected a group ({n} blocks)": "Grupo seleccionado ({n} bloques)",
+    "Place stored patterns as a group": "Colocar patrones guardados como grupo",
+    "When on, a stored pattern you place stays together as a group: tapping any of its blocks selects them all. To break it apart, choose \"Ungroup\" from \"\u2026\" on the edit bar.": "Si está activado, al colocar un patrón guardado sus bloques quedan agrupados: al tocar cualquiera se seleccionan todos. Para separarlos, elige \"Desagrupar\" en \"…\" de la barra de edición.",
     "Store as pattern": "Guardar como patrón",
     "+ Store selected blocks": "+ Guardar los bloques seleccionados",
     "Select blocks, then press \"+ Store selected blocks\" to save them with a name (or use \"Store as pattern\" in \"…\" on the edit bar). You can place them in any remix.": "Selecciona bloques y pulsa \"+ Guardar los bloques seleccionados\" para guardarlos con un nombre (o usa \"Guardar como patrón\" en \"…\" de la barra de edición). Puedes colocarlos en cualquier remix.",
@@ -760,6 +765,7 @@ export default {
   <li>Seleccionar una zona: mantén pulsado un hueco libre en las pistas y arrastra (en ordenador, simplemente arrastra).</li>
   <li>Copiar, pegar y dividir: desde "…" en la barra de edición (en ordenador también funcionan Ctrl+C / Ctrl+V).</li>
   <li>Guardar tus propios patrones: selecciona bloques y elige "Guardar como patrón" en "…" de la barra de edición (o "+ Guardar los bloques seleccionados" en la pestaña Patrones guardados). Con un nombre se guarda en este dispositivo y puedes colocarlo en cualquier remix desde la pestaña Patrones guardados. Usa el lápiz junto al nombre para renombrarlo, eliminarlo o elegir el icono (de un minijuego) que se muestra junto al nombre. El botón del altavoz lo reproduce.</li>
+  <li>Grupos: activa "Colocar patrones guardados como grupo" en Editor de Configuración y el patrón guardado que coloques quedará agrupado: al tocar cualquiera de sus bloques se seleccionan todos (para moverlos, borrarlos o copiarlos juntos). Para separarlos, elige "Desagrupar" en "…" de la barra de edición.</li>
   <li>Mover: arrastra un bloque seleccionado (no puede solaparse con otro).</li>
   <li>Cambiar la longitud: los bloques que se pueden estirar muestran asas blancas en los extremos al seleccionarlos.</li>
   <li>Borrar, duplicar, tono, volumen: al seleccionar un bloque, la barra superior se convierte en la barra de edición azul (✕ para volver).</li>

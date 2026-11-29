@@ -590,6 +590,11 @@ export default {
     "Makes a video from the playback start flag to the end, looking like presentation mode ({d} in total).": "把播放開始的旗子到最後做成和展示模式同樣畫面的影片（共 {d}）。",
     "It waits {s} seconds before playback starts.": "會先等 {s} 秒再開始播放。",
     "Stored Patterns": "儲存的片段",
+    "Ungroup": "解除群組",
+    "Ungrouped. You can now select the blocks one by one.": "已解除群組，現在可以一個一個選取方塊。",
+    "Selected a group ({n} blocks)": "已選取群組（{n} 個）",
+    "Place stored patterns as a group": "將儲存的片段整組放置",
+    "When on, a stored pattern you place stays together as a group: tapping any of its blocks selects them all. To break it apart, choose \"Ungroup\" from \"\u2026\" on the edit bar.": "開啟後，放置儲存的片段時，方塊會成為一組，點其中任何一個就會全部選取。要拆開時，請從編輯列「…」選「解除群組」。",
     "Store as pattern": "儲存為片段",
     "+ Store selected blocks": "＋ 儲存選取的方塊",
     "Select blocks, then press \"+ Store selected blocks\" to save them with a name (or use \"Store as pattern\" in \"…\" on the edit bar). You can place them in any remix.": "選取方塊後按「＋ 儲存選取的方塊」，就能取名並儲存（也可以用編輯列「…」裡的「儲存為片段」）。在其他混音中也能放置。",
@@ -760,6 +765,7 @@ export default {
   <li>框選範圍：長按音軌上的空位後用手指拖曳（電腦直接拖曳即可）</li>
   <li>拷貝、貼上、拆分：從編輯列的「…」（電腦也可以用 Ctrl+C／Ctrl+V）</li>
   <li>儲存自己的片段：選取方塊後，從編輯列「…」選「儲存為片段」（或「儲存的片段」分頁的「＋ 儲存選取的方塊」）。取名後會存在這台裝置上，可以從「儲存的片段」分頁在其他混音中放置。用名稱右邊的鉛筆可以改名、刪除，或選擇顯示在名稱旁的圖示（小遊戲的圖示）。用喇叭按鈕可以試聽</li>
+  <li>群組：在設定的「編輯畫面」開啟「將儲存的片段整組放置」，放置的儲存片段就會成為一組，點其中任何一個方塊就會全部選取（可以一起移動、刪除、拷貝）。要拆開時，從編輯列「…」選「解除群組」</li>
   <li>移動：拖曳選取的方塊（不能放在重疊的位置）</li>
   <li>調整長度：可以拉長的方塊，選取後兩端會出現白色把手</li>
   <li>刪除、複製、音高、音量：選取後，上方工具列會變成藍色的編輯列（按 ✕ 返回）</li>

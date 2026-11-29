@@ -590,6 +590,11 @@ export default {
     "Makes a video from the playback start flag to the end, looking like presentation mode ({d} in total).": "Erstellt ein Video von der Wiedergabestart-Flagge bis zum Ende im Stil des Präsentationsmodus (insgesamt {d}).",
     "It waits {s} seconds before playback starts.": "Die Wiedergabe startet nach {s} Sekunden.",
     "Stored Patterns": "Gespeicherte Muster",
+    "Ungroup": "Gruppierung aufheben",
+    "Ungrouped. You can now select the blocks one by one.": "Gruppierung aufgehoben. Du kannst die Blöcke jetzt einzeln auswählen.",
+    "Selected a group ({n} blocks)": "Gruppe ausgewählt ({n} Blöcke)",
+    "Place stored patterns as a group": "Gespeicherte Muster als Gruppe platzieren",
+    "When on, a stored pattern you place stays together as a group: tapping any of its blocks selects them all. To break it apart, choose \"Ungroup\" from \"\u2026\" on the edit bar.": "Wenn aktiviert, bleibt ein platziertes gespeichertes Muster als Gruppe zusammen: Tippst du einen seiner Blöcke an, werden alle ausgewählt. Zum Trennen wähle „Gruppierung aufheben“ unter „…“ in der Bearbeitungsleiste.",
     "Store as pattern": "Als Muster speichern",
     "+ Store selected blocks": "+ Ausgewählte Blöcke speichern",
     "Select blocks, then press \"+ Store selected blocks\" to save them with a name (or use \"Store as pattern\" in \"…\" on the edit bar). You can place them in any remix.": "Wähle Blöcke aus und tippe auf „+ Ausgewählte Blöcke speichern“, um sie mit einem Namen zu speichern (oder nutze „Als Muster speichern“ unter „…“ in der Bearbeitungsleiste). Du kannst sie in jedem Remix platzieren.",
@@ -760,6 +765,7 @@ export default {
   <li>Bereich auswählen: halte eine freie Stelle auf den Spuren gedrückt und zieh dann (am Computer einfach ziehen).</li>
   <li>Kopieren, Einfügen und Aufteilen: über „…“ in der Bearbeitungsleiste (am Computer gehen auch Strg+C / Strg+V).</li>
   <li>Eigene Muster speichern: Blöcke auswählen und unter „…“ in der Bearbeitungsleiste „Als Muster speichern“ wählen (oder im Tab „Gespeicherte Muster“ auf „+ Ausgewählte Blöcke speichern“). Mit einem Namen wird es auf diesem Gerät gespeichert und lässt sich über den Tab „Gespeicherte Muster“ in jedem Remix platzieren. Mit dem Stift neben dem Namen kannst du es umbenennen, löschen oder das Symbol (eines Minispiels) neben dem Namen wählen. Mit dem Lautsprecher kannst du es anhören.</li>
+  <li>Gruppen: Aktiviere in den Einstellungen unter „Editor“ die Option „Gespeicherte Muster als Gruppe platzieren“, dann bleibt ein platziertes gespeichertes Muster zusammen: Tippst du einen seiner Blöcke an, werden alle ausgewählt (zum gemeinsamen Verschieben, Löschen oder Kopieren). Zum Trennen wähle „Gruppierung aufheben“ unter „…“ in der Bearbeitungsleiste.</li>
   <li>Verschieben: zieh einen ausgewählten Block (er darf keinen anderen Block überlappen).</li>
   <li>Länge ändern: dehnbare Blöcke zeigen beim Auswählen weiße Griffe an beiden Enden.</li>
   <li>Löschen, Duplizieren, Tonhöhe, Lautstärke: wenn du einen Block auswählst, wird die obere Leiste zur blauen Bearbeitungsleiste (✕ zum Zurückkehren).</li>

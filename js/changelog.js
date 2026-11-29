@@ -4,6 +4,30 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.22.0', date: '2026-11-29',
+    ja: [
+      '保存したパターンを、ひとまとまりで置けるようにしました。設定の「編集画面」で「保存したパターンをまとめて置く」をオンにすると、置いたパターンのどれか 1 つのブロックを押すだけで、全部まとめて選べます（まとめて動かす・消す・コピーができます）。ばらばらにするときは、編集バーの「…」の「まとまりを解く」を押します',
+    ],
+    en: [
+      'Stored patterns can now be placed as a group. Turn on "Place stored patterns as a group" under Editor in Settings, and tapping any block of a placed pattern selects the whole pattern (to move, delete or copy it together). To break it apart, choose "Ungroup" from "…" on the edit bar.',
+    ],
+    'zh-Hant': [
+      '儲存的片段現在可以整組放置了。在設定的「編輯畫面」開啟「將儲存的片段整組放置」後，點放置的片段中任何一個方塊，就會全部選取（可以一起移動、刪除、拷貝）。要拆開時，從編輯列「…」選「解除群組」。',
+    ],
+    ko: [
+      '저장한 패턴을 묶어서 놓을 수 있게 했어요. 설정의 "편집 화면"에서 "저장한 패턴을 묶어서 놓기"를 켜면, 놓은 패턴의 블록 하나만 눌러도 전부 선택돼요(한꺼번에 옮기기·삭제·복사). 따로따로 하려면 편집 바의 "…"에서 "묶음 풀기"를 눌러요.',
+    ],
+    es: [
+      'Ahora los patrones guardados se pueden colocar como grupo. Activa "Colocar patrones guardados como grupo" en Editor de Configuración y, al tocar cualquier bloque de un patrón colocado, se selecciona todo el patrón (para moverlo, borrarlo o copiarlo junto). Para separarlo, elige "Desagrupar" en "…" de la barra de edición.',
+    ],
+    fr: [
+      "Les motifs enregistrés peuvent maintenant être placés en groupe. Activez « Placer les motifs enregistrés en groupe » dans Éditeur des Paramètres : toucher n'importe quel bloc d'un motif placé sélectionne tout le motif (pour le déplacer, le supprimer ou le copier ensemble). Pour le séparer, choisissez « Dissocier » dans « … » de la barre d'édition.",
+    ],
+    de: [
+      'Gespeicherte Muster lassen sich jetzt als Gruppe platzieren. Aktiviere in den Einstellungen unter „Editor“ die Option „Gespeicherte Muster als Gruppe platzieren“: Tippst du einen Block eines platzierten Musters an, wird das ganze Muster ausgewählt (zum gemeinsamen Verschieben, Löschen oder Kopieren). Zum Trennen wähle „Gruppierung aufheben“ unter „…“ in der Bearbeitungsleiste.',
+    ],
+  },
+  {
     v: '1.21.1', date: '2026-11-29',
     ja: [
       'みんなで編集で、部屋に入ったままアプリを閉じたときは、次に開いたときに「部屋に入る前のリミックスに戻るか」を聞くようにしました（今までは戻せませんでした）',

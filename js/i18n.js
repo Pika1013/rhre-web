@@ -387,17 +387,21 @@ const EN = {
   "アイコンを選ぶ": "Choose icon",
   "アイコンなし": "No icon",
   "自分のパターンを保存できるようになりました！": "You can now save your own patterns!",
+  // まとまり（保存したパターンをまとめて置く）
+  "まとまりを解く": "Ungroup",
+  "まとまりを解きました。ブロックを 1 つずつ選べます": "Ungrouped. You can now select the blocks one by one.",
+  "まとまり（{n} 個）を選択中": "Selected a group ({n} blocks)",
 };
 
 // 画面の言語。v は js/lang/ の訳を直したら上げる（古い訳を保存したままにしないため）
 export const LANGS = [
   { code: 'ja', name: '日本語' },
   { code: 'en', name: 'English' },
-  { code: 'zh-Hant', name: '繁體中文', v: 15 },
-  { code: 'ko', name: '한국어', v: 15 },
-  { code: 'es', name: 'Español', v: 15 },
-  { code: 'fr', name: 'Français', v: 15 },
-  { code: 'de', name: 'Deutsch', v: 15 },
+  { code: 'zh-Hant', name: '繁體中文', v: 16 },
+  { code: 'ko', name: '한국어', v: 16 },
+  { code: 'es', name: 'Español', v: 16 },
+  { code: 'fr', name: 'Français', v: 16 },
+  { code: 'de', name: 'Deutsch', v: 16 },
 ];
 const CODES = LANGS.map((l) => l.code);
 export const validLang = (l) => (CODES.includes(l) ? l : null);
@@ -553,6 +557,9 @@ const STATIC_EN = {
   '公開の部屋が新しくできました': 'A new public room has opened',
   '公開の部屋のお知らせ': 'Public room notices',
   'だれかが公開の部屋を作ったとき、左上に小さく知らせるかどうかです。': 'Whether to show a small notice in the top-left when someone creates a public room.',
+  // まとまりの設定
+  "保存したパターンをまとめて置く": "Place stored patterns as a group",
+  "オンにすると、保存したパターンを置いたときにブロックがひとまとまりになり、どれか 1 つを押すと全部選ばれます。ばらばらにするときは、編集バーの「…」の「まとまりを解く」を押します。": "When on, a stored pattern you place stays together as a group: tapping any of its blocks selects them all. To break it apart, choose \"Ungroup\" from \"\u2026\" on the edit bar.",
 };
 
 export function applyStatic(root = document.body) {

@@ -2,12 +2,12 @@ import { loadRemix, loadRemixJSON, emptyRemixJSON, cleanName, isMulti, DEFAULT_D
 import { analyzeTempo } from './tempo.js?v=2';
 import { AudioEngine, Player, Previewer, renderWav, renderMix, mixEndSec, detectOnset, rhreMusicLeadIn } from './audio.js?v=26';
 import { customRegistry, gameFromJSON, parseLenientJSON } from './db.js?v=12';
-import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=61';
+import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=62';
 import { EditorView, fmtTime, LABELS, applyTheme, FONT, setCanvasFont, loadIcon } from './view.js?v=47';
 import { makeZip, readZip } from './zip.js?v=6';
 import { PLAYALONG_GAME_ID, PlayalongJudge, WINDOW } from './playalong.js?v=4';
 import { canRenderFast, canRecord, renderVideoFast, recordVideoRealtime, makeVideoPreview } from './video.js?v=11';
-import { CHANGELOG } from './changelog.js?v=50';
+import { CHANGELOG } from './changelog.js?v=51';
 import { GAME_NAMES_JA } from './gamenames.js?v=2';
 import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=5';
 import { SongShare, songHash, canShareSongs } from './songshare.js?v=1';
@@ -15,7 +15,7 @@ import { SongShare, songHash, canShareSongs } from './songshare.js?v=1';
 // みんなで編集のリンク（?room=合言葉）で開いたときの合言葉。iPhone の「ホーム画面に追加」の案内にも出す
 const LINK_ROOM = (() => { const c = cleanRoomCode(new URLSearchParams(location.search).get('room')); return isRoomCode(c) ? c : ''; })();
 
-const VERSION = '1.21.1';
+const VERSION = '1.22.0';
 const t2 = t; // ループの変数名 t と重ならないように
 const CUSTOM_GAME_ID = 'custom_web';
 const $ = (id) => document.getElementById(id);
@@ -154,7 +154,7 @@ const view = new EditorView($('view'), {
   onBoxStart: () => { multiSelect = true; updateCtxbar(); setStatus(t('範囲を指でなぞって選んでください')); },
   onBoxSelect: (hits, additive) => {
     if (!additive) view.selection.clear();
-    for (const h of hits) view.selection.add(h);
+    for (const h of hits) for (const m of groupMembers(h)) view.selection.add(m); // 一部に触れたまとまりは全部
     if (hits.length) multiSelect = true;
     view.dirty = true;
     updateCtxbar();
@@ -505,10 +505,11 @@ function selectEntity(ent, additive) {
   if (!ent) {
     if (!multiSelect && !additive) sel.clear();
   } else if (multiSelect || additive) {
-    if (sel.has(ent)) sel.delete(ent); else sel.add(ent);
+    const mem = groupMembers(ent); // まとまりは全部いっしょに選ぶ・外す
+    if (sel.has(ent)) for (const m of mem) sel.delete(m); else for (const m of mem) sel.add(m);
   } else {
     sel.clear();
-    sel.add(ent);
+    for (const m of groupMembers(ent)) sel.add(m);
   }
   view.dirty = true;
   updateCtxbar();
@@ -516,7 +517,7 @@ function selectEntity(ent, additive) {
     const e = [...sel][0];
     setStatus(describe(e));
     if (!armed && e.game && !e.game.id.startsWith('special')) showGameList(e.game, e.o);
-  } else if (sel.size > 1) setStatus(t('{n} 個を選択中', { n: sel.size }));
+  } else if (sel.size > 1) setStatus(selectedWholeGroup() ? t('まとまり（{n} 個）を選択中', { n: sel.size }) : t('{n} 個を選択中', { n: sel.size }));
   else setStatus(armed ? armHint() : summaryText());
 }
 
@@ -597,6 +598,45 @@ function deleteSelection() {
   }
 }
 
+// ---- まとまり（v1.22.0、YouTube のコメントから）：設定の「保存したパターンをまとめて置く」をオンにすると、
+// 保存したパターンを置いたブロックに同じ印（extra.rhreWebGroup）を付ける。どれか 1 つを押すと、同じ印のブロックが全部選ばれる。
+// 印は .rhref にもそのまま残る（RHRE fresh は知らない項目を読み飛ばすので開ける。RHRE fresh で保存し直すと消える）。
+// 貼り付け・複製では、もとのまとまりとつながらないよう印を付け替える。編集バーの「…」の「まとまりを解く」で外せる
+const GROUP_KEY = 'rhreWebGroup';
+const groupOf = (e) => (e?.extra && typeof e.extra[GROUP_KEY] === 'string' ? e.extra[GROUP_KEY] : '');
+function groupMembers(e) {
+  const g = groupOf(e);
+  return g && remix ? remix.entities.filter((x) => groupOf(x) === g) : [e];
+}
+const newGroupId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+// how：'remap'＝まとまりは保ったまま新しい印に／'one'＝全部を 1 つの新しいまとまりに／'strip'＝印を外す
+function regroup(ents, how) {
+  const map = new Map();
+  const one = how === 'one' && ents.length > 1 ? newGroupId() : '';
+  for (const c of ents) {
+    if (!c.extra) c.extra = {};
+    const g = groupOf(c);
+    if (how === 'one' && one) c.extra[GROUP_KEY] = one;
+    else if (how === 'remap' && g) {
+      if (!map.has(g)) map.set(g, newGroupId());
+      c.extra[GROUP_KEY] = map.get(g);
+    } else delete c.extra[GROUP_KEY];
+  }
+}
+// 選んでいるものが、ちょうど 1 つのまとまり全部か
+function selectedWholeGroup() {
+  const sel = [...view.selection];
+  if (sel.length < 2) return '';
+  const g = groupOf(sel[0]);
+  return g && sel.every((e) => groupOf(e) === g) && groupMembers(sel[0]).length === sel.length ? g : '';
+}
+function ungroupSelection() {
+  const sel = [...view.selection].filter((e) => groupOf(e));
+  if (!sel.length) return;
+  if (!edit(() => { for (const e of sel) delete e.extra[GROUP_KEY]; })) return;
+  setStatus(t('まとまりを解きました。ブロックを 1 つずつ選べます'));
+}
+
 function copySelection() {
   const sel = [...view.selection];
   if (!sel.length) return;
@@ -634,6 +674,8 @@ function pasteAt(beat, track) {
     c.track = tr + it.dT;
     return c;
   });
+  // 保存したパターンは、設定でオンならひとまとまりにする（オフなら印を外す）。コピーしたものは、まとまりを新しい印に付け替える
+  regroup(items, src.uuid ? (settings.groupPatterns ? 'one' : 'strip') : 'remap');
   if (items.some((c) => remix.collides(c.beat, c.track, c.width, c.height))) {
     toast(t(src.uuid ? 'ほかのブロックと重なるので置けません' : 'ほかのブロックと重なるので貼り付けられません'), 2500);
     return;
@@ -659,6 +701,7 @@ function splitSelection() {
   if (sel.length !== 1 || !remix.model.canSplit(sel[0].o)) { toast(t('このブロックは分けられません'), 2200, 'info'); return; }
   const e = sel[0];
   const kids = remix.model.children(e.o, e.beat, e.track, e.width, e.semitone, e.volume, remix.trackCount).map((j) => remix.entFromJSON(j));
+  if (groupOf(e)) for (const k of kids) { if (!k.extra) k.extra = {}; k.extra[GROUP_KEY] = groupOf(e); }
   const ignore = new Set([e]);
   for (let i = 0; i < kids.length; i++) {
     const k = kids[i];
@@ -686,6 +729,7 @@ function duplicateSelection() {
     const off = Math.round((minB + span * k) / step) * step - minB;
     if (sel.every((e) => !remix.collides(e.beat + off, e.track, e.width, e.height))) {
       const copies = sel.map((e) => { const c = remix.entFromJSON(remix.entToJSON(e)); c.beat += off; return c; });
+      regroup(copies, 'remap'); // 複製は、もとのまとまりとは別のまとまりにする
       if (edit(() => { remix.entities.push(...copies); })) {
         view.selection.clear();
         for (const c of copies) view.selection.add(c);
@@ -783,7 +827,8 @@ function openMore(anchor) {
   m.innerHTML = `<button data-m="copy"${sel.length ? '' : ' disabled'}>${esc(t('コピー'))}</button>`
     + `<button data-m="paste"${clipboard ? '' : ' disabled'}>${esc(t('貼り付け'))}</button>`
     + `<button data-m="split"${canSplit ? '' : ' disabled'}>${esc(t('分解'))}</button>`
-    + `<button data-m="store"${sel.length ? '' : ' disabled'}>${esc(t('パターンとして保存'))}</button>`;
+    + `<button data-m="store"${sel.length ? '' : ' disabled'}>${esc(t('パターンとして保存'))}</button>`
+    + (sel.some((e) => groupOf(e)) ? `<button data-m="ungroup">${esc(t('まとまりを解く'))}</button>` : '');
   m.hidden = false;
   const r = anchor.getBoundingClientRect();
   const w = m.offsetWidth;
@@ -2077,6 +2122,7 @@ $('settingsBtn').addEventListener('click', () => {
   $('gameNamesSelect').value = settings.gameNamesJa ? 'ja' : 'en';
   $('playYanToggle').checked = settings.playYan !== false;
   $('roomNoticeToggle').checked = settings.roomNotice !== false;
+  $('groupPatternsToggle').checked = !!settings.groupPatterns;
   showSettingsSection(settingsSection);
   $('settingsModal').hidden = false;
 });
@@ -2112,6 +2158,11 @@ $('playYanToggle').addEventListener('change', () => {
   saveSettings();
   view.showPlayYan = settings.playYan;
   view.dirty = true;
+});
+// 保存したパターンをまとめて置く（はじめはオフ＝今までどおり 1 つずつ）
+$('groupPatternsToggle').addEventListener('change', () => {
+  settings.groupPatterns = $('groupPatternsToggle').checked;
+  saveSettings();
 });
 // 公開の部屋のお知らせ（はじめは出す）
 $('roomNoticeToggle').addEventListener('change', () => {
@@ -5469,6 +5520,7 @@ $('moreMenu').addEventListener('click', (e) => {
   else if (b.dataset.m === 'paste') startPaste();
   else if (b.dataset.m === 'split') splitSelection();
   else if (b.dataset.m === 'store') openPatternDialog(null);
+  else if (b.dataset.m === 'ungroup') ungroupSelection();
 });
 document.addEventListener('pointerdown', (e) => { if (!$('moreMenu').hidden && !e.target.closest('#moreMenu, [data-c="more"]')) closeMore(); });
 
