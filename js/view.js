@@ -311,6 +311,33 @@ export class EditorView {
       this.lastUser = performance.now();
       if (this.pointers.size === 1) {
         const L = this.remix ? this.layout() : null;
+        // マウスの右・中ボタン（RHRE fresh のパソコン版と同じ。Editor.touchDown）：
+        //  右クリック（何もない所）＝再生開始の旗を、押している間マウスの位置へ（目盛りに合わせる）
+        //  中クリック・Ctrl＋右クリック（何もない所）＝音楽開始の旗（Shift を押している間は目盛りに合わせない）
+        //  中クリック・Ctrl＋右クリック（ブロックの上）＝そのゲームを一覧で開く
+        //  右クリック（1 つだけ選んでいる字幕・画像のブロック）＝文字の編集・画像を選ぶ
+        const mb = e.pointerType === 'mouse' ? e.button : 0;
+        if (mb === 1 || mb === 2) {
+          this.drag = null;
+          if (L) {
+            const ctrl = e.ctrlKey || e.metaKey;
+            const musicBtn = !(e.shiftKey || e.altKey) && ((mb === 1 && !ctrl) || (mb === 2 && ctrl));
+            const playBtn = !musicBtn && mb === 2 && !(e.shiftKey || e.altKey || ctrl);
+            const hit = e.offsetY >= L.tracksTop && e.offsetY <= L.tracksBottom ? this.hitTest(e.offsetX, e.offsetY, L) : null;
+            if (hit && mb === 2 && this.selection.size === 1) {
+              if (this.selection.has(hit)) this.h.onEntityContext?.(hit);
+            } else if (hit && musicBtn) {
+              this.h.onRevealGame?.(hit);
+            } else if (!hit && ((musicBtn && this.h.canEdit?.()) || (playBtn && this.h.canMovePlayback?.()))) {
+              const kind = musicBtn ? 'music' : 'playback';
+              const now = performance.now();
+              this.drag = { mode: 'mflag', kind, x0: e.offsetX, y0: e.offsetY, s0: this.scrollBeat, t0: now, moved: true, vx: 0, lx: e.offsetX, lt: now };
+              this.flagDrag = { kind, beat: this.snapRound(this.beatAt(e.offsetX)) };
+            }
+          }
+          this.dirty = true;
+          return;
+        }
         let mode = 'scroll', edge = null, anchor = null;
         const flag = L ? this.flagAt(e.offsetX, e.offsetY, L) : null;
         // テンポ・音量の印：指は長押しでつかむ、マウスはそのままドラッグ
@@ -325,9 +352,19 @@ export class EditorView {
             const hit = this.hitTest(e.offsetX, e.offsetY, L);
             if (hit && this.selection.has(hit) && this.h.canEdit?.()) { mode = 'move'; anchor = hit; }
             else if (!hit && !this.armed && this.h.canEdit?.() && (e.pointerType === 'mouse' || this.h.isMultiSelect?.())) mode = 'box';
+            // マウスで選んでいないブロックからドラッグしたときも範囲選択（RHRE fresh と同じ。動かさずに離せば、そのブロックを選ぶ）
+            else if (hit && !this.armed && this.h.canEdit?.() && e.pointerType === 'mouse') mode = 'box';
           }
         }
-        this.drag = { mode, edge, anchor, x0: e.offsetX, y0: e.offsetY, s0: this.scrollBeat, t0: performance.now(), moved: false, vx: 0, lx: e.offsetX, lt: performance.now(), shift: e.shiftKey || e.ctrlKey || e.metaKey };
+        const isMouse = e.pointerType === 'mouse';
+        this.drag = {
+          mode, edge, anchor, x0: e.offsetX, y0: e.offsetY, s0: this.scrollBeat, t0: performance.now(), moved: false, vx: 0, lx: e.offsetX, lt: performance.now(),
+          shift: e.shiftKey || e.ctrlKey || e.metaKey, mouse: isMouse,
+          // マウスの範囲選択：Shift で足す、Ctrl（Mac は ⌘）で反転（RHRE fresh の SelectionMode）
+          invert: isMouse && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey,
+          // マウスで Alt を押しながら動かすと、コピーを動かす（もとは残す）
+          copy: isMouse && mode === 'move' && e.altKey,
+        };
         if (mode === 'box') this.box = { b0: this.beatAt(e.offsetX), y0: e.offsetY, b1: this.beatAt(e.offsetX), y1: e.offsetY };
         this.markerDrag = mode === 'marker' ? { ...mark, beat: mark.from, valid: true } : null;
         // 指で空き地を長押し → 範囲選択を始める
@@ -398,7 +435,12 @@ export class EditorView {
       if (!d.moved && Math.hypot(dx, dy) > 7) d.moved = true;
       if (!d.moved) return;
       const L = this.layout();
-      if (d.mode === 'music' || d.mode === 'playback') {
+      if (d.mode === 'mflag') {
+        // 右・中ボタンで旗を動かしている：マウスの位置へ（音楽開始は Shift を押している間、目盛りに合わせない）
+        const b = this.beatAt(e.offsetX);
+        this.flagDrag = { kind: d.kind, beat: d.kind === 'music' && e.shiftKey ? b : this.snapRound(b) };
+        this.edgeScroll(e.offsetX);
+      } else if (d.mode === 'music' || d.mode === 'playback') {
         const R = this.remix;
         if (d.mode === 'music') {
           // 音楽開始も、行き先を目盛りにぴったり合わせる
@@ -427,8 +469,10 @@ export class EditorView {
         const a = d.anchor ? d.anchor.beat : 0;
         const dBeat = this.snapRound(a + raw) - a;
         const dTrack = -Math.round(dy / L.rowH); // 下から数えるので、指を上に動かすとトラックが増える
-        if (!this.moveState || this.moveState.dBeat !== dBeat || this.moveState.dTrack !== dTrack) {
-          this.moveState = { dBeat, dTrack, valid: this.h.validateMove?.(dBeat, dTrack) ?? true };
+        // マウスでトラックの下（ゲームの一覧のほう）まで持っていくと消す（RHRE fresh と同じ）
+        const del = d.mouse && e.offsetY > this.H;
+        if (!this.moveState || this.moveState.dBeat !== dBeat || this.moveState.dTrack !== dTrack || this.moveState.del !== del) {
+          this.moveState = { dBeat, dTrack, del, valid: !del && (this.h.validateMove?.(dBeat, dTrack, d.copy) ?? true) };
         }
         this.edgeScroll(e.offsetX);
       } else if (d.mode === 'resize') {
@@ -484,9 +528,11 @@ export class EditorView {
         const t0 = this.trackAt(Math.max(box.y0, box.y1), L);
         const t1 = this.trackAt(Math.min(box.y0, box.y1), L);
         const hits = this.remix.entities.filter((en) => en.beat < hi && en.beat + Math.max(en.width, 1e-3) > lo && en.track <= t1 && en.track + en.height - 1 >= t0);
-        this.h.onBoxSelect?.(hits, d.shift);
+        this.h.onBoxSelect?.(hits, d.shift, { mouse: d.mouse, invert: d.invert });
         return;
       }
+      // マウスで選んでいるブロックを押して、動かさずに離した：選んでいるものはそのまま（RHRE fresh と同じ）
+      if (!d.moved && d.mode === 'move' && d.mouse) return;
       if (!d.moved) {
         if (d.mode === 'music') { this.h.onFlagTap?.('music'); return; }
         if (performance.now() - d.t0 < 600) this.tap(e.offsetX, e.offsetY, d.shift);
@@ -495,18 +541,50 @@ export class EditorView {
       if (fd && fd.kind === 'music') this.h.onSetMusicStart?.(fd.beat);
       else if (fd && fd.kind === 'playback') this.h.onSetPlaybackStart?.(fd.beat);
       else if (d.mode === 'marker' && md && Math.abs(md.beat - md.from) > 1e-6) this.h.onMoveMarker?.(md.kind, md.from, md.beat);
-      else if (d.mode === 'move' && ms && (ms.dBeat || ms.dTrack)) this.h.onMove?.(ms.dBeat, ms.dTrack);
+      else if (d.mode === 'move' && ms && ms.del) this.h.onDeleteSelection?.();
+      else if (d.mode === 'move' && ms && (ms.dBeat || ms.dTrack)) {
+        if (d.copy) this.h.onCopyMove?.(ms.dBeat, ms.dTrack); else this.h.onMove?.(ms.dBeat, ms.dTrack);
+      }
       else if (d.mode === 'resize' && rs && (rs.beat !== rs.ent.beat || rs.width !== rs.ent.width)) this.h.onResize?.(rs.ent, rs.beat, rs.width);
       else if (d.mode === 'scroll' && Math.abs(d.vx) > 0.15 && performance.now() - d.lt < 80) this.momentum = { v: d.vx, t: performance.now() };
     };
     cv.addEventListener('pointerup', up);
     cv.addEventListener('pointercancel', up);
     cv.addEventListener('pointerleave', () => { if (this.hover) { this.hover = null; this.dirty = true; } });
+    // 中ボタンを押したときの、ブラウザの自動スクロールを出さない
+    cv.addEventListener('mousedown', (e) => { if (e.button === 1) e.preventDefault(); });
+    cv.addEventListener('auxclick', (e) => e.preventDefault());
+    // ホイール：RHRE fresh と同じく、ブロックを選んでいるときの縦のホイールは音程（上で +1）。Shift か横のホイールは左右に動かす
+    // （Shift＋Ctrl で 5 倍）。何も選んでいないときの縦のホイールも左右に動かす。Ctrl（Mac は ⌘）だけのホイールと、
+    // トラックパッドのつまむ動きは、RHRE Web の拡大・縮小のまま。音程は 1 回のホイールで 1 つ（続けて回すと 100 ごとに 1 つ）
+    let wheelAcc = 0, wheelAt = 0;
     cv.addEventListener('wheel', (e) => {
       e.preventDefault();
       this.lastUser = performance.now();
-      if (e.ctrlKey || e.metaKey) this.zoomBy(Math.exp(-e.deltaY * 0.01), e.offsetX);
-      else { this.scrollBeat += (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) / this.ppb; this.dirty = true; }
+      const horiz = Math.abs(e.deltaX) > Math.abs(e.deltaY);
+      const ctrl = e.ctrlKey || e.metaKey;
+      if (!horiz && ctrl && !e.shiftKey) { this.zoomBy(Math.exp(-e.deltaY * 0.01), e.offsetX); return; }
+      if (!horiz && !e.shiftKey && this.selection.size && this.h.onWheelPitch) {
+        const now = performance.now();
+        const dy = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1);
+        if (now - wheelAt > 160) {
+          wheelAcc = 0;
+          if (dy) this.h.onWheelPitch(dy < 0 ? 1 : -1);
+        } else {
+          wheelAcc += dy;
+          while (Math.abs(wheelAcc) >= 100) {
+            const up = wheelAcc < 0;
+            wheelAcc += up ? 100 : -100;
+            this.h.onWheelPitch(up ? 1 : -1);
+          }
+        }
+        wheelAt = now;
+        return;
+      }
+      let amt = horiz ? e.deltaX : e.deltaY;
+      if (e.shiftKey && ctrl) amt *= 5;
+      this.scrollBeat += amt / this.ppb;
+      this.dirty = true;
     }, { passive: false });
   }
 

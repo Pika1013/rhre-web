@@ -396,17 +396,31 @@ const EN = {
   "新しい順": "Newest",
   "古い順": "Oldest",
   "並べ方": "Sort order",
+  // マウス・キーの操作（RHRE fresh のパソコン版と同じに。v1.22.3）
+  "ホイールで音程を変えます（Tab で音量に切り替え）": "The wheel now changes pitch (Tab switches to volume)",
+  "ホイールで音量を変えます（Tab で音程に切り替え）": "The wheel now changes volume (Tab switches to pitch)",
+  "右クリック": "Right-click",
+  "中クリック": "Middle-click",
+  "選んだブロックをパターンとして保存": "Store the selected blocks as a pattern",
+  "ホイールで変えるものを、音程と音量で切り替える": "Switch what the wheel changes: pitch or volume",
+  "再生を始める位置（緑の旗）を動かす（1 つだけ選んでいる字幕・画像のブロックの上なら、文字の編集・画像を選ぶ）": "Move the playback start (green flag). On the only selected subtitle or image block, edit its text or choose its image",
+  "音楽の開始位置（赤い旗）を動かす（Shift で目盛りに合わせない）。ブロックの上なら、そのゲームを一覧で開く": "Move the music start (red flag); hold Shift to ignore the snap. On a block, open its game in the list",
+  "何もない所か、選んでいないブロックからドラッグすると、まとめて選ぶ。選んでいるブロックはドラッグで動かせる（下のゲームの一覧まで持っていくと消える）": "Drag from empty space or an unselected block to select an area. Drag selected blocks to move them (drop them on the game list below to delete them)",
+  "ブロックを選び足す（ドラッグで選ぶときも）": "Add blocks to the selection (also when selecting by dragging)",
+  "ドラッグで選ぶとき、範囲の中の選び方を反転する": "When selecting by dragging, invert the selection inside the area",
+  "選んだブロックのコピーを動かす（もとは残る）": "Move a copy of the selected blocks (the originals stay)",
+  "選んでいるブロックの音程（Tab で音量）を変える。何も選んでいないときと Shift を押しているときは左右に動く（Shift+{mod} で速く）": "Change the pitch (or volume, with Tab) of the selected blocks. With nothing selected, or with Shift, move left and right (faster with Shift+{mod})",
 };
 
 // 画面の言語。v は js/lang/ の訳を直したら上げる（古い訳を保存したままにしないため）
 export const LANGS = [
   { code: 'ja', name: '日本語' },
   { code: 'en', name: 'English' },
-  { code: 'zh-Hant', name: '繁體中文', v: 17 },
-  { code: 'ko', name: '한국어', v: 17 },
-  { code: 'es', name: 'Español', v: 17 },
-  { code: 'fr', name: 'Français', v: 17 },
-  { code: 'de', name: 'Deutsch', v: 17 },
+  { code: 'zh-Hant', name: '繁體中文', v: 18 },
+  { code: 'ko', name: '한국어', v: 18 },
+  { code: 'es', name: 'Español', v: 18 },
+  { code: 'fr', name: 'Français', v: 18 },
+  { code: 'de', name: 'Deutsch', v: 18 },
 ];
 const CODES = LANGS.map((l) => l.code);
 export const validLang = (l) => (CODES.includes(l) ? l : null);

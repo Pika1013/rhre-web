@@ -4,6 +4,37 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.22.3', date: '2026-11-30',
+    ja: [
+      'パソコンのマウスの操作を、PC 版と同じにしました。右クリックで再生開始の旗、中クリック（または Ctrl＋右クリック）で音楽開始の旗を動かせます。ブロックを選んでいるときはホイールで音程が変わり（Tab で音量に切り替え）、Alt を押しながらドラッグするとコピーを動かせます',
+      'ほかにも、選んでいないブロックからのドラッグで範囲選択、Ctrl＋ドラッグで選び方の反転、ブロックを下のゲームの一覧までドラッグして削除、Insert・P キーでパターンとして保存ができます。くわしくはメニューの「キーボードの操作」にあります',
+    ],
+    en: [
+      'Mouse controls on computers now work like the PC version. Right-click moves the playback start flag, and middle-click (or Ctrl+right-click) moves the music start flag. With blocks selected, the wheel changes their pitch (Tab switches to volume), and Alt+drag moves a copy.',
+      'You can also drag from an unselected block to select an area, Ctrl+drag to invert the selection, drag blocks onto the game list below to delete them, and press Insert or P to store them as a pattern. See "Keyboard shortcuts" in the menu for details.',
+    ],
+    'zh-Hant': [
+      '電腦上的滑鼠操作改成和 PC 版一樣了。右鍵可以移動開始播放的旗子，中鍵（或 Ctrl＋右鍵）可以移動音樂開始的旗子。選取方塊時，滾輪會改變音高（按 Tab 切換成音量），按住 Alt 拖曳可以移動拷貝。',
+      '另外，也可以從未選取的方塊拖曳來框選、Ctrl＋拖曳反轉選取、把方塊拖到下方的遊戲清單來刪除，以及按 Insert 或 P 儲存為片段。詳細請看選單的「鍵盤操作」。',
+    ],
+    ko: [
+      '컴퓨터에서의 마우스 조작을 PC판과 같게 했어요. 오른쪽 클릭으로 재생 시작 깃발을, 가운데 클릭(또는 Ctrl+오른쪽 클릭)으로 음악 시작 깃발을 옮길 수 있어요. 블록을 선택했을 때는 휠로 음높이가 바뀌고(Tab으로 음량으로 전환), Alt를 누른 채 드래그하면 복사본을 옮길 수 있어요.',
+      '그 밖에도 선택하지 않은 블록에서 드래그해 범위 선택, Ctrl+드래그로 선택 반전, 블록을 아래 게임 목록까지 드래그해 삭제, Insert·P 키로 패턴으로 저장할 수 있어요. 자세한 내용은 메뉴의 "키보드 조작"에 있어요.',
+    ],
+    es: [
+      'Los controles del ratón en el ordenador ahora funcionan como en la versión de PC. Clic derecho mueve la bandera de inicio de reproducción, y clic central (o Ctrl+clic derecho) mueve la bandera de inicio de la música. Con bloques seleccionados, la rueda cambia su tono (Tab cambia a volumen), y Alt+arrastrar mueve una copia.',
+      'También puedes arrastrar desde un bloque no seleccionado para seleccionar un área, Ctrl+arrastrar para invertir la selección, arrastrar bloques a la lista de juegos de abajo para borrarlos y pulsar Insert o P para guardarlos como patrón. Más detalles en "Atajos de teclado" del menú.',
+    ],
+    fr: [
+      "Les commandes à la souris sur ordinateur fonctionnent maintenant comme dans la version PC. Le clic droit déplace le drapeau de début de lecture, et le clic du milieu (ou Ctrl+clic droit) déplace le drapeau de début de la musique. Avec des blocs sélectionnés, la molette change leur hauteur (Tab pour passer au volume), et Alt+glisser déplace une copie.",
+      "Vous pouvez aussi glisser depuis un bloc non sélectionné pour sélectionner une zone, Ctrl+glisser pour inverser la sélection, glisser des blocs sur la liste des jeux en bas pour les supprimer, et appuyer sur Insert ou P pour les enregistrer comme motif. Détails dans « Raccourcis clavier » du menu.",
+    ],
+    de: [
+      'Die Maussteuerung am Computer funktioniert jetzt wie in der PC-Version. Rechtsklick verschiebt die Flagge für den Wiedergabestart, Mittelklick (oder Strg+Rechtsklick) die Flagge für den Musikstart. Bei ausgewählten Blöcken ändert das Mausrad ihre Tonhöhe (Tab wechselt zur Lautstärke), und Alt+Ziehen verschiebt eine Kopie.',
+      'Außerdem kannst du von einem nicht ausgewählten Block aus ziehen, um einen Bereich auszuwählen, mit Strg+Ziehen die Auswahl umkehren, Blöcke auf die Spieleliste unten ziehen, um sie zu löschen, und mit Einfg oder P als Muster speichern. Details unter „Tastenkürzel“ im Menü.',
+    ],
+  },
+  {
     v: '1.22.2', date: '2026-11-30',
     ja: [
       '保存したパターンの一覧の並べ方を選べるようにしました。一覧の上の「名前順」「新しい順」「古い順」で切り替えます（このバージョンより前に保存したパターンは、作った日時が分からないので、いちばん古い扱いになります）',

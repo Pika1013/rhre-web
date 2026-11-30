@@ -2,12 +2,12 @@ import { loadRemix, loadRemixJSON, emptyRemixJSON, cleanName, isMulti, DEFAULT_D
 import { analyzeTempo } from './tempo.js?v=2';
 import { AudioEngine, Player, Previewer, renderWav, renderMix, mixEndSec, detectOnset, rhreMusicLeadIn, stretchedBuffer } from './audio.js?v=28';
 import { customRegistry, gameFromJSON, parseLenientJSON } from './db.js?v=12';
-import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=63';
-import { EditorView, fmtTime, LABELS, applyTheme, FONT, setCanvasFont, loadIcon } from './view.js?v=47';
+import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=64';
+import { EditorView, fmtTime, LABELS, applyTheme, FONT, setCanvasFont, loadIcon } from './view.js?v=48';
 import { makeZip, readZip } from './zip.js?v=6';
 import { PLAYALONG_GAME_ID, PlayalongJudge, WINDOW } from './playalong.js?v=4';
 import { canRenderFast, canRecord, renderVideoFast, recordVideoRealtime, makeVideoPreview } from './video.js?v=11';
-import { CHANGELOG } from './changelog.js?v=53';
+import { CHANGELOG } from './changelog.js?v=54';
 import { GAME_NAMES_JA } from './gamenames.js?v=2';
 import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=5';
 import { SongShare, songHash, canShareSongs } from './songshare.js?v=1';
@@ -15,7 +15,7 @@ import { SongShare, songHash, canShareSongs } from './songshare.js?v=1';
 // みんなで編集のリンク（?room=合言葉）で開いたときの合言葉。iPhone の「ホーム画面に追加」の案内にも出す
 const LINK_ROOM = (() => { const c = cleanRoomCode(new URLSearchParams(location.search).get('room')); return isRoomCode(c) ? c : ''; })();
 
-const VERSION = '1.22.2';
+const VERSION = '1.22.3';
 const t2 = t; // ループの変数名 t と重ならないように
 const CUSTOM_GAME_ID = 'custom_web';
 const $ = (id) => document.getElementById(id);
@@ -34,6 +34,7 @@ let musicBuf = null;
 let extraFiles = [];
 let fileName = 'remix.rhref';
 let mode = 'stopped'; // stopped | playing | paused
+let wheelMode = 'pitch'; // ブロックを選んでいるときのホイールで変えるもの（Tab で pitch ⇔ volume。RHRE fresh の ScrollMode）
 // 公開の部屋が新しくできたお知らせの状態（再生を止めたときにも見るので、ここで作っておく）
 const roomNotice = { timer: 0, last: 0, pending: 0 };
 let pausedSec = 0;
@@ -124,8 +125,21 @@ const view = new EditorView($('view'), {
   isStretchable: (e) => !!remix && remix.isStretchable(e),
   onSelect: (ent, additive) => { if (!presenting && !playMode) selectEntity(ent, additive); },
   onPlace: (beat, track) => { if (playMode) return; pasteArmed ? pasteAt(beat, track) : placeArmed(beat, track); },
-  validateMove: (dB, dT) => moveValid(dB, dT),
+  validateMove: (dB, dT, copy) => (copy ? copyMoveValid(dB, dT) : moveValid(dB, dT)),
   onMove: (dB, dT) => doMove(dB, dT),
+  // ここからはマウス（RHRE fresh のパソコン版と同じ操作）
+  onCopyMove: (dB, dT) => { if (!presenting && !playMode) copyMove(dB, dT); },
+  onDeleteSelection: () => { if (!presenting && !playMode) deleteSelection(); },
+  onWheelPitch: (dir) => {
+    if (!remix || mode === 'playing' || playMode || presenting || loading) return;
+    if (wheelMode === 'volume') changeVolume(dir * 5); else changeSemitone(dir); // 音量は 5% ずつ（RHRE fresh と同じ）
+  },
+  onEntityContext: (ent) => {
+    if (presenting || playMode || mode === 'playing') return;
+    if (ent.type === 'subtitleEntity') openTextEditor(ent);
+    else if (ent.type === 'textureEntity') pickTexture(ent);
+  },
+  onRevealGame: (ent) => { if (!presenting && ent.game && !ent.game.id.startsWith('special')) showGameList(ent.game, ent.o); },
   validateResize: (ent, b, w) => !remix.collides(b, ent.track, w, ent.height, new Set([ent])),
   onResize: (ent, b, w) => {
     if (remix.collides(b, ent.track, w, ent.height, new Set([ent]))) { toast(t('ほかのブロックと重なるので、その長さにはできません'), 2500); return; }
@@ -152,10 +166,14 @@ const view = new EditorView($('view'), {
   onTimeSigTap: (box) => { if (!playMode) openTsEditor(box); },
   isMultiSelect: () => multiSelect,
   onBoxStart: () => { multiSelect = true; updateCtxbar(); setStatus(t('範囲を指でなぞって選んでください')); },
-  onBoxSelect: (hits, additive) => {
+  onBoxSelect: (hits, additive, opts = {}) => {
     if (!additive) view.selection.clear();
-    for (const h of hits) for (const m of groupMembers(h)) view.selection.add(m); // 一部に触れたまとまりは全部
-    if (hits.length) multiSelect = true;
+    // 一部に触れたまとまりは全部。マウスで Ctrl を押していれば反転（選んでいるものは外す）
+    const all = new Set();
+    for (const h of hits) for (const m of groupMembers(h)) all.add(m);
+    for (const m of all) { if (opts.invert && view.selection.has(m)) view.selection.delete(m); else view.selection.add(m); }
+    // 指の範囲選択は、続けて選べる「複数選択」にする。マウスは RHRE fresh と同じく、次のクリックで選び直す
+    if (hits.length && !opts.mouse) multiSelect = true;
     view.dirty = true;
     updateCtxbar();
     setStatus(t('{n} 個を選択中', { n: view.selection.size }));
@@ -599,6 +617,22 @@ function moveValid(dB, dT) {
   const sel = view.selection;
   for (const e of sel) if (remix.collides(e.beat + dB, e.track + dT, e.width, e.height, sel)) return false;
   return true;
+}
+
+// Alt を押しながら動かしたコピー（もとのブロックは残す。重なるときは何もしない＝RHRE fresh と同じ）
+function copyMoveValid(dB, dT) {
+  for (const e of view.selection) if (remix.collides(e.beat + dB, e.track + dT, e.width, e.height)) return false;
+  return true;
+}
+function copyMove(dB, dT) {
+  if (!copyMoveValid(dB, dT)) return;
+  const copies = [...view.selection].map((e) => { const c = remix.entFromJSON(remix.entToJSON(e)); c.beat += dB; c.track += dT; return c; });
+  regroup(copies, 'remap'); // まとまりは、もとと別のまとまりに
+  if (!edit(() => { remix.entities.push(...copies); })) return;
+  view.selection.clear();
+  for (const c of copies) view.selection.add(c);
+  updateCtxbar();
+  setStatus(t('{n} 個を複製しました', { n: copies.length }));
 }
 
 function doMove(dB, dT) {
@@ -2647,6 +2681,19 @@ window.addEventListener('keydown', (e) => {
     else selectWhere((x) => x.beat >= minB - 1e-6 && x.beat + x.width <= maxB + 1e-6);
   }
   else if (e.key === 'Delete' || e.key === 'Backspace') { if (view.selection.size) { e.preventDefault(); deleteSelection(); } }
+  // RHRE fresh と同じ：Insert か P で、選んだブロックをパターンとして保存
+  else if (!mod && !e.altKey && !e.shiftKey && !playMode && stopped && !modalOpen() && (e.key === 'Insert' || e.code === 'KeyP') && view.selection.size) {
+    e.preventDefault();
+    if (once) openPatternDialog(null);
+  }
+  // RHRE fresh と同じ：Tab で、ホイールで変えるもの（音程・音量）を切り替える（ボタンなどにフォーカスがあるときは、ふつうの Tab）
+  else if (e.key === 'Tab' && !mod && !e.altKey && !e.shiftKey && !playMode && !modalOpen() && remix
+    && (document.activeElement === document.body || document.activeElement === $('view'))) {
+    e.preventDefault();
+    if (!once) return;
+    wheelMode = wheelMode === 'pitch' ? 'volume' : 'pitch';
+    setStatus(t(wheelMode === 'pitch' ? 'ホイールで音程を変えます（Tab で音量に切り替え）' : 'ホイールで音量を変えます（Tab で音程に切り替え）'));
+  }
   else if (e.key === 'Escape') { if (presenting) stopPresentation(); else if (pasteArmed) { pasteArmed = false; view.armed = null; updateCtxbar(); setStatus(summaryText()); } else if (armed) setArmed(null); else { multiSelect = false; view.selection.clear(); view.dirty = true; updateCtxbar(); } }
 });
 window.addEventListener('keyup', (e) => {
@@ -2690,9 +2737,15 @@ const EDIT_KEYS = [
   [['Mod+F', 'Mod+R', 'Mod+T'], '選んだブロックより後ろ・前・間のブロックを全部選ぶ（何も選んでいないときは、再生を始める位置から）'],
   [['Mod+N', 'Mod+O', 'Mod+S', 'Mod+E'], '新規作成・開く・保存・音声のみ書き出す'],
   [['Esc'], '選ぶのをやめる・置くのをやめる・プレゼンテーションモードを終わる'],
-  [['Shift+@クリック'], 'ブロックを選び足す・外す'],
-  [['@ドラッグ'], '何もない所をドラッグすると、まとめて選ぶ'],
-  [['@ホイール'], '左右に動く'],
+  [['Insert', 'P'], '選んだブロックをパターンとして保存'],
+  [['Tab'], 'ホイールで変えるものを、音程と音量で切り替える'],
+  [['@右クリック'], '再生を始める位置（緑の旗）を動かす（1 つだけ選んでいる字幕・画像のブロックの上なら、文字の編集・画像を選ぶ）'],
+  [['@中クリック', 'Mod+@右クリック'], '音楽の開始位置（赤い旗）を動かす（Shift で目盛りに合わせない）。ブロックの上なら、そのゲームを一覧で開く'],
+  [['@ドラッグ'], '何もない所か、選んでいないブロックからドラッグすると、まとめて選ぶ。選んでいるブロックはドラッグで動かせる（下のゲームの一覧まで持っていくと消える）'],
+  [['Shift+@クリック', 'Shift+@ドラッグ'], 'ブロックを選び足す（ドラッグで選ぶときも）'],
+  [['Mod+@ドラッグ'], 'ドラッグで選ぶとき、範囲の中の選び方を反転する'],
+  [['Alt+@ドラッグ'], '選んだブロックのコピーを動かす（もとは残る）'],
+  [['@ホイール'], '選んでいるブロックの音程（Tab で音量）を変える。何も選んでいないときと Shift を押しているときは左右に動く（Shift+{mod} で速く）'],
   [['Mod+@ホイール'], '拡大・縮小'],
 ];
 const hasKeyboard = () => !isTouch || matchMedia('(any-pointer: fine)').matches || matchMedia('(any-hover: hover)').matches;
