@@ -2,12 +2,12 @@ import { loadRemix, loadRemixJSON, emptyRemixJSON, cleanName, isMulti, DEFAULT_D
 import { analyzeTempo } from './tempo.js?v=2';
 import { AudioEngine, Player, Previewer, renderWav, renderMix, mixEndSec, detectOnset, rhreMusicLeadIn, stretchedBuffer } from './audio.js?v=28';
 import { customRegistry, gameFromJSON, parseLenientJSON } from './db.js?v=12';
-import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=62';
+import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=63';
 import { EditorView, fmtTime, LABELS, applyTheme, FONT, setCanvasFont, loadIcon } from './view.js?v=47';
 import { makeZip, readZip } from './zip.js?v=6';
 import { PLAYALONG_GAME_ID, PlayalongJudge, WINDOW } from './playalong.js?v=4';
 import { canRenderFast, canRecord, renderVideoFast, recordVideoRealtime, makeVideoPreview } from './video.js?v=11';
-import { CHANGELOG } from './changelog.js?v=52';
+import { CHANGELOG } from './changelog.js?v=53';
 import { GAME_NAMES_JA } from './gamenames.js?v=2';
 import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=5';
 import { SongShare, songHash, canShareSongs } from './songshare.js?v=1';
@@ -15,7 +15,7 @@ import { SongShare, songHash, canShareSongs } from './songshare.js?v=1';
 // みんなで編集のリンク（?room=合言葉）で開いたときの合言葉。iPhone の「ホーム画面に追加」の案内にも出す
 const LINK_ROOM = (() => { const c = cleanRoomCode(new URLSearchParams(location.search).get('room')); return isRoomCode(c) ? c : ''; })();
 
-const VERSION = '1.22.1';
+const VERSION = '1.22.2';
 const t2 = t; // ループの変数名 t と重ならないように
 const CUSTOM_GAME_ID = 'custom_web';
 const $ = (id) => document.getElementById(id);
@@ -2844,11 +2844,21 @@ async function loadTexturesFromExtra() {
 // 選んだブロックに名前を付けて端末に保存し、どのリミックスでも置ける。中身は RHRE fresh の FileStoredPattern と同じ形
 // { uuid, name, data }。data は RHRE fresh の PatternStoreScreen.entitiesToJson と同じ：ブロックの JSON の並び（文字列）で、
 // いちばん左のブロックを 0 拍目、いちばん下の段を 0 段目にずらしたもの。画像のブロックは、同じ画像の最初の 1 つに
-// 画像そのもの（_textureData_hash と、PNG を base64 にした _textureData_data）を入れる。名前は 40 文字まで、名前の順に並べる
+// 画像そのもの（_textureData_hash と、PNG を base64 にした _textureData_data）を入れる。名前は 40 文字まで。
+// RHRE Web だけの項目：icon（名前の横のアイコン）、created（作った日時。v1.22.2 から。それより前のものには無い）。
+// 並べ方は一覧の見出しで選ぶ（settings.storedSort：'name' 名前順〈はじめ〉／'new' 新しい順／'old' 古い順。YouTube のコメントから）。
+// 作った日時の無い古いものは、いちばん古い扱い（その中では名前の順）
 const PATTERN_NAME_MAX = 40;
 let storedPatterns = [];
 const lowerName = (p) => String(p.name).toLowerCase();
-const sortStoredPatterns = () => storedPatterns.sort((a, b) => (lowerName(a) < lowerName(b) ? -1 : lowerName(a) > lowerName(b) ? 1 : 0));
+const byName = (a, b) => (lowerName(a) < lowerName(b) ? -1 : lowerName(a) > lowerName(b) ? 1 : 0);
+const STORED_SORTS = [['name', '名前順'], ['new', '新しい順'], ['old', '古い順']];
+const storedSort = () => (STORED_SORTS.some(([k]) => k === settings.storedSort) ? settings.storedSort : 'name');
+const createdOf = (p) => (Number.isFinite(p.created) ? p.created : 0);
+const sortStoredPatterns = () => {
+  const how = storedSort();
+  return storedPatterns.sort((a, b) => (how === 'new' ? createdOf(b) - createdOf(a) : how === 'old' ? createdOf(a) - createdOf(b) : 0) || byName(a, b));
+};
 store.get('storedPatterns').then((v) => {
   if (!Array.isArray(v)) return;
   storedPatterns = v.filter((p) => p && typeof p.uuid === 'string' && typeof p.data === 'string');
@@ -2973,6 +2983,26 @@ const PEN_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19
 function showStoredList() {
   shownGame = { id: '__stored', name: t('保存したパターン'), nameKey: '保存したパターン', objects: [] };
   renderListHead(shownGame);
+  // 並べ方（2 つ以上あるときだけ）
+  if (storedPatterns.length > 1) {
+    const head = $('listHead');
+    for (const [key, label] of STORED_SORTS) {
+      const c = document.createElement('button');
+      c.className = 'chip' + (storedSort() === key ? ' on' : '');
+      c.textContent = t(label);
+      c.title = t('並べ方');
+      c.setAttribute('aria-pressed', storedSort() === key ? 'true' : 'false');
+      c.addEventListener('click', () => {
+        if (storedSort() === key) return;
+        settings.storedSort = key;
+        saveSettings();
+        sortStoredPatterns();
+        saveStoredPatterns();
+        showStoredList();
+      });
+      head.appendChild(c);
+    }
+  }
   for (const b of $('gameGrid').children) b.classList?.toggle('sel', false);
   const list = $('list');
   list.textContent = '';
@@ -3092,7 +3122,7 @@ function commitPatternDialog() {
     if (pasteSrc?.uuid === patternEditing.uuid) pasteSrc.name = name;
     setStatus(t('名前を「{name}」に変えました', { name }));
   } else if (patternNewData) {
-    storedPatterns.push({ uuid: newUuid(), name, data: patternNewData, ...(patternIcon ? { icon: patternIcon } : {}) });
+    storedPatterns.push({ uuid: newUuid(), name, data: patternNewData, created: Date.now(), ...(patternIcon ? { icon: patternIcon } : {}) });
     toast(t('「{name}」を保存しました。「保存したパターン」タブから、ほかのリミックスでも置けます。', { name }), 4000, 'info');
   }
   sortStoredPatterns();

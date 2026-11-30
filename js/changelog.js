@@ -4,6 +4,30 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.22.2', date: '2026-11-30',
+    ja: [
+      '保存したパターンの一覧の並べ方を選べるようにしました。一覧の上の「名前順」「新しい順」「古い順」で切り替えます（このバージョンより前に保存したパターンは、作った日時が分からないので、いちばん古い扱いになります）',
+    ],
+    en: [
+      'You can now choose how stored patterns are sorted: "By name", "Newest" or "Oldest" above the list. Patterns stored before this version have no creation date, so they count as the oldest.',
+    ],
+    'zh-Hant': [
+      '儲存的片段清單現在可以選擇排序方式：在清單上方切換「依名稱」「最新」「最舊」（這個版本以前儲存的片段沒有建立時間，會當作最舊的）。',
+    ],
+    ko: [
+      '저장한 패턴 목록의 정렬 방법을 고를 수 있게 했어요. 목록 위의 "이름순" "최신순" "오래된 순"으로 바꿔요 (이 버전 전에 저장한 패턴은 만든 날짜를 알 수 없어서 가장 오래된 것으로 쳐요).',
+    ],
+    es: [
+      'Ahora puedes elegir cómo se ordenan los patrones guardados: "Por nombre", "Más recientes" o "Más antiguos", encima de la lista. Los guardados antes de esta versión no tienen fecha de creación y cuentan como los más antiguos.',
+    ],
+    fr: [
+      "Vous pouvez maintenant choisir le tri des motifs enregistrés : « Par nom », « Plus récents » ou « Plus anciens », au-dessus de la liste. Les motifs enregistrés avant cette version n'ont pas de date de création et comptent comme les plus anciens.",
+    ],
+    de: [
+      'Du kannst jetzt wählen, wie gespeicherte Muster sortiert werden: „Nach Name“, „Neueste“ oder „Älteste“ über der Liste. Vor dieser Version gespeicherte Muster haben kein Erstellungsdatum und gelten als die ältesten.',
+    ],
+  },
+  {
     v: '1.22.1', date: '2026-11-30',
     ja: [
       '基準のテンポがある音（組み立て (Wii/3DS) の「prepare」など、64 のゲーム）を、曲のテンポに合わせて、音の高さは変えずに長さだけ変えて鳴らすようにしました（今までは高さまで変わったり、テンポに合っていなかったりしました）',

@@ -391,17 +391,22 @@ const EN = {
   "まとまりを解く": "Ungroup",
   "まとまりを解きました。ブロックを 1 つずつ選べます": "Ungrouped. You can now select the blocks one by one.",
   "まとまり（{n} 個）を選択中": "Selected a group ({n} blocks)",
+  // 保存したパターンの並べ方
+  "名前順": "By name",
+  "新しい順": "Newest",
+  "古い順": "Oldest",
+  "並べ方": "Sort order",
 };
 
 // 画面の言語。v は js/lang/ の訳を直したら上げる（古い訳を保存したままにしないため）
 export const LANGS = [
   { code: 'ja', name: '日本語' },
   { code: 'en', name: 'English' },
-  { code: 'zh-Hant', name: '繁體中文', v: 16 },
-  { code: 'ko', name: '한국어', v: 16 },
-  { code: 'es', name: 'Español', v: 16 },
-  { code: 'fr', name: 'Français', v: 16 },
-  { code: 'de', name: 'Deutsch', v: 16 },
+  { code: 'zh-Hant', name: '繁體中文', v: 17 },
+  { code: 'ko', name: '한국어', v: 17 },
+  { code: 'es', name: 'Español', v: 17 },
+  { code: 'fr', name: 'Français', v: 17 },
+  { code: 'de', name: 'Deutsch', v: 17 },
 ];
 const CODES = LANGS.map((l) => l.code);
 export const validLang = (l) => (CODES.includes(l) ? l : null);

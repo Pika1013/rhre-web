@@ -595,6 +595,10 @@ export default {
     "Selected a group ({n} blocks)": "Gruppe ausgewählt ({n} Blöcke)",
     "Place stored patterns as a group": "Gespeicherte Muster als Gruppe platzieren",
     "When on, a stored pattern you place stays together as a group: tapping any of its blocks selects them all. To break it apart, choose \"Ungroup\" from \"\u2026\" on the edit bar.": "Wenn aktiviert, bleibt ein platziertes gespeichertes Muster als Gruppe zusammen: Tippst du einen seiner Blöcke an, werden alle ausgewählt. Zum Trennen wähle „Gruppierung aufheben“ unter „…“ in der Bearbeitungsleiste.",
+    "By name": "Nach Name",
+    "Newest": "Neueste",
+    "Oldest": "Älteste",
+    "Sort order": "Sortierung",
     "Store as pattern": "Als Muster speichern",
     "+ Store selected blocks": "+ Ausgewählte Blöcke speichern",
     "Select blocks, then press \"+ Store selected blocks\" to save them with a name (or use \"Store as pattern\" in \"…\" on the edit bar). You can place them in any remix.": "Wähle Blöcke aus und tippe auf „+ Ausgewählte Blöcke speichern“, um sie mit einem Namen zu speichern (oder nutze „Als Muster speichern“ unter „…“ in der Bearbeitungsleiste). Du kannst sie in jedem Remix platzieren.",
@@ -766,6 +770,7 @@ export default {
   <li>Kopieren, Einfügen und Aufteilen: über „…“ in der Bearbeitungsleiste (am Computer gehen auch Strg+C / Strg+V).</li>
   <li>Eigene Muster speichern: Blöcke auswählen und unter „…“ in der Bearbeitungsleiste „Als Muster speichern“ wählen (oder im Tab „Gespeicherte Muster“ auf „+ Ausgewählte Blöcke speichern“). Mit einem Namen wird es auf diesem Gerät gespeichert und lässt sich über den Tab „Gespeicherte Muster“ in jedem Remix platzieren. Mit dem Stift neben dem Namen kannst du es umbenennen, löschen oder das Symbol (eines Minispiels) neben dem Namen wählen. Mit dem Lautsprecher kannst du es anhören.</li>
   <li>Gruppen: Aktiviere in den Einstellungen unter „Editor“ die Option „Gespeicherte Muster als Gruppe platzieren“, dann bleibt ein platziertes gespeichertes Muster zusammen: Tippst du einen seiner Blöcke an, werden alle ausgewählt (zum gemeinsamen Verschieben, Löschen oder Kopieren). Zum Trennen wähle „Gruppierung aufheben“ unter „…“ in der Bearbeitungsleiste.</li>
+  <li>Gespeicherte Muster sortieren: wähle über der Liste „Nach Name“, „Neueste“ oder „Älteste“ (vor v1.22.2 gespeicherte Muster haben kein Erstellungsdatum und gelten als die ältesten).</li>
   <li>Verschieben: zieh einen ausgewählten Block (er darf keinen anderen Block überlappen).</li>
   <li>Länge ändern: dehnbare Blöcke zeigen beim Auswählen weiße Griffe an beiden Enden.</li>
   <li>Löschen, Duplizieren, Tonhöhe, Lautstärke: wenn du einen Block auswählst, wird die obere Leiste zur blauen Bearbeitungsleiste (✕ zum Zurückkehren).</li>

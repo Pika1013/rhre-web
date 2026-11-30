@@ -1156,7 +1156,7 @@
     </div>
     <div id="psTouch" aria-label="タッチの枠（タッチ・はじく・スライド）"><canvas></canvas></div>
   </section>
-  <footer id="status"><span id="statusText">読み込み中…</span><span id="onlineCount" hidden></span><button id="roomBadge" type="button" hidden></button><span id="version">RHRE Web v1.22.1</span></footer>
+  <footer id="status"><span id="statusText">読み込み中…</span><span id="onlineCount" hidden></span><button id="roomBadge" type="button" hidden></button><span id="version">RHRE Web v1.22.2</span></footer>
 </div>
 
 <div class="popover" id="snapMenu" hidden role="menu" aria-label="スナップ"></div>
@@ -1582,7 +1582,7 @@
 
 <div class="modal" id="helpModal" hidden>
   <div class="card">
-    <h2>RHRE Web v1.22.1</h2>
+    <h2>RHRE Web v1.22.2</h2>
     <div id="helpJa">
     <p>RHRE fresh の .rhref を開いて、RHRE fresh と同じ規則で再生・編集します。効果音は RHRE fresh と同じデータベースから、使う分だけ読み込みます。</p>
     <p class="note">RHRE Web は、RHRE fresh を元にしたファンメイドです。RHRE fresh を作った人たちとは関係ありません。RHRE Web のことは、RHRE fresh の人たちに聞かないでください。</p>
@@ -1605,6 +1605,7 @@
       <li>コピー・貼り付け・分解：編集バーの「…」から（パソコンは Ctrl+C／Ctrl+V も使えます）</li>
       <li>自分のパターンを保存：ブロックを選んで、編集バーの「…」の「パターンとして保存」（または「保存したパターン」タブの「＋ 選んだブロックを保存」）。名前を付けて端末に保存され、「保存したパターン」タブから、ほかのリミックスでも置けます。名前の右のえんぴつで、名前の変更・削除と、名前の横に出すアイコン（ミニゲームのアイコン）を選べます。スピーカーのボタンで試聴できます</li>
       <li>まとまり：設定の「編集画面」で「保存したパターンをまとめて置く」をオンにすると、置いた保存したパターンがひとまとまりになり、どれか 1 つのブロックを押すと全部選ばれます（まとめて動かす・消す・コピーができます）。ばらばらにするときは、編集バーの「…」の「まとまりを解く」</li>
+      <li>保存したパターンの並べ方：一覧の上の「名前順」「新しい順」「古い順」で選べます（v1.22.2 より前に保存したものは、作った日時が分からないので、いちばん古い扱いです）</li>
       <li>動かす：選んだブロックをドラッグ（重なる所には置けません）</li>
       <li>長さを変える：伸ばせるブロックは、選ぶと両端に白いつまみが出ます</li>
       <li>削除・複製・音程・音量：選ぶと上のツールバーが青い編集バーに変わります（✕ で戻る）</li>
@@ -1671,6 +1672,7 @@
       <li>Copy, paste and split: from "…" on the edit bar (Ctrl+C / Ctrl+V also work on a computer).</li>
       <li>Save your own patterns: select blocks and choose "Store as pattern" from "…" on the edit bar (or "+ Store selected blocks" in the Stored Patterns tab). Give it a name and it is saved on this device; place it from the Stored Patterns tab in any remix. Use the pencil next to a name to rename it, delete it, or choose the icon (a minigame icon) shown next to the name. The speaker button plays a preview.</li>
       <li>Groups: turn on "Place stored patterns as a group" under Editor in Settings, and a stored pattern you place stays together: tapping any of its blocks selects them all (to move, delete or copy them together). To break it apart, choose "Ungroup" from "…" on the edit bar.</li>
+      <li>Sorting stored patterns: choose "By name", "Newest" or "Oldest" above the list (patterns stored before v1.22.2 have no creation date, so they count as the oldest).</li>
       <li>Move: drag a selected block (it can't overlap another block).</li>
       <li>Resize: blocks that can stretch show white handles at both ends when selected.</li>
       <li>Delete, duplicate, pitch, volume: selecting a block turns the top bar into the blue edit bar (✕ to go back).</li>
@@ -1728,7 +1730,7 @@
 <input type="file" id="customInput" accept="audio/*,.mp3,.ogg,.wav,.m4a,.aac,.flac" multiple hidden>
 <input type="file" id="customZipInput" accept=".zip,application/zip" multiple hidden>
 <input type="file" id="customDirInput" webkitdirectory hidden>
-<script type="module" src="js/app.js?v=141"></script>
+<script type="module" src="js/app.js?v=142"></script>
 <!-- アクセス数（GoatCounter：Cookie なし・個人を特定する情報は集めない）。
      更新したときの ?u=… などで別のページに分かれないように、ページ名は場所だけにする -->
 <script>window.goatcounter = { path: function () { return location.pathname || '/'; } };</script>

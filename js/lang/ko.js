@@ -595,6 +595,10 @@ export default {
     "Selected a group ({n} blocks)": "묶음({n}개)을 선택 중",
     "Place stored patterns as a group": "저장한 패턴을 묶어서 놓기",
     "When on, a stored pattern you place stays together as a group: tapping any of its blocks selects them all. To break it apart, choose \"Ungroup\" from \"\u2026\" on the edit bar.": "켜면 저장한 패턴을 놓았을 때 블록이 하나로 묶여서, 아무거나 하나를 누르면 전부 선택돼요. 따로따로 하려면 편집 바의 \"…\"에서 \"묶음 풀기\"를 눌러요.",
+    "By name": "이름순",
+    "Newest": "최신순",
+    "Oldest": "오래된 순",
+    "Sort order": "정렬",
     "Store as pattern": "패턴으로 저장",
     "+ Store selected blocks": "+ 선택한 블록 저장",
     "Select blocks, then press \"+ Store selected blocks\" to save them with a name (or use \"Store as pattern\" in \"…\" on the edit bar). You can place them in any remix.": "블록을 선택한 뒤 \"+ 선택한 블록 저장\"을 누르면 이름을 붙여 저장할 수 있어요(편집 바의 \"…\"에 있는 \"패턴으로 저장\"으로도 돼요). 다른 리믹스에서도 놓을 수 있어요.",
@@ -766,6 +770,7 @@ export default {
   <li>복사·붙여넣기·나누기: 편집 바의 "…"에서(컴퓨터는 Ctrl+C / Ctrl+V도 돼요)</li>
   <li>내 패턴 저장: 블록을 선택하고 편집 바의 "…"에서 "패턴으로 저장"(또는 "저장한 패턴" 탭의 "+ 선택한 블록 저장"). 이름을 붙이면 이 기기에 저장되고, "저장한 패턴" 탭에서 다른 리믹스에도 놓을 수 있어요. 이름 오른쪽의 연필로 이름 바꾸기·삭제, 이름 옆에 나오는 아이콘(미니게임 아이콘) 고르기를 할 수 있어요. 스피커 버튼으로 미리 들을 수 있어요</li>
   <li>묶음: 설정의 "편집 화면"에서 "저장한 패턴을 묶어서 놓기"를 켜면, 놓은 저장한 패턴이 하나로 묶여서 블록 하나를 누르면 전부 선택돼요(한꺼번에 옮기기·삭제·복사). 따로따로 하려면 편집 바의 "…"에서 "묶음 풀기"</li>
+  <li>저장한 패턴 정렬: 목록 위의 "이름순" "최신순" "오래된 순"에서 고를 수 있어요 (v1.22.2 이전에 저장한 패턴은 만든 날짜가 없어서 가장 오래된 것으로 쳐요)</li>
   <li>움직이기: 선택한 블록을 드래그(겹치는 곳에는 놓을 수 없어요)</li>
   <li>길이 바꾸기: 늘릴 수 있는 블록은 선택하면 양 끝에 흰 손잡이가 나와요</li>
   <li>삭제·복제·음정·음량: 선택하면 위쪽 툴바가 파란 편집 바로 바뀌어요(✕로 돌아가기)</li>

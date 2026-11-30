@@ -595,6 +595,10 @@ export default {
     "Selected a group ({n} blocks)": "Groupe sélectionné ({n} blocs)",
     "Place stored patterns as a group": "Placer les motifs enregistrés en groupe",
     "When on, a stored pattern you place stays together as a group: tapping any of its blocks selects them all. To break it apart, choose \"Ungroup\" from \"\u2026\" on the edit bar.": "Si activé, un motif enregistré que vous placez reste groupé : toucher n'importe lequel de ses blocs les sélectionne tous. Pour les séparer, choisissez « Dissocier » dans « … » de la barre d'édition.",
+    "By name": "Par nom",
+    "Newest": "Plus récents",
+    "Oldest": "Plus anciens",
+    "Sort order": "Tri",
     "Store as pattern": "Enregistrer comme motif",
     "+ Store selected blocks": "+ Enregistrer les blocs sélectionnés",
     "Select blocks, then press \"+ Store selected blocks\" to save them with a name (or use \"Store as pattern\" in \"…\" on the edit bar). You can place them in any remix.": "Sélectionnez des blocs, puis appuyez sur « + Enregistrer les blocs sélectionnés » pour les enregistrer avec un nom (ou utilisez « Enregistrer comme motif » dans « … » de la barre d'édition). Vous pouvez les placer dans n'importe quel remix.",
@@ -766,6 +770,7 @@ export default {
   <li>Copier, coller et diviser : depuis « … » dans la barre d'édition (Ctrl+C / Ctrl+V fonctionnent aussi sur ordinateur).</li>
   <li>Enregistrer vos propres motifs : sélectionnez des blocs et choisissez « Enregistrer comme motif » dans « … » de la barre d'édition (ou « + Enregistrer les blocs sélectionnés » dans l'onglet Motifs enregistrés). Avec un nom, il est enregistré sur cet appareil et vous pouvez le placer dans n'importe quel remix depuis l'onglet Motifs enregistrés. Le crayon à côté du nom permet de le renommer, de le supprimer ou de choisir l'icône (d'un mini-jeu) affichée à côté du nom. Le bouton haut-parleur permet de l'écouter.</li>
   <li>Groupes : activez « Placer les motifs enregistrés en groupe » dans Éditeur des Paramètres, et le motif enregistré que vous placez reste groupé : toucher un de ses blocs les sélectionne tous (pour les déplacer, supprimer ou copier ensemble). Pour les séparer, choisissez « Dissocier » dans « … » de la barre d'édition.</li>
+  <li>Trier les motifs enregistrés : choisissez « Par nom », « Plus récents » ou « Plus anciens » au-dessus de la liste (les motifs enregistrés avant la v1.22.2 n'ont pas de date de création et comptent comme les plus anciens).</li>
   <li>Déplacer : faites glisser un bloc sélectionné (il ne peut pas chevaucher un autre bloc).</li>
   <li>Redimensionner : les blocs extensibles affichent des poignées blanches aux deux bouts quand ils sont sélectionnés.</li>
   <li>Supprimer, dupliquer, hauteur, volume : sélectionner un bloc transforme la barre du haut en barre d'édition bleue (✕ pour revenir).</li>
