@@ -7,7 +7,7 @@ import { EditorView, fmtTime, LABELS, applyTheme, FONT, setCanvasFont, loadIcon 
 import { makeZip, readZip } from './zip.js?v=6';
 import { PLAYALONG_GAME_ID, PlayalongJudge, WINDOW } from './playalong.js?v=4';
 import { canRenderFast, canRecord, renderVideoFast, recordVideoRealtime, makeVideoPreview } from './video.js?v=11';
-import { CHANGELOG } from './changelog.js?v=54';
+import { CHANGELOG } from './changelog.js?v=55';
 import { GAME_NAMES_JA } from './gamenames.js?v=2';
 import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=5';
 import { SongShare, songHash, canShareSongs } from './songshare.js?v=1';
@@ -15,7 +15,7 @@ import { SongShare, songHash, canShareSongs } from './songshare.js?v=1';
 // みんなで編集のリンク（?room=合言葉）で開いたときの合言葉。iPhone の「ホーム画面に追加」の案内にも出す
 const LINK_ROOM = (() => { const c = cleanRoomCode(new URLSearchParams(location.search).get('room')); return isRoomCode(c) ? c : ''; })();
 
-const VERSION = '1.22.3';
+const VERSION = '1.22.4';
 const t2 = t; // ループの変数名 t と重ならないように
 const CUSTOM_GAME_ID = 'custom_web';
 const $ = (id) => document.getElementById(id);
@@ -2626,6 +2626,9 @@ $('saveClose').addEventListener('click', () => { $('saveModal').hidden = true; }
 
 // キーボード（パソコン）。RHRE fresh の Editor と同じ割り当て（ブラウザが使うキーは、効かないことがある）
 const keyHeld = { left: false, right: false };
+// ⌘ を押している間は、Mac のブラウザが矢印キーを離したことを知らせない。なので ⌘＋矢印は、キーが届き続けている間だけ動かす
+// （押し続けると届くくり返しで延ばす。この時刻を過ぎたら止める）
+const keyHeldUntil = { left: 0, right: 0 };
 const modalOpen = () => [...document.querySelectorAll('.modal')].some((m) => !m.hidden);
 window.addEventListener('keydown', (e) => {
   const tag = document.activeElement?.tagName;
@@ -2637,8 +2640,17 @@ window.addEventListener('keydown', (e) => {
   const once = !e.repeat;
   // 左右に動く（押している間。A・D・矢印。プレイモードの間はゲームの操作に使う）
   if (!mod && !e.altKey && !playMode && !modalOpen()) {
-    if (e.code === 'KeyA' || e.code === 'ArrowLeft') { e.preventDefault(); keyHeld.left = true; return; }
-    if (e.code === 'KeyD' || e.code === 'ArrowRight') { e.preventDefault(); keyHeld.right = true; return; }
+    if (e.code === 'KeyA' || e.code === 'ArrowLeft') { e.preventDefault(); keyHeld.left = true; keyHeldUntil.left = 0; return; }
+    if (e.code === 'KeyD' || e.code === 'ArrowRight') { e.preventDefault(); keyHeld.right = true; keyHeldUntil.right = 0; return; }
+  }
+  // Ctrl（⌘）＋矢印は速く動く（RHRE fresh と同じ）。Mac のブラウザでは ⌘＋← が「前のページに戻る」なので、ここで止める
+  // （Ctrl・⌘＋A・D は「全部選ぶ」「複製」のまま）
+  if (mod && !e.altKey && !playMode && !modalOpen() && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) {
+    e.preventDefault();
+    const side = e.code === 'ArrowLeft' ? 'left' : 'right';
+    keyHeld[side] = true;
+    keyHeldUntil[side] = e.metaKey ? performance.now() + 150 : 0;
+    return;
   }
   // 選んだブロックの音程（W・↑で上げる、S・↓で下げる。Ctrl で 2 つずつ）
   if (!e.altKey && !e.shiftKey && !playMode && !modalOpen() && (e.code === 'KeyW' || e.code === 'ArrowUp' || (e.code === 'KeyS' && !mod) || e.code === 'ArrowDown')) {
@@ -2699,11 +2711,14 @@ window.addEventListener('keydown', (e) => {
 window.addEventListener('keyup', (e) => {
   if (e.code === 'KeyA' || e.code === 'ArrowLeft') keyHeld.left = false;
   if (e.code === 'KeyD' || e.code === 'ArrowRight') keyHeld.right = false;
+  // ⌘ を離したら、⌘ を押している間に押した矢印も離したことにする（Mac は知らせないため。まだ押していれば、くり返しでまた動く）
+  if (e.key === 'Meta') { for (const side of ['left', 'right']) if (keyHeldUntil[side]) { keyHeld[side] = false; keyHeldUntil[side] = 0; } }
 });
 window.addEventListener('blur', () => { keyHeld.left = false; keyHeld.right = false; });
 // 押している間、毎コマ動かす：1 秒に 5 拍、Shift か Ctrl（どちらか片方）で 5 倍（RHRE fresh と同じ）
 let keyScrollAt = 0;
 function keyScroll(now) {
+  for (const side of ['left', 'right']) if (keyHeldUntil[side] && performance.now() > keyHeldUntil[side]) { keyHeld[side] = false; keyHeldUntil[side] = 0; }
   const dir = (keyHeld.right ? 1 : 0) - (keyHeld.left ? 1 : 0);
   if (!dir || playMode || !remix || modalOpen()) { keyScrollAt = now; return; }
   const dt = Math.min(0.1, (now - (keyScrollAt || now)) / 1000);

@@ -4,6 +4,30 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.22.4', date: '2026-11-30',
+    ja: [
+      'Mac で ⌘＋← を押すと、前のページに戻ってしまっていたのを直しました。⌘（Ctrl）＋←→ で速く動けます',
+    ],
+    en: [
+      'Fixed ⌘+← going back to the previous page on Mac. ⌘ (Ctrl)+←→ now moves quickly.',
+    ],
+    'zh-Hant': [
+      '修正了在 Mac 上按 ⌘＋← 會回到上一頁的問題。現在按 ⌘（Ctrl）＋←→ 可以快速移動。',
+    ],
+    ko: [
+      'Mac에서 ⌘+←를 누르면 이전 페이지로 돌아가던 문제를 고쳤어요. ⌘(Ctrl)+←→로 빠르게 움직일 수 있어요.',
+    ],
+    es: [
+      'Se corrigió que ⌘+← volviera a la página anterior en Mac. Ahora ⌘ (Ctrl)+←→ se mueve rápido.',
+    ],
+    fr: [
+      "Correction de ⌘+← qui revenait à la page précédente sur Mac. ⌘ (Ctrl)+←→ permet maintenant de se déplacer rapidement.",
+    ],
+    de: [
+      '⌘+← führte auf dem Mac zur vorherigen Seite zurück; das wurde behoben. Mit ⌘ (Strg)+←→ bewegst du dich jetzt schnell.',
+    ],
+  },
+  {
     v: '1.22.3', date: '2026-11-30',
     ja: [
       'パソコンのマウスの操作を、PC 版と同じにしました。右クリックで再生開始の旗、中クリック（または Ctrl＋右クリック）で音楽開始の旗を動かせます。ブロックを選んでいるときはホイールで音程が変わり（Tab で音量に切り替え）、Alt を押しながらドラッグするとコピーを動かせます',
