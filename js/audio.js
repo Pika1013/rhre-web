@@ -219,6 +219,103 @@ function paddedBuffer(ctx, buf, sec) {
   return p;
 }
 
+// ---------------------------------------------------------------- タイムストレッチ（高さを変えずに長さを変える）
+// RHRE fresh（パソコン版）は、基準のテンポの音を FFmpeg で作り直してから鳴らす（Derivative：rubberband＝音程を変える、
+// atempo＝長さを変える）。ブラウザには無いので、同じことを WSOLA（短く切った波形を、いちばん自然につながる位置を
+// 探しながら重ね直す方法。atempo も同じ考え方）で作る。作った音は、元の音・テンポ・音程ごとに覚えておく
+const stretchCache = new WeakMap();
+export function stretchedBuffer(ctx, buf, tempo, semi = 0) {
+  if (!(tempo > 0) || (Math.abs(tempo - 1) < 1e-4 && !semi)) return buf;
+  const key = `${tempo.toFixed(5)}|${semi || 0}`;
+  let byKey = stretchCache.get(buf);
+  if (!byKey) stretchCache.set(buf, (byKey = new Map()));
+  let out = byKey.get(key);
+  if (out) return out;
+  const p = Math.pow(2, (semi || 0) / 12);
+  const chans = [];
+  for (let c = 0; c < buf.numberOfChannels; c++) chans.push(buf.getChannelData(c));
+  // 音程（rubberband）は「長さを p 倍に伸ばしてから 1/p に縮める」＝長さそのままで高さが p 倍。テンポ（atempo）は長さ 1/tempo
+  let res = wsola(chans, buf.sampleRate, tempo / p);
+  if (p !== 1) res = res.map((ch) => resampleLinear(ch, p));
+  const len = Math.max(1, Math.round(buf.length / tempo));
+  out = ctx.createBuffer(chans.length, len, buf.sampleRate);
+  for (let c = 0; c < chans.length; c++) out.getChannelData(c).set(res[c].length > len ? res[c].subarray(0, len) : res[c]);
+  byKey.set(key, out);
+  return out;
+}
+// 再生を始める前に、すぐ鳴るタイムストレッチの音（fromSec から toSec まで）を作っておく。
+// ほかは、編集画面が空いている間に app.js が少しずつ作っておき、間に合わなければ予約するときに作る
+export function prewarmStretch(ctx, events, buffers, fromSec = -Infinity, toSec = Infinity) {
+  for (const ev of events) {
+    if (!ev.stretch || ev.end < fromSec || ev.start > toSec) continue;
+    const b = buffers.get(ev.url);
+    if (b) stretchedBuffer(ctx, b, ev.stretch.tempo, ev.stretch.semi);
+  }
+}
+// r：入力を r 倍の速さにする（出力の長さ ≒ 入力 ÷ r）。40 ミリ秒の切れ端を、前の切れ端の自然な続きにいちばん似た位置
+// （元の位置の前後 12 ミリ秒）から取って、半分ずつ重ねる。最初の切れ端の前半は窓をかけない（音の立ち上がりを弱めない）
+function wsola(chans, sr, r) {
+  const n = chans[0].length;
+  const N = Math.max(64, Math.round(sr * 0.04) & ~1);
+  const H = N / 2;
+  const tol = Math.round(sr * 0.012);
+  const outLen = Math.ceil(n / r) + N;
+  const out = chans.map(() => new Float32Array(outLen));
+  const win = new Float32Array(N);
+  for (let i = 0; i < N; i++) win[i] = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / N);
+  let mono = chans[0];
+  if (chans.length > 1) {
+    mono = new Float32Array(n);
+    for (const ch of chans) for (let i = 0; i < n; i++) mono[i] += ch[i] / chans.length;
+  }
+  const frames = Math.ceil(n / r / H) + 1;
+  let prev = 0;
+  for (let k = 0; k < frames; k++) {
+    const o = k * H;
+    const nominal = Math.round(o * r);
+    let pos = nominal;
+    if (k > 0) {
+      const nat = prev + H; // 前の切れ端の自然な続き
+      const lo = Math.max(0, nominal - tol), hi = Math.min(n - 1, nominal + tol);
+      let best = -Infinity;
+      const score = (q) => {
+        let s = 0, e = 0;
+        for (let i = 0; i < H; i += 2) {
+          const a = q + i < n ? mono[q + i] : 0;
+          const b = nat + i < n ? mono[nat + i] : 0;
+          s += a * b;
+          e += a * a;
+        }
+        return s / Math.sqrt(e + 1e-9);
+      };
+      for (let q = lo; q <= hi; q += 2) { const v = score(q); if (v > best) { best = v; pos = q; } }
+      for (const q of [pos - 1, pos + 1]) if (q >= lo && q <= hi) { const v = score(q); if (v > best) { best = v; pos = q; } }
+      if (best === -Infinity) pos = nominal;
+    }
+    for (let c = 0; c < chans.length; c++) {
+      const x = chans[c], y = out[c];
+      for (let i = 0; i < N && o + i < outLen; i++) {
+        const j = pos + i;
+        if (j >= n) break;
+        y[o + i] += x[j] * (k === 0 && i < H ? 1 : win[i]);
+      }
+    }
+    prev = pos;
+  }
+  return out;
+}
+// 長さを 1/p にする（高さが p 倍になる）
+function resampleLinear(x, p) {
+  const len = Math.max(1, Math.floor(x.length / p));
+  const y = new Float32Array(len);
+  for (let i = 0; i < len; i++) {
+    const t = i * p, j = Math.floor(t), f = t - j;
+    const a = x[j] || 0, b = x[j + 1] || 0;
+    y[i] = a + (b - a) * f;
+  }
+  return y;
+}
+
 // 1つの発音イベントを予約する（リアルタイム／オフライン共通）。
 // 1つの音でうまくいかないことがあっても、ほかの音は止めない（その音だけ鳴らさない）
 export function scheduleEvent(ctx, dest, buffers, ev, when, off, speed = 1) {
@@ -231,8 +328,10 @@ export function scheduleEvent(ctx, dest, buffers, ev, when, off, speed = 1) {
 }
 
 function scheduleEventInner(ctx, dest, buffers, ev, when, off, speed) {
-  const buf = buffers.get(ev.url);
-  if (!buf) return null;
+  const buf0 = buffers.get(ev.url);
+  if (!buf0) return null;
+  // タイムストレッチの音は、作り直した音を鳴らす（くり返しの位置などは、作り直した音の秒で見る。RHRE fresh と同じ）
+  const buf = ev.stretch ? stretchedBuffer(ctx, buf0, ev.stretch.tempo, ev.stretch.semi) : buf0;
   const src = ctx.createBufferSource();
   let srcBuf = buf; // buffer は一度しか入れられないので、決めてから入れる
   const pm = ev.speedPitch ? speed : 1;
@@ -249,7 +348,11 @@ function scheduleEventInner(ctx, dest, buffers, ev, when, off, speed) {
     const dur = buf.duration;
     const eps = 1 / buf.sampleRate;
     const a = ev.loop.start > 0 ? ev.loop.start : 0;
-    const b = ev.loop.end > 0 ? ev.loop.end : dur;
+    // くり返しの終わりが音の長さをほんの少し（10 ミリ秒まで）越えているだけなら、音の終わりとする。
+    // データでは音の長さのつもりの値で、読み方で長さがわずかに違う。そのまま無音を足すと、くり返すたびに小さく途切れる
+    // （Board Meeting のいすが回る音・Screwbot Factory のネジ巻きなど）
+    const b0 = ev.loop.end > 0 ? ev.loop.end : dur;
+    const b = b0 > dur && b0 - dur <= 0.01 ? dur : b0;
     const lo = Math.min(a, b), hi = Math.max(a, b);
     bufOff = Math.min(bufOff, dur); // RHRE fresh も始める位置を音の長さまでにする
     if (bufOff >= hi - eps) bufOff = lo; // 終わりを越えたら始めへ（RHRE fresh と同じく、続きの位置ではなく始めから）
@@ -503,6 +606,7 @@ export class Player {
     const ctx = this.engine.context;
     this.remix = remix;
     this.events = remix.buildSoundEvents();
+    prewarmStretch(ctx, this.events, this.engine.buffers, fromSec, fromSec + 1.5);
     this.out = ctx.createGain();
     this.out.connect(this.engine.master);
     this.ctxT0 = ctx.currentTime + 0.08;
@@ -609,6 +713,7 @@ export class Previewer {
   play(events) {
     this.stop();
     const ctx = this.engine.context;
+    prewarmStretch(ctx, events, this.engine.buffers);
     this.out = ctx.createGain();
     this.out.connect(this.engine.master);
     const t0 = ctx.currentTime + 0.05;

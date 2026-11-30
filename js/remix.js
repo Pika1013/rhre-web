@@ -299,9 +299,15 @@ const FILLBOTS = /^fillbots(.+)?\/water$/;
 function leafToEvents(lf, T, db, rng, ent, out) {
   const cue = lf.cue;
   const rules = cue.baseBpmRules || 'always';
-  const rulesAllow = Number(cue.baseBpm) > 0 && (rules === 'always' || rules === 'noTimeStretch');
+  // 基準のテンポ（baseBpm）の音は、RHRE fresh のパソコン版（タイムストレッチがふだん入っている）と同じにする
+  // （CueEntity の rulesAllowBaseBpm・usesAudioDerivatives、BaseBpmRules の表の「with TS」の列）：
+  //  always・onlyTimeStretch はテンポに合わせる。useTimeStretching が false でなければ、置いた所のテンポに合わせて
+  //  高さを変えずに長さだけ変えた音を作って鳴らす（タイムストレッチ。audio.js の stretchedBuffer）。false なら速さごと変える。
+  //  noTimeStretch は何もしない
+  const rulesAllow = Number(cue.baseBpm) > 0 && (rules === 'always' || rules === 'onlyTimeStretch');
+  const stretch = rulesAllow && cue.useTimeStretching !== false;
   const tempoRate = (c) => (Number(c.baseBpm) > 0 ? T.tempoAt(lf.beat) / Number(c.baseBpm) : 1);
-  const baseRate = rulesAllow ? tempoRate(cue) : 1;
+  const baseRate = rulesAllow && !stretch ? tempoRate(cue) : 1;
   const lo = Number(cue.randomPitchLowCents || 0), hi = Number(cue.randomPitchHighCents || 0);
   const cents = hi > lo ? lo + Math.floor(rng() * (hi - lo + 1)) : lo;
   const pitch = Math.pow(2, lf.semi / 12);
@@ -322,6 +328,8 @@ function leafToEvents(lf, T, db, rng, ent, out) {
     ent,
     leaf: { beat: lf.beat, width: lf.width, track: lf.track },
   };
+  // RHRE fresh の Derivative(テンポ, 音程)：テンポは置いた所のテンポ ÷ 基準のテンポ、音程はブロックの音程
+  if (stretch) ev.stretch = { tempo: tempoRate(cue), semi: lf.semi };
   if (isFill && lf.width > 0) {
     const w = lf.width;
     const f = (b) => (0.6 / w) * b + (w <= 3 ? -0.2 * w + 1.2 : -0.025 * w + 0.675);

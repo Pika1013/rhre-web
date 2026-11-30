@@ -1,13 +1,13 @@
-import { loadRemix, loadRemixJSON, emptyRemixJSON, cleanName, isMulti, DEFAULT_DB_COMMIT, TempoMap, subtitleKind } from './remix.js?v=23';
+import { loadRemix, loadRemixJSON, emptyRemixJSON, cleanName, isMulti, DEFAULT_DB_COMMIT, TempoMap, subtitleKind } from './remix.js?v=24';
 import { analyzeTempo } from './tempo.js?v=2';
-import { AudioEngine, Player, Previewer, renderWav, renderMix, mixEndSec, detectOnset, rhreMusicLeadIn } from './audio.js?v=26';
+import { AudioEngine, Player, Previewer, renderWav, renderMix, mixEndSec, detectOnset, rhreMusicLeadIn, stretchedBuffer } from './audio.js?v=28';
 import { customRegistry, gameFromJSON, parseLenientJSON } from './db.js?v=12';
 import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=62';
 import { EditorView, fmtTime, LABELS, applyTheme, FONT, setCanvasFont, loadIcon } from './view.js?v=47';
 import { makeZip, readZip } from './zip.js?v=6';
 import { PLAYALONG_GAME_ID, PlayalongJudge, WINDOW } from './playalong.js?v=4';
 import { canRenderFast, canRecord, renderVideoFast, recordVideoRealtime, makeVideoPreview } from './video.js?v=11';
-import { CHANGELOG } from './changelog.js?v=51';
+import { CHANGELOG } from './changelog.js?v=52';
 import { GAME_NAMES_JA } from './gamenames.js?v=2';
 import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=5';
 import { SongShare, songHash, canShareSongs } from './songshare.js?v=1';
@@ -15,7 +15,7 @@ import { SongShare, songHash, canShareSongs } from './songshare.js?v=1';
 // みんなで編集のリンク（?room=合言葉）で開いたときの合言葉。iPhone の「ホーム画面に追加」の案内にも出す
 const LINK_ROOM = (() => { const c = cleanRoomCode(new URLSearchParams(location.search).get('room')); return isRoomCode(c) ? c : ''; })();
 
-const VERSION = '1.22.0';
+const VERSION = '1.22.1';
 const t2 = t; // ループの変数名 t と重ならないように
 const CUSTOM_GAME_ID = 'custom_web';
 const $ = (id) => document.getElementById(id);
@@ -390,6 +390,26 @@ function edit(fn) {
   return true;
 }
 
+// タイムストレッチの音（基準のテンポの音を、置いた所のテンポに合わせて作り直したもの）を、編集画面が空いている間に
+// 1 つずつ作っておく（再生を押したときに待たせないため。再生中は休む）
+let stretchWarmTimer = 0;
+function warmStretchSoon() {
+  clearTimeout(stretchWarmTimer);
+  stretchWarmTimer = setTimeout(() => {
+    if (!remix) return;
+    const list = remix.buildSoundEvents().filter((e) => e.stretch && engine.buffers.has(e.url));
+    let i = 0;
+    const step = () => {
+      if (!remix || i >= list.length) return;
+      if (mode === 'playing') { stretchWarmTimer = setTimeout(step, 500); return; }
+      const e = list[i++];
+      try { stretchedBuffer(engine.context, engine.buffers.get(e.url), e.stretch.tempo, e.stretch.semi); } catch (_) { /* 作れなければ鳴らすときに作る */ }
+      stretchWarmTimer = setTimeout(step, 0);
+    };
+    step();
+  }, 800);
+}
+
 function afterEdit() {
   for (const e of [...view.selection]) if (!remix.entities.includes(e)) view.selection.delete(e);
   if (mode === 'paused') { mode = 'stopped'; view.playhead = null; }
@@ -399,6 +419,7 @@ function afterEdit() {
   if (currentTab === 'used' && !$('search').value) renderGrid();
   scheduleAutosave();
   guideCheck();
+  warmStretchSoon();
 }
 
 function undo() {
@@ -1234,6 +1255,7 @@ async function applyLoaded(res, name, { music, extra, note } = {}) {
   $('list').innerHTML = `<div class="empty">${esc(t('ミニゲームを選ぶと、パターンが並びます。名前を押してからトラックの空いている所をタップすると置けます。スピーカーのボタンで試聴できます。'))}</div>`;
   const sounds = [...remix.allSoundCues().keys()];
   const failed = await engine.loadSounds(sounds, remix.db, (d, total) => showLoading(name, t('効果音を読み込み中 {d} / {n}', { d, n: total }), 0.25 + 0.75 * (d / total)));
+  warmStretchSoon();
   if (musicFile) {
     showLoading(name, t('音楽を読み込み中…'), 1);
     try {

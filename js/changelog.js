@@ -4,6 +4,37 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.22.1', date: '2026-11-30',
+    ja: [
+      '基準のテンポがある音（組み立て (Wii/3DS) の「prepare」など、64 のゲーム）を、曲のテンポに合わせて、音の高さは変えずに長さだけ変えて鳴らすようにしました（今までは高さまで変わったり、テンポに合っていなかったりしました）',
+      '重役会議のいすが回る音など、一部のくり返す音で、くり返すたびに小さく途切れていたのを直しました（v1.20.2 から起きていました）',
+    ],
+    en: [
+      'Sounds with a base tempo (such as "prepare" in Built to Scale (Wii/3DS), in 64 games) now follow the remix tempo by changing only their length, without changing their pitch. Before, their pitch changed too, or they did not follow the tempo.',
+      'Fixed a tiny dropout every time some looping sounds repeated, such as the spinning chairs in Board Meeting. This happened since v1.20.2.',
+    ],
+    'zh-Hant': [
+      '有基準節奏的音效（例如 Built to Scale (Wii/3DS) 的「prepare」等，共 64 個遊戲），現在會配合混音的節奏，只改變長度而不改變音高（以前音高也會跟著改變，或是沒有配合節奏）。',
+      '修正了 Board Meeting 的椅子旋轉聲等部分循環音效，每次循環時都會短暫中斷的問題（從 v1.20.2 開始發生）。',
+    ],
+    ko: [
+      '기준 템포가 있는 소리(Built to Scale (Wii/3DS)의 "prepare" 등 64개 게임)를, 리믹스의 템포에 맞춰 음높이는 그대로 두고 길이만 바꿔서 내도록 했어요 (전에는 음높이까지 바뀌거나 템포에 맞지 않았어요).',
+      'Board Meeting의 의자가 도는 소리 등 일부 반복되는 소리가, 반복될 때마다 아주 잠깐 끊기던 문제를 고쳤어요 (v1.20.2부터 생긴 문제예요).',
+    ],
+    es: [
+      'Los sonidos con tempo base (como "prepare" de Built to Scale (Wii/3DS), en 64 juegos) ahora siguen el tempo del remix cambiando solo su duración, sin cambiar el tono. Antes también cambiaba el tono o no seguían el tempo.',
+      'Se corrigió un pequeño corte cada vez que se repetían algunos sonidos en bucle, como las sillas giratorias de Board Meeting. Ocurría desde la v1.20.2.',
+    ],
+    fr: [
+      "Les sons ayant un tempo de base (comme « prepare » dans Built to Scale (Wii/3DS), dans 64 jeux) suivent désormais le tempo du remix en changeant seulement leur durée, sans changer leur hauteur. Avant, leur hauteur changeait aussi, ou ils ne suivaient pas le tempo.",
+      "Correction d'une petite coupure à chaque répétition de certains sons en boucle, comme les chaises qui tournent dans Board Meeting. Le problème existait depuis la v1.20.2.",
+    ],
+    de: [
+      'Sounds mit Grundtempo (etwa „prepare“ in Built to Scale (Wii/3DS), in 64 Spielen) folgen jetzt dem Tempo des Remix, indem nur ihre Länge geändert wird, ohne die Tonhöhe zu ändern. Vorher änderte sich auch die Tonhöhe oder sie folgten dem Tempo nicht.',
+      'Ein kurzer Aussetzer bei jeder Wiederholung mancher Schleifen-Sounds, etwa der drehenden Stühle in Board Meeting, wurde behoben. Das trat seit v1.20.2 auf.',
+    ],
+  },
+  {
     v: '1.22.0', date: '2026-11-29',
     ja: [
       '保存したパターンを、ひとまとまりで置けるようにしました。設定の「編集画面」で「保存したパターンをまとめて置く」をオンにすると、置いたパターンのどれか 1 つのブロックを押すだけで、全部まとめて選べます（まとめて動かす・消す・コピーができます）。ばらばらにするときは、編集バーの「…」の「まとまりを解く」を押します',
