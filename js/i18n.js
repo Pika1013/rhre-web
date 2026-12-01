@@ -410,17 +410,20 @@ const EN = {
   "ドラッグで選ぶとき、範囲の中の選び方を反転する": "When selecting by dragging, invert the selection inside the area",
   "選んだブロックのコピーを動かす（もとは残る）": "Move a copy of the selected blocks (the originals stay)",
   "選んでいるブロックの音程（Tab で音量）を変える。何も選んでいないときと Shift を押しているときは左右に動く（Shift+{mod} で速く）": "Change the pitch (or volume, with Tab) of the selected blocks. With nothing selected, or with Shift, move left and right (faster with Shift+{mod})",
+  // 画面の遅れ（v1.23.0）
+  "このブラウザでは遅れを測れません。再生しながら、つまみで合わせてください": "This browser can't measure the delay. Adjust the slider while playing.",
+  "{n}ms にしました": "Set to {n} ms",
 };
 
 // 画面の言語。v は js/lang/ の訳を直したら上げる（古い訳を保存したままにしないため）
 export const LANGS = [
   { code: 'ja', name: '日本語' },
   { code: 'en', name: 'English' },
-  { code: 'zh-Hant', name: '繁體中文', v: 18 },
-  { code: 'ko', name: '한국어', v: 18 },
-  { code: 'es', name: 'Español', v: 18 },
-  { code: 'fr', name: 'Français', v: 18 },
-  { code: 'de', name: 'Deutsch', v: 18 },
+  { code: 'zh-Hant', name: '繁體中文', v: 19 },
+  { code: 'ko', name: '한국어', v: 19 },
+  { code: 'es', name: 'Español', v: 19 },
+  { code: 'fr', name: 'Français', v: 19 },
+  { code: 'de', name: 'Deutsch', v: 19 },
 ];
 const CODES = LANGS.map((l) => l.code);
 export const validLang = (l) => (CODES.includes(l) ? l : null);
@@ -579,6 +582,10 @@ const STATIC_EN = {
   // まとまりの設定
   "保存したパターンをまとめて置く": "Place stored patterns as a group",
   "オンにすると、保存したパターンを置いたときにブロックがひとまとまりになり、どれか 1 つを押すと全部選ばれます。ばらばらにするときは、編集バーの「…」の「まとまりを解く」を押します。": "When on, a stored pattern you place stays together as a group: tapping any of its blocks selects them all. To break it apart, choose \"Ungroup\" from \"\u2026\" on the edit bar.",
+  // 画面の遅れ（設定）
+  "画面の遅れ（ワイヤレスイヤホン用）": "Screen delay (for wireless earphones)",
+  "ワイヤレスイヤホンなどで音が遅れて聞こえるとき、再生バーやブロックが光る時刻を同じだけ遅らせて、音に合わせます。プレイアロングのボタンの判定は、「プレイアロング」のタイミング調整で合わせます。": "If you hear the sound late (for example with wireless earphones), the playback bar and block flashes are delayed by the same amount to match it. For Playalong button judging, use the timing offsets under Playalong.",
+  "自動で合わせる": "Set automatically",
 };
 
 export function applyStatic(root = document.body) {

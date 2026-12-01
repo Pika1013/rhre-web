@@ -2,12 +2,12 @@ import { loadRemix, loadRemixJSON, emptyRemixJSON, cleanName, isMulti, DEFAULT_D
 import { analyzeTempo } from './tempo.js?v=2';
 import { AudioEngine, Player, Previewer, renderWav, renderMix, mixEndSec, detectOnset, rhreMusicLeadIn, stretchedBuffer } from './audio.js?v=28';
 import { customRegistry, gameFromJSON, parseLenientJSON } from './db.js?v=12';
-import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=64';
+import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=65';
 import { EditorView, fmtTime, LABELS, applyTheme, FONT, setCanvasFont, loadIcon } from './view.js?v=48';
 import { makeZip, readZip } from './zip.js?v=6';
 import { PLAYALONG_GAME_ID, PlayalongJudge, WINDOW } from './playalong.js?v=4';
 import { canRenderFast, canRecord, renderVideoFast, recordVideoRealtime, makeVideoPreview } from './video.js?v=11';
-import { CHANGELOG } from './changelog.js?v=55';
+import { CHANGELOG } from './changelog.js?v=56';
 import { GAME_NAMES_JA } from './gamenames.js?v=2';
 import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=5';
 import { SongShare, songHash, canShareSongs } from './songshare.js?v=1';
@@ -15,7 +15,7 @@ import { SongShare, songHash, canShareSongs } from './songshare.js?v=1';
 // みんなで編集のリンク（?room=合言葉）で開いたときの合言葉。iPhone の「ホーム画面に追加」の案内にも出す
 const LINK_ROOM = (() => { const c = cleanRoomCode(new URLSearchParams(location.search).get('room')); return isRoomCode(c) ? c : ''; })();
 
-const VERSION = '1.22.4';
+const VERSION = '1.23.0';
 const t2 = t; // ループの変数名 t と重ならないように
 const CUSTOM_GAME_ID = 'custom_web';
 const $ = (id) => document.getElementById(id);
@@ -1829,9 +1829,13 @@ function updateSubtitle(beat) {
   else el.hidden = true;
 }
 
+// 画面の遅れ（設定の「編集画面」。ワイヤレスイヤホンなどで音が遅れて届くとき、再生バー・ブロックが光る時刻・字幕・時間の表示を
+// 同じだけ遅らせて、聞こえる音に合わせる。はじめは 0＝今までどおり。プレイアロングの判定は paTime で別に合わせる）
+const visualLag = () => clamp(Number(settings.avDelay) || 0, 0, 500) / 1000;
+
 function frame(now) {
   if (remix && mode === 'playing') {
-    const t = player.time;
+    const t = player.time - visualLag() * (player.speed || 1); // 画面に出す時刻
     const beat = remix.tempo.s2b(t);
     view.playhead = beat;
     view.follow(beat);
@@ -1841,7 +1845,7 @@ function frame(now) {
     }
     view.updateEffects(beat, now); // 画面揺れ・曲名の帯
     view.dirty = true;
-    updateTimebox(Math.max(t, player.t0), beat);
+    updateTimebox(Math.max(t, player.t0), remix.tempo.s2b(Math.max(t, player.t0)));
     updateSubtitle(beat);
     if (playMode && judge) judge.update(paTime(false), paTime(true));
   } else if (remix && mode === 'paused') {
@@ -2179,6 +2183,10 @@ $('settingsBtn').addEventListener('click', () => {
   $('playYanToggle').checked = settings.playYan !== false;
   $('roomNoticeToggle').checked = settings.roomNotice !== false;
   $('groupPatternsToggle').checked = !!settings.groupPatterns;
+  $('avDelay').value = String(clamp(Number(settings.avDelay) || 0, 0, 500));
+  $('avDelayVal').textContent = `${$('avDelay').value}ms`;
+  // 「自動で合わせる」は、ブラウザが出力の遅れを教えてくれるときだけ（パソコンの Chrome など。iPhone の Safari は教えない）
+  $('avAutoRow').hidden = !('outputLatency' in ((window.AudioContext || window.webkitAudioContext)?.prototype || {}));
   showSettingsSection(settingsSection);
   $('settingsModal').hidden = false;
 });
@@ -2214,6 +2222,26 @@ $('playYanToggle').addEventListener('change', () => {
   saveSettings();
   view.showPlayYan = settings.playYan;
   view.dirty = true;
+});
+// 画面の遅れ（ワイヤレスイヤホン用）
+$('avDelay').addEventListener('input', () => { settings.avDelay = Number($('avDelay').value); $('avDelayVal').textContent = `${settings.avDelay}ms`; });
+$('avDelay').addEventListener('change', () => saveSettings());
+// 自動で合わせる：ブラウザが知っている出力の遅れ（outputLatency・baseLatency）を 10ms 単位で入れる
+$('avAuto').addEventListener('click', async () => {
+  engine.unlock();
+  const ctx = engine.context;
+  try { await ctx.resume(); } catch (_) { /* 動かせなければそのまま */ }
+  await new Promise((r) => setTimeout(r, 250)); // 動き出してから遅れがわかる
+  // outputLatency（イヤホン・スピーカーまでの遅れ）が分からないブラウザ・端末では、測れないことにする（baseLatency はブラウザの中の小さな遅れだけ）
+  const out = Number(ctx.outputLatency) || 0;
+  const lat = out + (Number(ctx.baseLatency) || 0);
+  if (!(out > 0)) { toast(t('このブラウザでは遅れを測れません。再生しながら、つまみで合わせてください'), 3500, 'info'); return; }
+  const ms = clamp(Math.round(lat * 100) * 10, 0, 500);
+  settings.avDelay = ms;
+  saveSettings();
+  $('avDelay').value = String(ms);
+  $('avDelayVal').textContent = `${ms}ms`;
+  toast(t('{n}ms にしました', { n: ms }), 2500, 'info');
 });
 // 保存したパターンをまとめて置く（はじめはオフ＝今までどおり 1 つずつ）
 $('groupPatternsToggle').addEventListener('change', () => {

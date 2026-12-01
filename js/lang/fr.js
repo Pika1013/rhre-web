@@ -612,6 +612,11 @@ export default {
     "When selecting by dragging, invert the selection inside the area": "En sélectionnant par glisser, inverser la sélection dans la zone",
     "Move a copy of the selected blocks (the originals stay)": "Déplacer une copie des blocs sélectionnés (les originaux restent)",
     "Change the pitch (or volume, with Tab) of the selected blocks. With nothing selected, or with Shift, move left and right (faster with Shift+{mod})": "Changer la hauteur (ou le volume, avec Tab) des blocs sélectionnés. Sans sélection, ou avec Shift, se déplacer à gauche et à droite (plus vite avec Shift+{mod})",
+    "Screen delay (for wireless earphones)": "Retard de l'écran (pour écouteurs sans fil)",
+    "If you hear the sound late (for example with wireless earphones), the playback bar and block flashes are delayed by the same amount to match it. For Playalong button judging, use the timing offsets under Playalong.": "Si vous entendez le son en retard (par exemple avec des écouteurs sans fil), la barre de lecture et les clignotements des blocs sont retardés d'autant pour correspondre au son. Pour le jugement des boutons de Playalong, utilisez les décalages de Playalong.",
+    "Set automatically": "Régler automatiquement",
+    "This browser can't measure the delay. Adjust the slider while playing.": "Ce navigateur ne peut pas mesurer le retard. Réglez le curseur pendant la lecture.",
+    "Set to {n} ms": "Réglé sur {n} ms",
     "Store as pattern": "Enregistrer comme motif",
     "+ Store selected blocks": "+ Enregistrer les blocs sélectionnés",
     "Select blocks, then press \"+ Store selected blocks\" to save them with a name (or use \"Store as pattern\" in \"…\" on the edit bar). You can place them in any remix.": "Sélectionnez des blocs, puis appuyez sur « + Enregistrer les blocs sélectionnés » pour les enregistrer avec un nom (ou utilisez « Enregistrer comme motif » dans « … » de la barre d'édition). Vous pouvez les placer dans n'importe quel remix.",
@@ -821,7 +826,7 @@ export default {
   <li>Ouvrir, ouvrir l'exemple et nouveau (ils remplacent le remix du salon pour tout le monde), choisir la chanson du salon, le nombre de pistes et inverser les pistes : seul l'hôte peut le faire. Si quelqu'un d'autre essaie, il peut demander l'autorisation à l'hôte.</li>
   <li>Un salon disparaît 2 minutes après le départ de tout le monde, ou après 2 heures sans activité.</li>
 </ul>
-<p><b>Paramètres (engrenage)</b> : choisissez une section dans le menu de gauche : Langue (langue de l'interface, noms des jeux, langue des mini-jeux), Apparence (couleurs du thème, police, image de fond), Éditeur (Play-Yan avec le métronome) et Playalong (décalages). Le nombre de pistes, le tutoriel et « Créer un remix » sont dans le menu (≡).</p>
+<p><b>Paramètres (engrenage)</b> : choisissez une section dans le menu de gauche : Langue (langue de l'interface, noms des jeux, langue des mini-jeux), Apparence (couleurs du thème, police, image de fond), Éditeur (Play-Yan avec le métronome, placer les motifs enregistrés en groupe, retard de l'écran) et Playalong (décalages). Le nombre de pistes, le tutoriel et « Créer un remix » sont dans le menu (≡).</p>
 <p>Pas encore disponible : pitch bend, mètre ruban (les remix qui en contiennent s'ouvrent, mais sans effet), export en MP3 et autres formats, import MIDI.</p>
 <p><b>L'utiliser comme une app</b> : sur iPhone, touchez Partager dans Safari → « Sur l'écran d'accueil ». Sur Android, utilisez « Installer l'application » dans Chrome, ou l'app Android sur GitHub. Dans l'app de l'écran d'accueil et l'app Android, les mini-jeux déjà utilisés une fois fonctionnent aussi hors ligne.</p>
 <p class="note">Ce site compte les visites avec GoatCounter. Il n'utilise pas de cookies et ne collecte rien qui permette de vous identifier.</p>

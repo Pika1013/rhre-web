@@ -612,6 +612,11 @@ export default {
     "When selecting by dragging, invert the selection inside the area": "Al seleccionar arrastrando, invertir la selección dentro del área",
     "Move a copy of the selected blocks (the originals stay)": "Mover una copia de los bloques seleccionados (los originales se quedan)",
     "Change the pitch (or volume, with Tab) of the selected blocks. With nothing selected, or with Shift, move left and right (faster with Shift+{mod})": "Cambiar el tono (o el volumen, con Tab) de los bloques seleccionados. Sin nada seleccionado, o con Shift, moverse a izquierda y derecha (más rápido con Shift+{mod})",
+    "Screen delay (for wireless earphones)": "Retraso de pantalla (para auriculares inalámbricos)",
+    "If you hear the sound late (for example with wireless earphones), the playback bar and block flashes are delayed by the same amount to match it. For Playalong button judging, use the timing offsets under Playalong.": "Si oyes el sonido con retraso (por ejemplo, con auriculares inalámbricos), la barra de reproducción y los destellos de los bloques se retrasan lo mismo para coincidir con el sonido. Para el juicio de los botones de Playalong, usa los ajustes de tiempo de Playalong.",
+    "Set automatically": "Ajustar automáticamente",
+    "This browser can't measure the delay. Adjust the slider while playing.": "Este navegador no puede medir el retraso. Ajusta el control mientras reproduces.",
+    "Set to {n} ms": "Ajustado a {n} ms",
     "Store as pattern": "Guardar como patrón",
     "+ Store selected blocks": "+ Guardar los bloques seleccionados",
     "Select blocks, then press \"+ Store selected blocks\" to save them with a name (or use \"Store as pattern\" in \"…\" on the edit bar). You can place them in any remix.": "Selecciona bloques y pulsa \"+ Guardar los bloques seleccionados\" para guardarlos con un nombre (o usa \"Guardar como patrón\" en \"…\" de la barra de edición). Puedes colocarlos en cualquier remix.",
@@ -821,7 +826,7 @@ export default {
   <li>Abrir, abrir el ejemplo y nuevo (reemplazan el remix de la sala para todos), elegir la canción de la sala, el número de pistas e invertir pistas solo los puede hacer el anfitrión. Si otra persona lo intenta, puede pedirle permiso al anfitrión.</li>
   <li>Una sala desaparece 2 minutos después de que todos salgan, o tras 2 horas sin actividad.</li>
 </ul>
-<p><b>Configuración (engranaje)</b>: elige una sección en el menú de la izquierda: Idioma (idioma de la interfaz, nombres de juegos, idioma de los minijuegos), Apariencia (colores del tema, fuente, imagen de fondo), Editor (Play-Yan con el metrónomo) y Playalong (ajustes de tiempo). El número de pistas, el tutorial y "Hacer un remix" están en el menú (≡).</p>
+<p><b>Configuración (engranaje)</b>: elige una sección en el menú de la izquierda: Idioma (idioma de la interfaz, nombres de juegos, idioma de los minijuegos), Apariencia (colores del tema, fuente, imagen de fondo), Editor (Play-Yan con el metrónomo, colocar patrones guardados como grupo, retraso de pantalla) y Playalong (ajustes de tiempo). El número de pistas, el tutorial y "Hacer un remix" están en el menú (≡).</p>
 <p>Todavía no disponible: pitch bend, cinta métrica (los remixes que los contienen se abren, pero no tienen efecto), exportar a MP3 y otros formatos, importar MIDI.</p>
 <p><b>Usarla como una app</b>: en iPhone, toca Compartir en Safari → "Añadir a pantalla de inicio". En Android, usa "Instalar aplicación" en Chrome, o la app de Android de GitHub. En la app de la pantalla de inicio y en la app de Android, los minijuegos que ya has usado una vez también funcionan sin conexión.</p>
 <p class="note">Este sitio cuenta las visitas con GoatCounter. No usa cookies ni recoge nada que te identifique.</p>

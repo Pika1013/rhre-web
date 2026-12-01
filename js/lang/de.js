@@ -612,6 +612,11 @@ export default {
     "When selecting by dragging, invert the selection inside the area": "Beim Auswählen per Ziehen die Auswahl im Bereich umkehren",
     "Move a copy of the selected blocks (the originals stay)": "Eine Kopie der ausgewählten Blöcke verschieben (die Originale bleiben)",
     "Change the pitch (or volume, with Tab) of the selected blocks. With nothing selected, or with Shift, move left and right (faster with Shift+{mod})": "Die Tonhöhe (oder mit Tab die Lautstärke) der ausgewählten Blöcke ändern. Ohne Auswahl oder mit Shift nach links und rechts bewegen (schneller mit Shift+{mod})",
+    "Screen delay (for wireless earphones)": "Bildschirmverzögerung (für kabellose Kopfhörer)",
+    "If you hear the sound late (for example with wireless earphones), the playback bar and block flashes are delayed by the same amount to match it. For Playalong button judging, use the timing offsets under Playalong.": "Wenn du den Ton verspätet hörst (zum Beispiel mit kabellosen Kopfhörern), werden Wiedergabeleiste und Aufleuchten der Blöcke um denselben Wert verzögert, damit sie zum Ton passen. Für die Tastenbewertung in Playalong nutze den Timing-Ausgleich unter Playalong.",
+    "Set automatically": "Automatisch einstellen",
+    "This browser can't measure the delay. Adjust the slider while playing.": "Dieser Browser kann die Verzögerung nicht messen. Stelle den Regler während der Wiedergabe ein.",
+    "Set to {n} ms": "Auf {n} ms eingestellt",
     "Store as pattern": "Als Muster speichern",
     "+ Store selected blocks": "+ Ausgewählte Blöcke speichern",
     "Select blocks, then press \"+ Store selected blocks\" to save them with a name (or use \"Store as pattern\" in \"…\" on the edit bar). You can place them in any remix.": "Wähle Blöcke aus und tippe auf „+ Ausgewählte Blöcke speichern“, um sie mit einem Namen zu speichern (oder nutze „Als Muster speichern“ unter „…“ in der Bearbeitungsleiste). Du kannst sie in jedem Remix platzieren.",
@@ -821,7 +826,7 @@ export default {
   <li>Öffnen, Beispiel öffnen und Neu (ersetzen den Remix des Raums für alle), das Lied des Raums wählen, die Anzahl der Spuren und das Umdrehen der Spuren kann nur der Gastgeber. Wenn jemand anderes es versucht, kann er den Gastgeber um Erlaubnis bitten.</li>
   <li>Ein Raum verschwindet 2 Minuten, nachdem alle gegangen sind, oder nach 2 Stunden ohne Aktivität.</li>
 </ul>
-<p><b>Einstellungen (Zahnrad)</b>: wähle links im Menü einen Bereich: Sprache (Sprache der Oberfläche, Spielnamen, Sprache der Minispiele), Darstellung (Designfarben, Schriftart, Hintergrundbild), Editor (Play-Yan mit dem Metronom) und Playalong (Timing-Ausgleich). Spuranzahl, Tutorial und „Einen Remix machen“ findest du im Menü (≡).</p>
+<p><b>Einstellungen (Zahnrad)</b>: wähle links im Menü einen Bereich: Sprache (Sprache der Oberfläche, Spielnamen, Sprache der Minispiele), Darstellung (Designfarben, Schriftart, Hintergrundbild), Editor (Play-Yan mit dem Metronom, gespeicherte Muster als Gruppe platzieren, Bildschirmverzögerung) und Playalong (Timing-Ausgleich). Spuranzahl, Tutorial und „Einen Remix machen“ findest du im Menü (≡).</p>
 <p>Noch nicht verfügbar: Pitch Bend, Maßband (Remixe, die so etwas enthalten, lassen sich öffnen, aber ohne Wirkung), Export als MP3 und andere Formate, MIDI-Import.</p>
 <p><b>Wie eine App nutzen</b>: auf dem iPhone in Safari auf Teilen → „Zum Home-Bildschirm“ tippen. Auf Android in Chrome „App installieren“ wählen oder die Android-App von GitHub nutzen. In der App auf dem Startbildschirm und in der Android-App funktionieren Minispiele, die du einmal benutzt hast, auch offline.</p>
 <p class="note">Diese Seite zählt Besuche mit GoatCounter. Sie verwendet keine Cookies und sammelt nichts, was dich identifiziert.</p>

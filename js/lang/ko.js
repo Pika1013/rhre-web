@@ -612,6 +612,11 @@ export default {
     "When selecting by dragging, invert the selection inside the area": "드래그로 선택할 때 범위 안의 선택을 반전",
     "Move a copy of the selected blocks (the originals stay)": "선택한 블록의 복사본을 옮겨요 (원래 블록은 남아요)",
     "Change the pitch (or volume, with Tab) of the selected blocks. With nothing selected, or with Shift, move left and right (faster with Shift+{mod})": "선택한 블록의 음높이(Tab으로 음량)를 바꿔요. 아무것도 선택하지 않았거나 Shift를 누르면 좌우로 움직여요 (Shift+{mod}로 빠르게)",
+    "Screen delay (for wireless earphones)": "화면 지연(무선 이어폰용)",
+    "If you hear the sound late (for example with wireless earphones), the playback bar and block flashes are delayed by the same amount to match it. For Playalong button judging, use the timing offsets under Playalong.": "무선 이어폰 등으로 소리가 늦게 들릴 때, 재생 바와 블록이 빛나는 시간을 같은 만큼 늦춰서 소리에 맞춰요. 플레이얼롱 버튼 판정은 \"플레이얼롱\"의 타이밍 조정으로 맞춰요.",
+    "Set automatically": "자동으로 맞추기",
+    "This browser can't measure the delay. Adjust the slider while playing.": "이 브라우저에서는 지연을 잴 수 없어요. 재생하면서 슬라이더로 맞춰 주세요.",
+    "Set to {n} ms": "{n}ms로 했어요",
     "Store as pattern": "패턴으로 저장",
     "+ Store selected blocks": "+ 선택한 블록 저장",
     "Select blocks, then press \"+ Store selected blocks\" to save them with a name (or use \"Store as pattern\" in \"…\" on the edit bar). You can place them in any remix.": "블록을 선택한 뒤 \"+ 선택한 블록 저장\"을 누르면 이름을 붙여 저장할 수 있어요(편집 바의 \"…\"에 있는 \"패턴으로 저장\"으로도 돼요). 다른 리믹스에서도 놓을 수 있어요.",
@@ -821,7 +826,7 @@ export default {
   <li>열기·샘플 열기·새로 만들기(모두의 방 리믹스가 바뀌어요), 방의 곡 정하기, 트랙 수·위아래 뒤집기는 방장만 할 수 있어요. 다른 사람이 누르면 방장에게 허락을 요청할 수 있어요</li>
   <li>모두 나가면 2분 뒤에, 아무도 아무것도 하지 않는 시간이 2시간 이어지면 방이 없어져요</li>
 </ul>
-<p><b>설정(톱니바퀴)</b>: 왼쪽 메뉴에서 항목을 골라요. "언어"(화면 언어·게임 이름·미니게임 언어), "외관"(테마 색·글꼴·배경 이미지), "편집 화면"(메트로놈의 Play-Yan), "플레이얼롱"(타이밍 조정). 트랙 수·튜토리얼·"리믹스 만들어 보기"는 메뉴(≡)에 있어요.</p>
+<p><b>설정(톱니바퀴)</b>: 왼쪽 메뉴에서 항목을 골라요. "언어"(화면 언어·게임 이름·미니게임 언어), "외관"(테마 색·글꼴·배경 이미지), "편집 화면"(메트로놈의 Play-Yan·저장한 패턴을 묶어서 놓기·화면 지연), "플레이얼롱"(타이밍 조정). 트랙 수·튜토리얼·"리믹스 만들어 보기"는 메뉴(≡)에 있어요.</p>
 <p>아직 안 되는 것: 피치 벤드, 줄자(이것이 들어간 리믹스는 열리지만 효과는 없어요), MP3 등으로 내보내기, MIDI 불러오기.</p>
 <p><b>앱처럼 쓰려면</b>: iPhone은 Safari의 공유 버튼 → "홈 화면에 추가". Android는 Chrome의 "앱 설치"나 GitHub에서 배포하는 Android 앱. 홈 화면에 추가한 앱과 Android 앱에서는 한 번 쓴 미니게임을 인터넷 없이도 쓸 수 있어요.</p>
 <p class="note">이 사이트는 GoatCounter로 방문 수를 세요. 쿠키를 쓰지 않고, 개인을 알 수 있는 정보는 모으지 않아요.</p>

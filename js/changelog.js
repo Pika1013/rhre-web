@@ -4,6 +4,30 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.23.0', date: '2026-12-02',
+    ja: [
+      'ワイヤレスイヤホンなどで音が遅れて聞こえるときのために、設定の「編集画面」に「画面の遅れ」を足しました。再生バーやブロックが光る時刻を遅らせて、音に合わせられます（パソコンの Chrome などでは「自動で合わせる」も使えます）',
+    ],
+    en: [
+      'Added "Screen delay" under Editor in Settings for when sound arrives late, such as with wireless earphones. It delays the playback bar and block flashes to match the sound ("Set automatically" also works in some browsers, such as Chrome on computers).',
+    ],
+    'zh-Hant': [
+      '在設定的「編輯畫面」新增了「畫面延遲」，給用無線耳機等聲音較晚聽到時使用。可以把播放列和方塊發光的時間延後，讓畫面配合聲音（電腦的 Chrome 等瀏覽器也可以用「自動調整」）。',
+    ],
+    ko: [
+      '무선 이어폰 등으로 소리가 늦게 들릴 때를 위해, 설정의 "편집 화면"에 "화면 지연"을 추가했어요. 재생 바와 블록이 빛나는 시간을 늦춰 소리에 맞출 수 있어요 (컴퓨터의 Chrome 등에서는 "자동으로 맞추기"도 쓸 수 있어요).',
+    ],
+    es: [
+      'Se añadió "Retraso de pantalla" en Editor de Configuración para cuando el sonido llega tarde, por ejemplo con auriculares inalámbricos. Retrasa la barra de reproducción y los destellos de los bloques para que coincidan con el sonido ("Ajustar automáticamente" también funciona en algunos navegadores, como Chrome en ordenador).',
+    ],
+    fr: [
+      "Ajout de « Retard de l'écran » dans Éditeur des Paramètres, pour quand le son arrive en retard, par exemple avec des écouteurs sans fil. Il retarde la barre de lecture et les clignotements des blocs pour correspondre au son (« Régler automatiquement » fonctionne aussi dans certains navigateurs, comme Chrome sur ordinateur).",
+    ],
+    de: [
+      '„Bildschirmverzögerung“ unter „Editor“ in den Einstellungen hinzugefügt, für den Fall, dass der Ton verspätet ankommt, etwa mit kabellosen Kopfhörern. Sie verzögert die Wiedergabeleiste und das Aufleuchten der Blöcke passend zum Ton („Automatisch einstellen“ funktioniert in manchen Browsern, etwa Chrome am Computer).',
+    ],
+  },
+  {
     v: '1.22.4', date: '2026-11-30',
     ja: [
       'Mac で ⌘＋← を押すと、前のページに戻ってしまっていたのを直しました。⌘（Ctrl）＋←→ で速く動けます',

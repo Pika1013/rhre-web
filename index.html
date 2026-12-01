@@ -1156,7 +1156,7 @@
     </div>
     <div id="psTouch" aria-label="タッチの枠（タッチ・はじく・スライド）"><canvas></canvas></div>
   </section>
-  <footer id="status"><span id="statusText">読み込み中…</span><span id="onlineCount" hidden></span><button id="roomBadge" type="button" hidden></button><span id="version">RHRE Web v1.22.4</span></footer>
+  <footer id="status"><span id="statusText">読み込み中…</span><span id="onlineCount" hidden></span><button id="roomBadge" type="button" hidden></button><span id="version">RHRE Web v1.23.0</span></footer>
 </div>
 
 <div class="popover" id="snapMenu" hidden role="menu" aria-label="スナップ"></div>
@@ -1554,6 +1554,11 @@
             <label class="switch"><input type="checkbox" id="playYanToggle" role="switch"><span aria-hidden="true"></span></label>
           </div>
           <div class="set-item">
+            <div class="set-text"><label for="avDelay">画面の遅れ（ワイヤレスイヤホン用）</label><p class="set-note">ワイヤレスイヤホンなどで音が遅れて聞こえるとき、再生バーやブロックが光る時刻を同じだけ遅らせて、音に合わせます。プレイアロングのボタンの判定は、「プレイアロング」のタイミング調整で合わせます。</p></div>
+            <div class="set-range"><input type="range" id="avDelay" min="0" max="500" step="10" value="0"><span id="avDelayVal" class="range-val">0ms</span></div>
+          </div>
+          <div class="row tight" id="avAutoRow" hidden><button class="btn" id="avAuto" type="button">自動で合わせる</button></div>
+          <div class="set-item">
             <div class="set-text"><label for="groupPatternsToggle">保存したパターンをまとめて置く</label><p class="set-note">オンにすると、保存したパターンを置いたときにブロックがひとまとまりになり、どれか 1 つを押すと全部選ばれます。ばらばらにするときは、編集バーの「…」の「まとまりを解く」を押します。</p></div>
             <label class="switch"><input type="checkbox" id="groupPatternsToggle" role="switch"><span aria-hidden="true"></span></label>
           </div>
@@ -1582,7 +1587,7 @@
 
 <div class="modal" id="helpModal" hidden>
   <div class="card">
-    <h2>RHRE Web v1.22.4</h2>
+    <h2>RHRE Web v1.23.0</h2>
     <div id="helpJa">
     <p>RHRE fresh の .rhref を開いて、RHRE fresh と同じ規則で再生・編集します。効果音は RHRE fresh と同じデータベースから、使う分だけ読み込みます。</p>
     <p class="note">RHRE Web は、RHRE fresh を元にしたファンメイドです。RHRE fresh を作った人たちとは関係ありません。RHRE Web のことは、RHRE fresh の人たちに聞かないでください。</p>
@@ -1643,7 +1648,7 @@
       <li>開く・サンプル・新規作成（部屋のリミックスが全員の分入れ替わります）、部屋の曲を決める、トラックの数・上下反転は、部屋を作った人だけができます。ほかの人が押すと、部屋を作った人に許可をお願いできます</li>
       <li>全員が抜けると 2 分で、だれも何もしない時間が 2 時間続くと、部屋はなくなります</li>
     </ul>
-    <p><b>設定（歯車）</b>：左のメニューで項目を選びます。「言語」（画面の言語・ゲーム名・ミニゲームの言語）、「見た目」（テーマの色・フォント・背景の画像）、「編集画面」（メトロノームのプレイやん）、「プレイアロング」（タイミング調整）。トラックの数・チュートリアル・「リミックスを作ってみる」はメニュー（≡）から。</p>
+    <p><b>設定（歯車）</b>：左のメニューで項目を選びます。「言語」（画面の言語・ゲーム名・ミニゲームの言語）、「見た目」（テーマの色・フォント・背景の画像）、「編集画面」（メトロノームのプレイやん・保存したパターンをまとめて置く・画面の遅れ）、「プレイアロング」（タイミング調整）。トラックの数・チュートリアル・「リミックスを作ってみる」はメニュー（≡）から。</p>
     <p>まだできないこと：ピッチベンド、メジャー（入ったリミックスは開けますが、効果はありません）、MP3 などでの書き出し、MIDI の読み込み。</p>
     <p><b>アプリのように使うには</b>：iPhone は Safari の共有ボタン →「ホーム画面に追加」。Android は Chrome の「アプリをインストール」か、GitHub で配っている Android アプリ。ホーム画面に追加したアプリと Android アプリでは、一度使ったミニゲームはネットにつながっていなくても使えます。</p>
     <p class="note">このサイトは GoatCounter でアクセス数を数えています。Cookie は使わず、個人を特定する情報は集めません。</p>
@@ -1710,7 +1715,7 @@
       <li>Open, open sample and new (these replace the room's remix for everyone), choosing the room's song, the number of tracks and flipping tracks can only be done by the host. If someone else tries, they can ask the host for permission.</li>
       <li>A room disappears 2 minutes after everyone leaves, or after 2 hours with no activity.</li>
     </ul>
-    <p><b>Settings (gear)</b>: pick a section from the menu on the left: Language (screen language, game names, minigame language), Appearance (theme colors, font, background image), Editor (Play-Yan with the metronome) and Playalong (timing offsets). Number of tracks, Tutorial and "Make a remix" are in the menu (≡).</p>
+    <p><b>Settings (gear)</b>: pick a section from the menu on the left: Language (screen language, game names, minigame language), Appearance (theme colors, font, background image), Editor (Play-Yan with the metronome, placing stored patterns as a group, screen delay) and Playalong (timing offsets). Number of tracks, Tutorial and "Make a remix" are in the menu (≡).</p>
     <p>Not available yet: pitch bend, tape measure (remixes that contain them open, but they have no effect), MP3 and other export formats, MIDI import.</p>
     <p><b>Use it like an app</b>: on iPhone, tap Share in Safari → "Add to Home Screen". On Android, use "Install app" in Chrome, or the Android app on GitHub. In the Home Screen app and the Android app, minigames you have used once also work offline.</p>
     <p class="note">This site counts visits with GoatCounter. It uses no cookies and collects nothing that identifies you.</p>
@@ -1730,7 +1735,7 @@
 <input type="file" id="customInput" accept="audio/*,.mp3,.ogg,.wav,.m4a,.aac,.flac" multiple hidden>
 <input type="file" id="customZipInput" accept=".zip,application/zip" multiple hidden>
 <input type="file" id="customDirInput" webkitdirectory hidden>
-<script type="module" src="js/app.js?v=145"></script>
+<script type="module" src="js/app.js?v=147"></script>
 <!-- アクセス数（GoatCounter：Cookie なし・個人を特定する情報は集めない）。
      更新したときの ?u=… などで別のページに分かれないように、ページ名は場所だけにする -->
 <script>window.goatcounter = { path: function () { return location.pathname || '/'; } };</script>

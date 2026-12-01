@@ -612,6 +612,11 @@ export default {
     "When selecting by dragging, invert the selection inside the area": "用拖曳選取時，反轉範圍內的選取",
     "Move a copy of the selected blocks (the originals stay)": "移動選取方塊的拷貝（原本的方塊會留下）",
     "Change the pitch (or volume, with Tab) of the selected blocks. With nothing selected, or with Shift, move left and right (faster with Shift+{mod})": "改變選取方塊的音高（按 Tab 改為音量）。沒有選取或按住 Shift 時，左右移動（Shift+{mod} 更快）",
+    "Screen delay (for wireless earphones)": "畫面延遲（無線耳機用）",
+    "If you hear the sound late (for example with wireless earphones), the playback bar and block flashes are delayed by the same amount to match it. For Playalong button judging, use the timing offsets under Playalong.": "用無線耳機等聽到的聲音較晚時，把播放列和方塊發光的時間延後同樣的時間，讓畫面配合聲音。Playalong 按鍵的判定，請用「Playalong」的時機調整來配合。",
+    "Set automatically": "自動調整",
+    "This browser can't measure the delay. Adjust the slider while playing.": "這個瀏覽器無法測量延遲。請一邊播放，一邊用滑桿調整。",
+    "Set to {n} ms": "已設為 {n}ms",
     "Store as pattern": "儲存為片段",
     "+ Store selected blocks": "＋ 儲存選取的方塊",
     "Select blocks, then press \"+ Store selected blocks\" to save them with a name (or use \"Store as pattern\" in \"…\" on the edit bar). You can place them in any remix.": "選取方塊後按「＋ 儲存選取的方塊」，就能取名並儲存（也可以用編輯列「…」裡的「儲存為片段」）。在其他混音中也能放置。",
@@ -821,7 +826,7 @@ export default {
   <li>開啟、開啟範例、新建（會替所有人替換房間的混音）、決定房間的歌曲、音軌數量、上下翻轉音軌，只有房主能做。其他人按下時，可以向房主請求許可</li>
   <li>所有人都離開 2 分鐘後，或 2 小時沒有任何操作時，房間就會消失</li>
 </ul>
-<p><b>設定（齒輪）</b>：在左邊的選單選擇項目：「語言」（介面語言、遊戲名稱、小遊戲語言）、「外觀」（主題顏色、字型、背景圖片）、「編輯畫面」（節拍器的 Play-Yan）、「Playalong」（時機調整）。音軌數、教學、「動手做混音」在選單（≡）裡。</p>
+<p><b>設定（齒輪）</b>：在左邊的選單選擇項目：「語言」（介面語言、遊戲名稱、小遊戲語言）、「外觀」（主題顏色、字型、背景圖片）、「編輯畫面」（節拍器的 Play-Yan、將儲存的片段整組放置、畫面延遲）、「Playalong」（時機調整）。音軌數、教學、「動手做混音」在選單（≡）裡。</p>
 <p>目前還不支援：Pitch Bend、量尺（含有這些的混音可以開啟，但沒有效果）、MP3 等格式的匯出、MIDI 匯入。</p>
 <p><b>像 App 一樣使用</b>：iPhone 請用 Safari 的分享按鈕 →「加入主畫面」。Android 請用 Chrome 的「安裝應用程式」，或在 GitHub 下載 Android App。在加到主畫面的 App 和 Android App 中，用過一次的小遊戲在沒有網路時也能使用。</p>
 <p class="note">本網站使用 GoatCounter 計算造訪次數。不使用 Cookie，也不收集可識別個人的資訊。</p>
