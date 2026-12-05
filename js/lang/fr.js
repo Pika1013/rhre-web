@@ -617,6 +617,25 @@ export default {
     "Set automatically": "Régler automatiquement",
     "This browser can't measure the delay. Adjust the slider while playing.": "Ce navigateur ne peut pas mesurer le retard. Réglez le curseur pendant la lecture.",
     "Set to {n} ms": "Réglé sur {n} ms",
+    "Chat": "Chat",
+    "Message (up to 120 characters)": "Message (120 caractères max.)",
+    "Please slow down (up to 5 messages every 10 seconds)": "Doucement, s'il vous plaît (5 messages max. toutes les 10 secondes)",
+    "No messages yet": "Pas encore de messages",
+    "In an Edit together room, write in the chat (Enter sends, Esc stops)": "Dans un salon d'Éditer ensemble, écrire dans le chat (Entrée envoie, Échap annule)",
+    "Game display": "Affichage du jeu",
+    "Change display": "Modifier l'affichage",
+    "Show: {name}": "Afficher : {name}",
+    "Image set": "Image choisie",
+    "Hide (fade)": "Masquer (fondu)",
+    "Hide (instantly)": "Masquer (immédiatement)",
+    "RHRE Web only": "RHRE Web uniquement",
+    "Choose the game to show": "Choisir le jeu à afficher",
+    "While this block lasts, it changes the current game shown at the top left in presentation mode and videos, and the icons behind the tracks. It makes no sound. After the block ends, the usual display comes back.": "Tant que ce bloc dure, il change le jeu en cours affiché en haut à gauche en mode présentation et dans les vidéos, ainsi que les icônes derrière les pistes. Il ne fait aucun son. À la fin du bloc, l'affichage habituel revient.",
+    "Show a game you choose": "Afficher un jeu de votre choix",
+    "Show your own name and image": "Afficher votre propre nom et image",
+    "Game icons behind the tracks": "Icônes de jeu derrière les pistes",
+    "Same as \"Game boundaries\" in RHRE fresh. For each stretch where a game continues, its icon is shown faintly behind the tracks.": "Comme « Game boundaries » dans RHRE fresh. Pour chaque passage où un même jeu continue, son icône apparaît en transparence derrière les pistes.",
+    "Name to show (optional)": "Nom à afficher (facultatif)",
     "Store as pattern": "Enregistrer comme motif",
     "+ Store selected blocks": "+ Enregistrer les blocs sélectionnés",
     "Select blocks, then press \"+ Store selected blocks\" to save them with a name (or use \"Store as pattern\" in \"…\" on the edit bar). You can place them in any remix.": "Sélectionnez des blocs, puis appuyez sur « + Enregistrer les blocs sélectionnés » pour les enregistrer avec un nom (ou utilisez « Enregistrer comme motif » dans « … » de la barre d'édition). Vous pouvez les placer dans n'importe quel remix.",
@@ -794,6 +813,7 @@ export default {
   <li>Supprimer, dupliquer, hauteur, volume : sélectionner un bloc transforme la barre du haut en barre d'édition bleue (✕ pour revenir).</li>
   <li>Tempo, signature rythmique, volume de la musique : touchez la rangée sous les pistes (♩=…) et choisissez le type en haut. Le tempo peut changer progressivement (« Durée du changement ») et avoir du swing. Appuyez longuement sur un marqueur pour le faire glisser, et touchez les grands chiffres de la signature rythmique pour les saisir.</li>
   <li>Sous-titres, images, tremblement d'écran, Playalong : placez-les depuis l'onglet « Spécial ». Sélectionner un sous-titre ou une image affiche « Modifier le texte » ou « Choisir une image ». Les images sont dessinées sur les pistes, à la largeur du bloc. Song Title et Song Artist glissent depuis la gauche et la droite en bandeaux pendant la lecture. Plus vous montez la hauteur du tremblement d'écran, plus il tremble fort.</li>
+  <li>Affichage du jeu (RHRE Web uniquement) : placez-le depuis le bas de l'onglet « Spécial ». Tant que le bloc dure, il remplace le jeu en cours affiché en haut à gauche en mode présentation et dans les vidéos par un jeu de votre choix ou par votre propre nom et image, ou le masque (immédiatement ou en fondu). Sélectionnez-le pour voir « Modifier l'affichage ». Si « Icônes de jeu derrière les pistes » est activé dans les Paramètres, les icônes derrière les pistes changent aussi. RHRE fresh ignore ce bloc quand il ouvre le remix.</li>
   <li>Sons personnalisés : ajoutez vos propres fichiers audio dans l'onglet « Perso ». Vous pouvez aussi ajouter des dossiers entiers du dossier customSounds de RHRE fresh avec « + Ajouter un dossier » (sur iPhone, iOS 18.4 ou ultérieur ; sur Android et ailleurs, compressez-le en .zip et utilisez « + Ajouter un .zip »). data.json et icon.png fonctionnent aussi. Sur ordinateur, vous pouvez aussi déposer un dossier ou un .zip sur la page.</li>
   <li>Enregistrer : appuyez sur le bouton d'enregistrement (ou « Enregistrer » dans le menu) et choisissez un nom. Sur iPhone, choisissez « Enregistrer dans Fichiers » dans le menu de partage.</li>
   <li>Votre travail est enregistré automatiquement et reprend à la prochaine ouverture de l'app.</li>
@@ -823,6 +843,7 @@ export default {
   <li>La chanson du salon est envoyée directement entre les appareils du salon. Une chanson reçue disparaît quand vous quittez le salon et n'est pas incluse dans les .rhref que vous enregistrez. Si elle n'arrive pas, choisissez vous-même la même chanson.</li>
   <li>Les blocs sélectionnés par les autres affichent un contour pointillé de leur couleur avec leur nom. Annuler n'annule que vos propres modifications. Les images des blocs d'image et les sons personnalisés ne sont pas envoyés.</li>
   <li>L'hôte peut nommer le salon (le nom apparaît aussi dans la liste), utiliser « Lire ensemble » (lance la lecture sur tous les appareils en même temps), retirer des personnes et fermer le salon aux nouveaux.</li>
+  <li>Chat : quand vous êtes dans un salon, il apparaît en bas à droite de l'éditeur. Les personnes du salon peuvent s'envoyer de courts messages (120 caractères maximum, 5 toutes les 10 secondes). Touchez « Chat » pour le replier ou l'ouvrir. Seules les personnes du salon les voient, et ils disparaissent avec le salon.</li>
   <li>Ouvrir, ouvrir l'exemple et nouveau (ils remplacent le remix du salon pour tout le monde), choisir la chanson du salon, le nombre de pistes et inverser les pistes : seul l'hôte peut le faire. Si quelqu'un d'autre essaie, il peut demander l'autorisation à l'hôte.</li>
   <li>Un salon disparaît 2 minutes après le départ de tout le monde, ou après 2 heures sans activité.</li>
 </ul>
@@ -831,7 +852,7 @@ export default {
 <p><b>L'utiliser comme une app</b> : sur iPhone, touchez Partager dans Safari → « Sur l'écran d'accueil ». Sur Android, utilisez « Installer l'application » dans Chrome, ou l'app Android sur GitHub. Dans l'app de l'écran d'accueil et l'app Android, les mini-jeux déjà utilisés une fois fonctionnent aussi hors ligne.</p>
 <p class="note">Ce site compte les visites avec GoatCounter. Il n'utilise pas de cookies et ne collecte rien qui permette de vous identifier.</p>
 <p class="note">Pour compter combien de personnes ont RHRE Web ouvert, l'app se connecte à un serveur Cloudflare tant qu'elle est ouverte. Elle n'envoie qu'un numéro aléatoire par appareil, jamais votre nom.</p>
-<p class="note">« Éditer ensemble » envoie le contenu du remix du salon et le nom choisi à un serveur Cloudflare. Ils sont supprimés 2 minutes après le départ de tout le monde. La chanson ne passe jamais par le serveur : elle est envoyée directement entre les appareils du salon, donc les autres peuvent connaître votre région approximative et votre fournisseur d'accès.</p>
+<p class="note">« Éditer ensemble » envoie le contenu du remix du salon, le nom choisi et les messages du chat à un serveur Cloudflare. Ils sont supprimés 2 minutes après le départ de tout le monde. La chanson ne passe jamais par le serveur : elle est envoyée directement entre les appareils du salon, donc les autres peuvent connaître votre région approximative et votre fournisseur d'accès.</p>
 `,
   gate: {
     ios: `

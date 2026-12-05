@@ -617,6 +617,25 @@ export default {
     "Set automatically": "Ajustar automáticamente",
     "This browser can't measure the delay. Adjust the slider while playing.": "Este navegador no puede medir el retraso. Ajusta el control mientras reproduces.",
     "Set to {n} ms": "Ajustado a {n} ms",
+    "Chat": "Chat",
+    "Message (up to 120 characters)": "Mensaje (hasta 120 caracteres)",
+    "Please slow down (up to 5 messages every 10 seconds)": "Más despacio, por favor (hasta 5 mensajes cada 10 segundos)",
+    "No messages yet": "Todavía no hay mensajes",
+    "In an Edit together room, write in the chat (Enter sends, Esc stops)": "En una sala de Editar juntos, escribir en el chat (Enter envía, Esc cancela)",
+    "Game display": "Indicador de juego",
+    "Change display": "Cambiar indicador",
+    "Show: {name}": "Mostrar: {name}",
+    "Image set": "Imagen elegida",
+    "Hide (fade)": "Ocultar (fundido)",
+    "Hide (instantly)": "Ocultar (al instante)",
+    "RHRE Web only": "Solo RHRE Web",
+    "Choose the game to show": "Elige el juego que se muestra",
+    "While this block lasts, it changes the current game shown at the top left in presentation mode and videos, and the icons behind the tracks. It makes no sound. After the block ends, the usual display comes back.": "Mientras dura este bloque, cambia el juego actual que aparece arriba a la izquierda en el modo presentación y en los vídeos, y los iconos detrás de las pistas. No suena. Cuando termina el bloque, vuelve lo de siempre.",
+    "Show a game you choose": "Mostrar un juego que elijas",
+    "Show your own name and image": "Mostrar tu propio nombre e imagen",
+    "Game icons behind the tracks": "Iconos de juego detrás de las pistas",
+    "Same as \"Game boundaries\" in RHRE fresh. For each stretch where a game continues, its icon is shown faintly behind the tracks.": "Igual que «Game boundaries» en RHRE fresh. En cada tramo donde sigue un mismo juego, su icono aparece tenue detrás de las pistas.",
+    "Name to show (optional)": "Nombre que se muestra (opcional)",
     "Store as pattern": "Guardar como patrón",
     "+ Store selected blocks": "+ Guardar los bloques seleccionados",
     "Select blocks, then press \"+ Store selected blocks\" to save them with a name (or use \"Store as pattern\" in \"…\" on the edit bar). You can place them in any remix.": "Selecciona bloques y pulsa \"+ Guardar los bloques seleccionados\" para guardarlos con un nombre (o usa \"Guardar como patrón\" en \"…\" de la barra de edición). Puedes colocarlos en cualquier remix.",
@@ -794,6 +813,7 @@ export default {
   <li>Borrar, duplicar, tono, volumen: al seleccionar un bloque, la barra superior se convierte en la barra de edición azul (✕ para volver).</li>
   <li>Tempo, tipo de compás, volumen de la música: toca la fila bajo las pistas (♩=…) y elige el tipo arriba. El tempo puede cambiar poco a poco ("Duración del cambio") y llevar swing. Mantén pulsado un marcador para arrastrarlo, y toca los números grandes del tipo de compás para escribirlos.</li>
   <li>Subtítulos, imágenes, temblor de pantalla, Playalong: colócalos desde la pestaña "Especial". Al seleccionar un subtítulo o una imagen aparece "Editar texto" o "Elegir imagen". Las imágenes se dibujan sobre las pistas, con el ancho del bloque. Song Title y Song Artist entran como franjas desde la izquierda y la derecha durante la reproducción. Cuanto más subes el tono del temblor de pantalla, más fuerte tiembla.</li>
+  <li>Indicador de juego (solo RHRE Web): colócalo desde el final de la pestaña "Especial". Mientras dura el bloque, cambia el juego actual que aparece arriba a la izquierda en el modo presentación y en los vídeos por un juego que elijas o por tu propio nombre e imagen, o lo oculta (al instante o con fundido). Al seleccionarlo aparece "Cambiar indicador". Si en Configuración está activado "Iconos de juego detrás de las pistas", los iconos de detrás también cambian. RHRE fresh ignora este bloque al abrir el remix.</li>
   <li>Sonidos personalizados: añade tus propios archivos de audio en la pestaña "Personalizado". También puedes añadir carpetas enteras de la carpeta customSounds de RHRE fresh con "+ Añadir una carpeta" (en iPhone hace falta iOS 18.4 o posterior; en Android y otros, comprímela en un .zip y usa "+ Añadir un .zip"). data.json e icon.png también funcionan. En ordenador también puedes soltar una carpeta o un .zip sobre la página.</li>
   <li>Guardar: pulsa el botón de guardar (o "Guardar" en el menú) y elige un nombre. En iPhone, elige "Guardar en Archivos" en el menú de compartir.</li>
   <li>Tu trabajo se guarda automáticamente y continúa la próxima vez que abras la app.</li>
@@ -823,6 +843,7 @@ export default {
   <li>La canción de la sala se envía directamente entre los dispositivos de la sala. La canción recibida desaparece al salir de la sala y no se incluye en los .rhref que guardes. Si no llega, elige tú la misma canción.</li>
   <li>Los bloques que otros tienen seleccionados muestran un contorno punteado de su color con su nombre. Deshacer solo deshace tus propios cambios. No se envían las imágenes de los bloques de imagen ni los sonidos personalizados.</li>
   <li>El anfitrión puede poner nombre a la sala (también aparece en la lista), usar "Reproducir juntos" (reproduce en todos los dispositivos a la vez), sacar a gente y cerrar la sala a gente nueva.</li>
+  <li>Chat: mientras estás en una sala, aparece abajo a la derecha del editor. Las personas de la sala pueden enviarse mensajes cortos (hasta 120 caracteres, 5 cada 10 segundos). Toca «Chat» para plegarlo o abrirlo. Solo los ven las personas de la sala y desaparecen con la sala.</li>
   <li>Abrir, abrir el ejemplo y nuevo (reemplazan el remix de la sala para todos), elegir la canción de la sala, el número de pistas e invertir pistas solo los puede hacer el anfitrión. Si otra persona lo intenta, puede pedirle permiso al anfitrión.</li>
   <li>Una sala desaparece 2 minutos después de que todos salgan, o tras 2 horas sin actividad.</li>
 </ul>
@@ -831,7 +852,7 @@ export default {
 <p><b>Usarla como una app</b>: en iPhone, toca Compartir en Safari → "Añadir a pantalla de inicio". En Android, usa "Instalar aplicación" en Chrome, o la app de Android de GitHub. En la app de la pantalla de inicio y en la app de Android, los minijuegos que ya has usado una vez también funcionan sin conexión.</p>
 <p class="note">Este sitio cuenta las visitas con GoatCounter. No usa cookies ni recoge nada que te identifique.</p>
 <p class="note">Para contar cuántas personas tienen RHRE Web abierto, la app se conecta a un servidor de Cloudflare mientras está abierta. Solo envía un número aleatorio por dispositivo, nunca tu nombre.</p>
-<p class="note">"Editar juntos" envía el contenido del remix de la sala y el nombre que elegiste a un servidor de Cloudflare. Se borran 2 minutos después de que todos salgan. La canción nunca pasa por el servidor: se envía directamente entre los dispositivos de la sala, por lo que otros podrían saber tu zona aproximada y tu proveedor de internet.</p>
+<p class="note">"Editar juntos" envía el contenido del remix de la sala, el nombre que elegiste y los mensajes del chat a un servidor de Cloudflare. Se borran 2 minutos después de que todos salgan. La canción nunca pasa por el servidor: se envía directamente entre los dispositivos de la sala, por lo que otros podrían saber tu zona aproximada y tu proveedor de internet.</p>
 `,
   gate: {
     ios: `

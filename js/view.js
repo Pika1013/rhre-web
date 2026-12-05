@@ -1,3 +1,4 @@
+import { displayPlan, displayAt, boundarySegments, DISPLAY_TYPE } from './gamedisplay.js?v=1';
 // エディタ画面（トラックとエンティティ）の描画とタッチ操作。見た目は RHRE fresh のデスクトップ版の配置に合わせている。
 
 export let FONT = '"M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Hiragino Sans", system-ui, sans-serif';
@@ -56,7 +57,7 @@ export function fmtTime(sec) {
 export const LABELS = { music: '音楽開始', playback: '再生開始', volume: '音量', tempoHint: 'ここをタップでテンポ、拍子、音量を変更できます→', noTexture: '<画像なし>' };
 
 // プレゼンテーション（と動画）では出さないブロック（RHRE fresh の hideInPresentationMode）
-const HIDE_IN_PRESENTATION = new Set(['subtitleEntity', 'shakeEntity', 'tapeMeasure', 'musicDistortEntity', 'playalongEntity']);
+const HIDE_IN_PRESENTATION = new Set(['subtitleEntity', 'shakeEntity', 'tapeMeasure', 'musicDistortEntity', 'playalongEntity', DISPLAY_TYPE]);
 
 // プレイアロングのブロックのアイコン（RHRE fresh の images/gameicon/playable_entities.png）
 const PLAYALONG_ICON = new Image();
@@ -118,36 +119,7 @@ function getIcon(url, onload) {
 }
 export { getIcon };
 
-// 今のゲームの区間（RHRE fresh の Remix.gameSections / getGameSection と同じ作り。video.js にも同じものがある）。
-// End Remix より前の、表示しないゲーム（特殊・カウントなど）以外のブロックを後ろから見て、同じゲームが続く所を 1 つの区間にする。
-// ある拍のゲームは「その拍より前に始まった区間のうち一番あと」のもの（最後の区間はそのあともずっと続く）
-function gameSections(remix, info) {
-  const sorted = remix.entities.slice().sort((a, b) => a.beat - b.beat);
-  const endIdx = sorted.findIndex((e) => e.type === 'endEntity');
-  const before = endIdx >= 0 ? sorted.slice(0, endIdx) : sorted;
-  const shown = before.filter((e) => e.game && info(e.game.id) && !info(e.game.id).noDisplay).reverse();
-  const end = endIdx >= 0 ? sorted[endIdx].beat : Math.max(0, ...remix.entities.map((e) => e.beat + e.width));
-  const out = [];
-  let cur = null, curEnd = end;
-  shown.forEach((e, i) => {
-    if (e.game.id !== cur?.id) {
-      const prevGame = cur;
-      cur = e.game;
-      if (prevGame) {
-        const prev = shown[i - 1];
-        out.push({ start: prev.beat, end: curEnd, game: prevGame });
-        curEnd = prev.beat;
-      }
-    }
-  });
-  if (cur) out.push({ start: shown[shown.length - 1].beat, end: curEnd, game: shown[shown.length - 1].game });
-  return out.sort((a, b) => a.start - b.start);
-}
-function sectionAt(sections, beat) {
-  let found = null;
-  for (const s of sections) { if (s.start < beat) found = s; else break; }
-  return found;
-}
+// 今のゲームの区間と「ゲームの表示」ブロックは js/gamedisplay.js（video.js と同じものを使う）
 
 // アイコンを読み終わるまで待つ（動画の書き出しで、最初のコマからアイコンが出るように）。読めなければ null
 export function loadIcon(url, timeoutMs = 8000) {
@@ -161,6 +133,13 @@ export function loadIcon(url, timeoutMs = 8000) {
     e.img.addEventListener('load', () => { e.ok = true; done(); }, { once: true });
     e.img.addEventListener('error', done, { once: true });
   });
+}
+
+function fitImage(g, img, x, y, side) {
+  const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+  const k = side / Math.max(iw, ih);
+  const w = iw * k, h = ih * k;
+  g.drawImage(img, x + (side - w) / 2, y + (side - h) / 2, w, h);
 }
 
 export class EditorView {
@@ -761,6 +740,9 @@ export class EditorView {
     }
     g.stroke();
 
+    // トラックの後ろのゲームのアイコン（RHRE fresh の Game Boundaries。設定でオンのときだけ）
+    if (this.gameBoundaries && this.displayDeps && !this.playMode) this.drawGameBoundaries(g, L, b0, b1);
+
     // 拍子（大きな数字）
     g.textAlign = 'left';
     g.textBaseline = 'middle';
@@ -894,11 +876,11 @@ export class EditorView {
     if (this.shake) g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
 
     // 今のゲーム（RHRE fresh の GameDisplayStage）：プレゼンテーションの再生中・一時停止中だけ、左上の「終了」の右に
+    // 「ゲームの表示」ブロックがあれば、その間はブロックのとおり（js/gamedisplay.js）
     const gd = this.gameDisplay;
-    if (gd && this.playhead != null) {
-      if (!gd.sections || gd.remix !== R) { gd.sections = gameSections(R, gd.info); gd.remix = R; }
-      const sec = sectionAt(gd.sections, this.playhead);
-      if (sec) this.drawGameName(g, sec, gd);
+    if (gd && this.playhead != null && this.displayDeps) {
+      const d = displayAt(this.planFor(R), this.playhead, this.displayDeps.look);
+      if (d) this.drawGameName(g, d, gd);
     }
 
     // 曲名・アーティスト名の帯
@@ -1055,31 +1037,73 @@ export class EditorView {
 
   // 左上の今のゲーム：アイコンとゲームの名前（白に黒いふち）。動画の書き出し（video.js）と同じ見た目。
   // 入りきらない名前は横に縮める（RHRE fresh の drawCompressed と同じ考え）
-  drawGameName(g, sec, gd) {
-    const size = 28;
-    const icon = getIcon(sec.game.icon, () => { this.dirty = true; });
-    if (icon && icon.complete && icon.naturalWidth > 0) {
+  // 表示の予定（区間とゲームの表示ブロック）。リミックスを作り直したら作り直す
+  planFor(R) {
+    if (!this._plan || this._planR !== R || this._planRev !== R.rev) {
+      this._plan = displayPlan(R, this.displayDeps.info);
+      this._planR = R;
+      this._planRev = R.rev;
+      this._segs = null;
+    }
+    return this._plan;
+  }
+
+  // トラックの後ろのアイコン（RHRE fresh の renderGameBoundaryBg と同じ）：ゲームが続く所ごとに、
+  // トラック全部の高さの正方形のアイコンを 25% の濃さで左から並べる（最後の 1 つは区間の終わりで切る）
+  drawGameBoundaries(g, L, b0, b1) {
+    const dd = this.displayDeps;
+    const plan = this.planFor(this.remix);
+    if (!this._segs) this._segs = boundarySegments(plan, dd.look);
+    const side = L.rowH * L.tc;
+    const sq = side / this.ppb; // 正方形の幅（拍）
+    if (!(sq > 0)) return;
+    g.save();
+    g.globalAlpha = 0.25;
+    g.imageSmoothingEnabled = false;
+    for (const s of this._segs) {
+      if (s.start > b1 || s.end < b0) continue;
+      const img = s.texHash ? dd.image(s.texHash) : getIcon(s.icon, () => { this.dirty = true; });
+      if (!img || !img.naturalWidth || img.complete === false) continue;
       g.save();
-      g.imageSmoothingEnabled = false;
-      g.drawImage(icon, gd.x, gd.cy - size / 2, size, size);
+      g.beginPath();
+      g.rect(this.x(s.start), L.tracksTop, (s.end - s.start) * this.ppb, side);
+      g.clip();
+      const last = Math.min(s.end, b1);
+      for (let k = Math.max(0, Math.floor((Math.max(b0, s.start) - s.origin) / sq)); s.origin + k * sq < last; k++) {
+        fitImage(g, img, this.x(s.origin + k * sq), L.tracksTop, side);
+      }
       g.restore();
     }
-    const name = gd.info(sec.game.id)?.name || sec.game.name;
-    const tx = gd.x + size * 1.25;
-    const maxW = Math.max(60, gd.maxW - size * 1.25);
+    g.restore();
+  }
+
+  // 左上の今のゲーム。d は js/gamedisplay.js の displayAt の答え（ゲーム、または自分で決めた名前と画像。alpha はフェードの途中）
+  drawGameName(g, d, gd) {
+    const size = 28;
     g.save();
-    g.font = `700 17px ${FONT}`;
-    g.textAlign = 'left';
-    g.textBaseline = 'middle';
-    g.lineJoin = 'round';
-    g.lineWidth = 3.5;
-    g.strokeStyle = 'rgba(0,0,0,0.9)';
-    g.fillStyle = '#ffffff';
-    const w = g.measureText(name).width;
-    g.translate(tx, gd.cy);
-    if (w > maxW) g.scale(maxW / w, 1);
-    g.strokeText(name, 0, 0);
-    g.fillText(name, 0, 0);
+    g.globalAlpha = d.alpha ?? 1;
+    const img = d.kind === 'custom' ? (d.texHash ? this.displayDeps.image(d.texHash) : null) : getIcon(d.game.icon, () => { this.dirty = true; });
+    if (img && img.complete !== false && img.naturalWidth > 0) {
+      g.imageSmoothingEnabled = false;
+      fitImage(g, img, gd.x, gd.cy - size / 2, size);
+    }
+    const name = d.kind === 'custom' ? (d.name || (d.texHash ? '' : '？？？')) : (gd.info(d.game.id)?.name || d.game.name);
+    if (name) {
+      const tx = gd.x + size * 1.25;
+      const maxW = Math.max(60, gd.maxW - size * 1.25);
+      g.font = `700 17px ${FONT}`;
+      g.textAlign = 'left';
+      g.textBaseline = 'middle';
+      g.lineJoin = 'round';
+      g.lineWidth = 3.5;
+      g.strokeStyle = 'rgba(0,0,0,0.9)';
+      g.fillStyle = '#ffffff';
+      const w = g.measureText(name).width;
+      g.translate(tx, gd.cy);
+      if (w > maxW) g.scale(maxW / w, 1);
+      g.strokeText(name, 0, 0);
+      g.fillText(name, 0, 0);
+    }
     g.restore();
   }
 
@@ -1542,7 +1566,8 @@ export class EditorView {
       // 字幕は RHRE fresh と同じく、名前の下に "文字"（改行は ↵）。画像を選んでいないときは <画像なし>
       const label = e.type === 'subtitleEntity' ? `${e.name}\n"${String(e.subtitle ?? '').replace(/\r\n|\r|\n/g, '↵')}"`
         : e.type === 'textureEntity' && !e.extra?.texHash ? `${e.name}\n${LABELS.noTexture}`
-          : e.type === 'playalongEntity' ? (this.h.playalongLabel?.(e) ?? `Playalong ${e.name}`) : e.name;
+          : e.type === 'playalongEntity' ? (this.h.playalongLabel?.(e) ?? `Playalong ${e.name}`)
+            : e.type === DISPLAY_TYPE ? (this.h.displayLabel?.(e) ?? e.name) : e.name;
       const lines = wrap(g, label, maxW, Math.max(1, Math.floor((h - 4) / (fs + 2))));
       lines.forEach((ln, i) => g.fillText(ln, tx, y + 3 + i * (fs + 2)));
     }

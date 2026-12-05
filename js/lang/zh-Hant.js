@@ -617,6 +617,25 @@ export default {
     "Set automatically": "自動調整",
     "This browser can't measure the delay. Adjust the slider while playing.": "這個瀏覽器無法測量延遲。請一邊播放，一邊用滑桿調整。",
     "Set to {n} ms": "已設為 {n}ms",
+    "Chat": "聊天",
+    "Message (up to 120 characters)": "訊息（最多 120 字）",
+    "Please slow down (up to 5 messages every 10 seconds)": "請慢一點傳送（每 10 秒最多 5 則）",
+    "No messages yet": "還沒有訊息",
+    "In an Edit together room, write in the chat (Enter sends, Esc stops)": "在「一起編輯」的房間裡時，在聊天裡輸入（Enter 傳送、Esc 結束）",
+    "Game display": "遊戲顯示",
+    "Change display": "更改顯示",
+    "Show: {name}": "顯示：{name}",
+    "Image set": "已選圖片",
+    "Hide (fade)": "隱藏（淡出）",
+    "Hide (instantly)": "隱藏（立刻消失）",
+    "RHRE Web only": "只有 RHRE Web",
+    "Choose the game to show": "選擇要顯示的遊戲",
+    "While this block lasts, it changes the current game shown at the top left in presentation mode and videos, and the icons behind the tracks. It makes no sound. After the block ends, the usual display comes back.": "在這個方塊的期間，會改變展示模式和影片左上角的「目前的遊戲」，以及音軌後面的圖示。不會發出聲音。方塊結束後，會回到平常的顯示。",
+    "Show a game you choose": "顯示選擇的遊戲",
+    "Show your own name and image": "顯示自己決定的名稱和圖片",
+    "Game icons behind the tracks": "音軌後面的遊戲圖示",
+    "Same as \"Game boundaries\" in RHRE fresh. For each stretch where a game continues, its icon is shown faintly behind the tracks.": "和 RHRE fresh 的「Game boundaries」一樣。在同一個遊戲持續的每一段，把那個遊戲的圖示淡淡地排在音軌後面。",
+    "Name to show (optional)": "要顯示的名稱（可以不填）",
     "Store as pattern": "儲存為片段",
     "+ Store selected blocks": "＋ 儲存選取的方塊",
     "Select blocks, then press \"+ Store selected blocks\" to save them with a name (or use \"Store as pattern\" in \"…\" on the edit bar). You can place them in any remix.": "選取方塊後按「＋ 儲存選取的方塊」，就能取名並儲存（也可以用編輯列「…」裡的「儲存為片段」）。在其他混音中也能放置。",
@@ -794,6 +813,7 @@ export default {
   <li>刪除、複製、音高、音量：選取後，上方工具列會變成藍色的編輯列（按 ✕ 返回）</li>
   <li>速度、拍號、音樂音量：點音軌下方（♩=… 那一欄），在上方切換種類。速度可以用「變化所需拍數」慢慢改變，也能加上搖擺。標記可以長按抓住移動，拍號的大數字可以點擊直接輸入</li>
   <li>字幕、圖片、畫面震動、Playalong：從「特殊」分頁放置。選取字幕或圖片後，會出現「編輯文字」「選擇圖片」。圖片會以和方塊相同的寬度畫在音軌上。Song Title、Song Artist 會在播放時以橫條從左右滑入。畫面震動的音高調得越高，震動越強</li>
+  <li>遊戲顯示（只有 RHRE Web）：從「特殊」分頁的最下面放置。在方塊的期間，可以把展示模式和影片左上角的目前遊戲，換成選擇的遊戲或自己決定的名稱與圖片，或是隱藏（立刻消失・淡出）。選取後會出現「更改顯示」。在設定中開啟「音軌後面的遊戲圖示」時，後面的圖示也會改變。用 RHRE fresh 開啟時，這個方塊會被當成不存在。</li>
   <li>自訂音效：在「自訂」分頁加入自己的音訊檔。RHRE fresh 的 customSounds 裡的資料夾也能整個加入（「+ 新增資料夾」。iPhone 需要 iOS 18.4 以上。Android 等請壓縮成 zip，用「+ 新增 .zip」）。也支援 data.json、icon.png。電腦上也可以把資料夾或 zip 拖進畫面</li>
   <li>儲存：按儲存按鈕（或選單的「儲存」）並取名。iPhone 請在分享選單選「儲存到檔案」</li>
   <li>作業中會自動儲存，下次開啟時會從上次的地方繼續</li>
@@ -823,6 +843,7 @@ export default {
   <li>房間的歌曲會在房間裡的人的裝置之間直接傳送。收到的歌曲在離開房間後會消失，也不會放進儲存的 .rhref。沒有送達時，請自己選擇同一首歌</li>
   <li>其他人選取的方塊會顯示那個人顏色的虛線框和名字。「復原」只會復原自己的操作。圖片方塊的圖和自訂音效不會傳送</li>
   <li>房主可以為房間取名（清單中也會顯示）、使用「一起播放」（所有人的裝置同時播放）、移出別人、關閉（不再讓新的人加入）</li>
+  <li>聊天：在房間裡時，會顯示在編輯畫面的右下角。房間裡的人可以互傳簡短訊息（最多 120 字，每 10 秒最多 5 則）。按「聊天」可以收合或展開。只有房間裡的人看得到，房間消失時也會一起消失</li>
   <li>開啟、開啟範例、新建（會替所有人替換房間的混音）、決定房間的歌曲、音軌數量、上下翻轉音軌，只有房主能做。其他人按下時，可以向房主請求許可</li>
   <li>所有人都離開 2 分鐘後，或 2 小時沒有任何操作時，房間就會消失</li>
 </ul>
@@ -831,7 +852,7 @@ export default {
 <p><b>像 App 一樣使用</b>：iPhone 請用 Safari 的分享按鈕 →「加入主畫面」。Android 請用 Chrome 的「安裝應用程式」，或在 GitHub 下載 Android App。在加到主畫面的 App 和 Android App 中，用過一次的小遊戲在沒有網路時也能使用。</p>
 <p class="note">本網站使用 GoatCounter 計算造訪次數。不使用 Cookie，也不收集可識別個人的資訊。</p>
 <p class="note">為了計算目前開著 RHRE Web 的人數，開啟期間會連線到 Cloudflare 的伺服器。只會傳送每台裝置的隨機號碼，不會傳送名字等資訊。</p>
-<p class="note">「一起編輯」會把房間混音的內容和你決定的名字傳送到 Cloudflare 的伺服器，所有人離開 2 分鐘後就會刪除。歌曲不經過伺服器，而是在房間裡的人的裝置之間直接傳送，因此對方可能會知道你大概的地區和網路業者。</p>
+<p class="note">「一起編輯」會把房間混音的內容、你決定的名字和聊天訊息傳送到 Cloudflare 的伺服器，所有人離開 2 分鐘後就會刪除。歌曲不經過伺服器，而是在房間裡的人的裝置之間直接傳送，因此對方可能會知道你大概的地區和網路業者。</p>
 `,
   gate: {
     ios: `

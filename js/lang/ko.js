@@ -617,6 +617,25 @@ export default {
     "Set automatically": "자동으로 맞추기",
     "This browser can't measure the delay. Adjust the slider while playing.": "이 브라우저에서는 지연을 잴 수 없어요. 재생하면서 슬라이더로 맞춰 주세요.",
     "Set to {n} ms": "{n}ms로 했어요",
+    "Chat": "채팅",
+    "Message (up to 120 characters)": "메시지(120자까지)",
+    "Please slow down (up to 5 messages every 10 seconds)": "천천히 보내 주세요 (10초에 5번까지)",
+    "No messages yet": "아직 메시지가 없어요",
+    "In an Edit together room, write in the chat (Enter sends, Esc stops)": "함께 편집 방에 있을 때 채팅에 쓰기 (Enter로 보내기, Esc로 그만두기)",
+    "Game display": "게임 표시",
+    "Change display": "표시 바꾸기",
+    "Show: {name}": "표시: {name}",
+    "Image set": "이미지 있음",
+    "Hide (fade)": "숨기기(페이드)",
+    "Hide (instantly)": "숨기기(바로 사라짐)",
+    "RHRE Web only": "RHRE Web 전용",
+    "Choose the game to show": "표시할 게임 고르기",
+    "While this block lasts, it changes the current game shown at the top left in presentation mode and videos, and the icons behind the tracks. It makes no sound. After the block ends, the usual display comes back.": "이 블록이 있는 동안만 프레젠테이션 모드와 동영상 왼쪽 위의 \"지금 게임\"과 트랙 뒤의 아이콘을 바꿔요. 소리는 나지 않아요. 블록이 끝나면 원래 표시로 돌아가요.",
+    "Show a game you choose": "고른 게임 표시",
+    "Show your own name and image": "직접 정한 이름과 이미지 표시",
+    "Game icons behind the tracks": "트랙 뒤에 게임 아이콘",
+    "Same as \"Game boundaries\" in RHRE fresh. For each stretch where a game continues, its icon is shown faintly behind the tracks.": "RHRE fresh의 \"Game boundaries\"와 같아요. 같은 게임이 이어지는 구간마다 그 게임의 아이콘을 트랙 뒤에 옅게 늘어놓아요.",
+    "Name to show (optional)": "표시할 이름(없어도 돼요)",
     "Store as pattern": "패턴으로 저장",
     "+ Store selected blocks": "+ 선택한 블록 저장",
     "Select blocks, then press \"+ Store selected blocks\" to save them with a name (or use \"Store as pattern\" in \"…\" on the edit bar). You can place them in any remix.": "블록을 선택한 뒤 \"+ 선택한 블록 저장\"을 누르면 이름을 붙여 저장할 수 있어요(편집 바의 \"…\"에 있는 \"패턴으로 저장\"으로도 돼요). 다른 리믹스에서도 놓을 수 있어요.",
@@ -794,6 +813,7 @@ export default {
   <li>삭제·복제·음정·음량: 선택하면 위쪽 툴바가 파란 편집 바로 바뀌어요(✕로 돌아가기)</li>
   <li>템포·박자표·음악 음량: 트랙 아래(♩=… 줄)를 탭하고 위쪽에서 종류를 골라요. 템포는 "변화에 걸리는 박 수"로 서서히 바꾸거나 스윙을 줄 수도 있어요. 표시는 길게 눌러 잡고 움직일 수 있고, 박자표의 큰 숫자는 탭해서 바로 입력할 수 있어요</li>
   <li>자막·이미지·화면 흔들림·플레이얼롱: "특수" 탭에서 놓아요. 자막과 이미지는 선택하면 "글자 편집" "이미지 선택"이 나와요. 이미지는 블록과 같은 폭으로 트랙 위에 그려져요. Song Title·Song Artist는 재생 중에 좌우에서 띠로 미끄러져 나와요. 화면 흔들림은 음정을 올릴수록 세게 흔들려요</li>
+  <li>게임 표시(RHRE Web 전용): "특수" 탭 맨 아래에서 놓아요. 블록이 있는 동안만 프레젠테이션 모드와 동영상 왼쪽 위의 지금 게임을 고른 게임이나 직접 정한 이름·이미지로 바꾸거나 숨길(바로 사라짐·페이드) 수 있어요. 선택하면 "표시 바꾸기"가 나와요. 설정에서 "트랙 뒤에 게임 아이콘"을 켜 두면 뒤의 아이콘도 바뀌어요. RHRE fresh에서 열면 이 블록은 없는 것으로 취급돼요</li>
   <li>커스텀 효과음: "커스텀" 탭에서 내 오디오 파일을 넣어요. RHRE fresh의 customSounds 안의 폴더도 폴더째 넣을 수 있어요("+ 폴더 추가". iPhone은 iOS 18.4 이상. Android 등에서는 zip으로 압축해서 "+ .zip 추가"). data.json·icon.png도 지원해요. 컴퓨터에서는 폴더나 zip을 화면에 끌어다 놓아도 돼요</li>
   <li>저장: 저장 버튼(또는 메뉴의 "저장")을 누르고 이름을 정해요. iPhone은 공유 메뉴에서 "파일에 저장"</li>
   <li>작업은 자동으로 저장되고, 다음에 열면 이어서 시작해요</li>
@@ -823,6 +843,7 @@ export default {
   <li>방의 곡은 방에 있는 사람들의 기기끼리 직접 보내요. 받은 곡은 방에서 나가면 사라지고, 저장하는 .rhref에도 들어가지 않아요. 도착하지 않으면 같은 곡을 직접 골라 주세요</li>
   <li>다른 사람이 선택한 블록에는 그 사람 색의 점선과 이름이 나와요. 실행 취소는 내 조작만 되돌려요. 이미지 블록의 그림과 커스텀 효과음은 보내지 않아요</li>
   <li>방장은 방 이름 붙이기(목록에도 나와요), "함께 재생"(모든 기기에서 동시에 재생), 사람 내보내기, 닫기(새로운 사람 받지 않기)를 할 수 있어요</li>
+  <li>채팅: 방에 있는 동안 편집 화면 오른쪽 아래에 나와요. 방 사람들끼리 짧은 메시지를 주고받을 수 있어요(120자까지, 10초에 5번까지). "채팅"을 누르면 접거나 펼 수 있어요. 방에 있는 사람에게만 보이고, 방이 없어지면 사라져요</li>
   <li>열기·샘플 열기·새로 만들기(모두의 방 리믹스가 바뀌어요), 방의 곡 정하기, 트랙 수·위아래 뒤집기는 방장만 할 수 있어요. 다른 사람이 누르면 방장에게 허락을 요청할 수 있어요</li>
   <li>모두 나가면 2분 뒤에, 아무도 아무것도 하지 않는 시간이 2시간 이어지면 방이 없어져요</li>
 </ul>
@@ -831,7 +852,7 @@ export default {
 <p><b>앱처럼 쓰려면</b>: iPhone은 Safari의 공유 버튼 → "홈 화면에 추가". Android는 Chrome의 "앱 설치"나 GitHub에서 배포하는 Android 앱. 홈 화면에 추가한 앱과 Android 앱에서는 한 번 쓴 미니게임을 인터넷 없이도 쓸 수 있어요.</p>
 <p class="note">이 사이트는 GoatCounter로 방문 수를 세요. 쿠키를 쓰지 않고, 개인을 알 수 있는 정보는 모으지 않아요.</p>
 <p class="note">지금 RHRE Web을 열어 둔 사람 수를 세기 위해, 열려 있는 동안 Cloudflare 서버에 연결해요. 보내는 것은 기기마다의 무작위 번호뿐이고, 이름 등은 보내지 않아요.</p>
-<p class="note">"함께 편집"에서는 방의 리믹스 내용과 정한 이름을 Cloudflare 서버에 보내요. 모두 나가면 2분 뒤에 지워져요. 곡은 서버를 거치지 않고 방에 있는 사람들의 기기끼리 직접 보내므로, 상대가 대략적인 지역이나 인터넷 회사를 알 수 있어요.</p>
+<p class="note">"함께 편집"에서는 방의 리믹스 내용, 정한 이름, 채팅 메시지를 Cloudflare 서버에 보내요. 모두 나가면 2분 뒤에 지워져요. 곡은 서버를 거치지 않고 방에 있는 사람들의 기기끼리 직접 보내므로, 상대가 대략적인 지역이나 인터넷 회사를 알 수 있어요.</p>
 `,
   gate: {
     ios: `

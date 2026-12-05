@@ -16,7 +16,9 @@
 //    入るには「入りたい」を送り、部屋を作った人が「入れる」を押した人だけ入れる（合言葉で来ても同じ）
 //
 // やり取り（どれも JSON）
-//  届く： seed（部屋を作った人が最初のリミックスを送る。多いときは何回かに分ける）／ ops（変更）／ sel（選んでいるブロック）／ nick（名前）
+//  チャット（v1.24.0）：chat（120 文字まで。1 人 10 秒に 5 回まで）を部屋の全員に配り、最後の 50 個だけ部屋に置く（入ってきた人に chatlog で渡す）。
+//    部屋の中身と一緒に消える（全員が抜けて 2 分・2 時間なにもない）。速すぎるときは送った人に chatslow
+//  届く： seed（部屋を作った人が最初のリミックスを送る。多いときは何回かに分ける）／ ops（変更）／ sel（選んでいるブロック）／ nick（名前）／ chat
 //        song（部屋の曲の名前・大きさ・目印。曲そのものは送らない）／ have（その曲を持っている）／ sig（端末どうしを直接つなぐための紹介。相手に渡すだけ）
 //        time（時計合わせ）／ ask（部屋を作った人だけができることのお願い）／ replace（部屋のリミックスを丸ごと入れ替える。部屋を作った人か、許可された人）
 //        部屋を作った人だけ：admit・deny（入れる・ことわる）／ grant（お願いへの返事）／ kick（外す）／ lock（締める）／ play・stop（みんなで再生）／ info（一覧に出すゲーム）／ title（部屋の名前）
@@ -27,6 +29,11 @@
 import { DurableObject } from 'cloudflare:workers';
 
 const ALLOWED_ORIGINS = ['https://pika1013.github.io', 'http://localhost:8123', 'http://127.0.0.1:8123'];
+// 確認用の部屋のサーバー（wrangler.preview.toml の EXTRA_ORIGINS）だけ、確認用のページの住所も受け付ける
+const allowedOrigins = (env) => [...ALLOWED_ORIGINS, ...String(env.EXTRA_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean)];
+const CHAT_MAX = 120; // 1 回の文字数
+const CHAT_KEEP = 50; // 部屋に置いておく数
+const CHAT_RATE = 5; // 10 秒に送れる数
 const MAX_MEMBERS = 10;
 const STALE_MS = 90_000; // 90 秒以上 ping が来ない人は、いないとみなす
 const EMPTY_KEEP_MS = 120_000; // 全員いなくなってから消すまで（電波が切れてつなぎ直す人のため）
@@ -52,6 +59,7 @@ const ASK_KINDS = ['open', 'sample', 'new', 'song', 'tracks', 'flip'];
 const GRANT_MS = 120_000;
 
 const cleanNick = (s) => String(s || '').replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, 16);
+const cleanChat = (s) => [...String(s || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim()].slice(0, CHAT_MAX).join('');
 const cleanTitle = (s) => [...String(s || '').replace(/[\u0000-\u001f\u007f<>]/g, '').trim()].slice(0, 20).join(''); // 部屋の名前（20 文字まで）
 const lobbyOf = (env) => env.LOBBY.get(env.LOBBY.idFromName(`${NS}lobby`));
 
@@ -61,7 +69,7 @@ export default {
     const origin = request.headers.get('Origin') || '';
     if (url.pathname === '/ws') {
       if (request.headers.get('Upgrade') !== 'websocket') return new Response('Expected a WebSocket', { status: 426 });
-      if (!ALLOWED_ORIGINS.includes(origin)) return new Response('Forbidden', { status: 403 });
+      if (!allowedOrigins(env).includes(origin)) return new Response('Forbidden', { status: 403 });
       const code = (url.searchParams.get('room') || '').toUpperCase();
       if (!CODE_RE.test(code)) return new Response('Bad room', { status: 400 });
       return env.ROOM.get(env.ROOM.idFromName(NS + code)).fetch(request);
@@ -69,7 +77,7 @@ export default {
     if (url.pathname === '/lobby') {
       const res = await lobbyOf(env).fetch(new Request('https://lobby/list'));
       const headers = { 'content-type': 'application/json', 'cache-control': 'no-store' };
-      if (ALLOWED_ORIGINS.includes(origin)) headers['access-control-allow-origin'] = origin;
+      if (allowedOrigins(env).includes(origin)) headers['access-control-allow-origin'] = origin;
       return new Response(res.body, { headers });
     }
     return new Response('RHRE Web rooms\n', { headers: { 'content-type': 'text/plain; charset=utf-8' } });
@@ -245,6 +253,8 @@ export class Room extends DurableObject {
     }
     this.send(ws, { t: 'hello', you: this.info(a), room: this.roomInfo(meta), song: (await this.ctx.storage.get('song')) || null, now: Date.now() });
     if (!meta.seeding) await this.sendState(ws, meta);
+    const chat = (await this.ctx.storage.get('chat')) || [];
+    if (chat.length) this.send(ws, { t: 'chatlog', list: chat });
     this.sendMembers();
     if (!meta.seeding) await this.updateLobby(meta);
   }
@@ -387,6 +397,22 @@ export class Room extends DurableObject {
       a.nick = cleanNick(m.nick);
       ws.serializeAttachment(a);
       this.sendMembers();
+      return;
+    }
+    if (m.t === 'chat') {
+      const text = cleanChat(m.text);
+      if (!text) return;
+      const now = Date.now();
+      const times = (a.chatAt || []).filter((x) => now - x < 10_000);
+      if (times.length >= CHAT_RATE) { this.send(ws, { t: 'chatslow' }); return; }
+      times.push(now);
+      a.chatAt = times;
+      ws.serializeAttachment(a);
+      const item = { id: a.id, nick: a.nick, color: a.color, text, at: now };
+      const log = (await this.ctx.storage.get('chat')) || [];
+      log.push(item);
+      await this.ctx.storage.put('chat', log.slice(-CHAT_KEEP));
+      this.broadcast({ t: 'chat', ...item }); // 送った人にも返す（届いた印）
       return;
     }
 

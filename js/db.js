@@ -2,6 +2,7 @@
 // 全体は約 260MB あるので、リミックスで使うミニゲームの data.json と .ogg だけを取りに行く。
 
 import { makePlayalongGame } from './playalong.js?v=4';
+import { makeDisplayGame } from './gamedisplay.js?v=1';
 
 export const DB_REPO = 'RHREfresh/RHRE-database';
 const CDN = 'https://cdn.jsdelivr.net/gh/';
@@ -101,6 +102,8 @@ export class SFXDatabase {
     for (const g of customRegistry.packs) this.addGame(g);
     // プレイアロングのキーは、データベースではなくエディタ側にある（RHRE fresh と同じ）
     this.addGame(makePlayalongGame());
+    // ゲームの表示（RHRE Web だけのブロック）
+    this.addGame(makeDisplayGame());
   }
 
   addGame(game) {

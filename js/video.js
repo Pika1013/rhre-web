@@ -1,3 +1,4 @@
+import { displayPlan, displayAt } from './gamedisplay.js?v=1';
 // 動画の書き出し：0 拍目（オプションで再生開始の旗）から最後までを、プレゼンテーションモードと同じ見た目の動画にする。
 // 最初の lead 秒（はじめは 2 秒）は始める所で止まった画面のまま音もなく、そのあと再生が始まる。
 // オプション（v1.19.0）：fromSec 始める所・lead 待つ秒・beats 見える拍の数・game 今のゲーム・info テンポなど・subs 字幕・labels ブロックの名前
@@ -32,6 +33,9 @@ function makeStage(deps, main, w, h, fromSec, opts = {}) {
     textureImage: main.h.textureImage,
     playalongLabel: main.h.playalongLabel,
   }, { W, H, scale });
+  // トラックの後ろのアイコン（設定でオンのとき）と、今のゲームの表示に使う部品は、今の画面と同じ
+  v.gameBoundaries = !!main.gameBoundaries;
+  v.displayDeps = main.displayDeps;
   v.remix = main.remix;
   v.snap = main.snap;
   v.ppb = clamp(W / clamp(opts.beats || main.visibleBeats, 4, 64), 6, 600);
@@ -46,36 +50,7 @@ function makeStage(deps, main, w, h, fromSec, opts = {}) {
   return { cv, v, W, H, scale };
 }
 
-// 今のゲーム（RHRE fresh の Remix.gameSections / getGameSection と同じ作り）。
-// End Remix より前の、表示しないゲーム（特殊・カウントなど）以外のブロックを後ろから見て、同じゲームが続く所を 1 つの区間にする。
-// ある拍のゲームは「その拍より前に始まった区間のうち一番あと」のもの（最後の区間はそのあともずっと続く）
-function gameSections(remix, info) {
-  const sorted = remix.entities.slice().sort((a, b) => a.beat - b.beat);
-  const endIdx = sorted.findIndex((e) => e.type === 'endEntity');
-  const before = endIdx >= 0 ? sorted.slice(0, endIdx) : sorted;
-  const shown = before.filter((e) => e.game && info(e.game.id) && !info(e.game.id).noDisplay).reverse();
-  const end = endIdx >= 0 ? sorted[endIdx].beat : Math.max(0, ...remix.entities.map((e) => e.beat + e.width));
-  const out = [];
-  let cur = null, curEnd = end;
-  shown.forEach((e, i) => {
-    if (e.game.id !== cur?.id) {
-      const prevGame = cur;
-      cur = e.game;
-      if (prevGame) {
-        const prev = shown[i - 1];
-        out.push({ start: prev.beat, end: curEnd, game: prevGame });
-        curEnd = prev.beat;
-      }
-    }
-  });
-  if (cur) out.push({ start: shown[shown.length - 1].beat, end: curEnd, game: shown[shown.length - 1].game });
-  return out.sort((a, b) => a.start - b.start);
-}
-function sectionAt(sections, beat) {
-  let found = null;
-  for (const s of sections) { if (s.start < beat) found = s; else break; }
-  return found;
-}
+// 今のゲームの区間と「ゲームの表示」ブロックは js/gamedisplay.js（画面と同じものを使う）
 
 // 発音した瞬間にブロックを光らせるための一覧（再生と同じ作り）
 function visualEvents(remix, fromSec, toSec) {
@@ -85,23 +60,26 @@ function visualEvents(remix, fromSec, toSec) {
 }
 
 // 左上の今のゲーム（RHRE fresh の GameDisplayStage と同じく、アイコンとゲームの名前。名前は白に黒いふち）
-function drawGameDisplay(deps, st, sec, icons) {
-  if (!sec) return;
+function drawGameDisplay(deps, st, d, icons) {
+  if (!d) return;
   const g = st.v.ctx;
   const size = 28, x = 8, y = 8;
-  const icon = icons.get(sec.game.icon);
-  if (icon) {
+  g.save();
+  g.globalAlpha = d.alpha ?? 1; // フェードの途中
+  const icon = d.kind === 'custom' ? (d.texHash ? deps.displayImage?.(d.texHash) : null) : icons.get(d.game.icon);
+  if (icon && icon.naturalWidth) {
     g.save();
     g.imageSmoothingEnabled = false;
-    g.drawImage(icon, x, y, size, size);
+    const k = size / Math.max(icon.naturalWidth, icon.naturalHeight);
+    g.drawImage(icon, x + (size - icon.naturalWidth * k) / 2, y + (size - icon.naturalHeight * k) / 2, icon.naturalWidth * k, icon.naturalHeight * k);
     g.restore();
   }
-  const name = deps.gameInfo(sec.game.id)?.name || sec.game.name;
+  const name = d.kind === 'custom' ? (d.name || (d.texHash ? '' : '？？？')) : (deps.gameInfo(d.game.id)?.name || d.game.name);
+  if (!name) { g.restore(); return; }
   const fs = 17;
   const tx = x + size * 1.25;
   // 再生位置の文字とぶつからないように、入りきらない名前は横に縮める（RHRE fresh の drawCompressed と同じ考え）
   const maxW = Math.max(60, st.v.W * 0.3 - 10 - tx);
-  g.save();
   g.font = `700 ${fs}px ${deps.FONT}`;
   g.textAlign = 'left';
   g.textBaseline = 'middle';
@@ -180,10 +158,13 @@ async function buildFrames(deps, main, opts, flash) {
   const st = makeStage(deps, main, w, h, fromSec, opts);
   const vis = flash ? visualEvents(remix, fromSec, toSec) : [];
   // アイコンは最初のコマから出るように、全部読み終わってから描き始める
-  const iconUrls = [...new Set(remix.entities.filter((e) => e.game?.icon && e.type !== 'playalongEntity').map((e) => e.game.icon))];
+  const plan = displayPlan(remix, deps.gameInfo);
+  const iconUrls = [...new Set([
+    ...remix.entities.filter((e) => e.game?.icon && e.type !== 'playalongEntity').map((e) => e.game.icon),
+    ...plan.blocks.filter((b) => b.mode === 'game').map((b) => deps.gameLook?.(b.game)?.icon).filter(Boolean),
+  ])];
   const icons = new Map();
   await Promise.all(iconUrls.map(async (u) => { const img = await deps.loadIcon(u); if (img) icons.set(u, img); }));
-  const sections = gameSections(remix, deps.gameInfo);
   const lead = opts.lead ?? 0;
   let k = 0;
   // 動画の時刻 vt（秒）の絵を描く。最初の lead 秒は始める所で止まったまま（光らせない）。
@@ -205,7 +186,7 @@ async function buildFrames(deps, main, opts, flash) {
     st.v.draw(nowMs);
     if (opts.subs !== false) drawOverlay(deps, st, remix, beat);
     // 今のゲームは、再生が始まってから（最初に待っている間は出さない。RHRE fresh も止まっているときは出さない）
-    if (live && opts.game !== false) drawGameDisplay(deps, st, sectionAt(sections, beat), icons);
+    if (live && opts.game !== false) drawGameDisplay(deps, st, displayAt(plan, beat, (gid) => deps.gameLook?.(gid)), icons);
     drawSignature(deps, st);
   };
   // 書き出しのあと、今の画面の光り方の記録を空にする（動画用の時計の値が残らないように）

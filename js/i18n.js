@@ -413,17 +413,30 @@ const EN = {
   // 画面の遅れ（v1.23.0）
   "このブラウザでは遅れを測れません。再生しながら、つまみで合わせてください": "This browser can't measure the delay. Adjust the slider while playing.",
   "{n}ms にしました": "Set to {n} ms",
+  // みんなで編集のチャット（v1.24.0）
+  "ゆっくり送ってください（10 秒に 5 回まで）": "Please slow down (up to 5 messages every 10 seconds)",
+  "まだメッセージはありません": "No messages yet",
+  "みんなで編集の部屋にいるとき、チャットに書く（Enter で送る・Esc でやめる）": "In an Edit together room, write in the chat (Enter sends, Esc stops)",
+  // ゲームの表示・トラックの後ろのアイコン（v1.24.0）
+  "ゲームの表示": "Game display",
+  "表示を変える": "Change display",
+  "表示：{name}": "Show: {name}",
+  "画像あり": "Image set",
+  "隠す（フェード）": "Hide (fade)",
+  "隠す（すぐ消える）": "Hide (instantly)",
+  "RHRE Web だけ": "RHRE Web only",
+  "出すゲームを選ぶ": "Choose the game to show",
 };
 
 // 画面の言語。v は js/lang/ の訳を直したら上げる（古い訳を保存したままにしないため）
 export const LANGS = [
   { code: 'ja', name: '日本語' },
   { code: 'en', name: 'English' },
-  { code: 'zh-Hant', name: '繁體中文', v: 19 },
-  { code: 'ko', name: '한국어', v: 19 },
-  { code: 'es', name: 'Español', v: 19 },
-  { code: 'fr', name: 'Français', v: 19 },
-  { code: 'de', name: 'Deutsch', v: 19 },
+  { code: 'zh-Hant', name: '繁體中文', v: 22 },
+  { code: 'ko', name: '한국어', v: 22 },
+  { code: 'es', name: 'Español', v: 22 },
+  { code: 'fr', name: 'Français', v: 22 },
+  { code: 'de', name: 'Deutsch', v: 22 },
 ];
 const CODES = LANGS.map((l) => l.code);
 export const validLang = (l) => (CODES.includes(l) ? l : null);
@@ -586,6 +599,18 @@ const STATIC_EN = {
   "画面の遅れ（ワイヤレスイヤホン用）": "Screen delay (for wireless earphones)",
   "ワイヤレスイヤホンなどで音が遅れて聞こえるとき、再生バーやブロックが光る時刻を同じだけ遅らせて、音に合わせます。プレイアロングのボタンの判定は、「プレイアロング」のタイミング調整で合わせます。": "If you hear the sound late (for example with wireless earphones), the playback bar and block flashes are delayed by the same amount to match it. For Playalong button judging, use the timing offsets under Playalong.",
   "自動で合わせる": "Set automatically",
+  // みんなで編集のチャット
+  'チャット': 'Chat',
+  // ゲームの表示・トラックの後ろのアイコン（v1.24.0）
+  "ゲームの表示": "Game display",
+  "このブロックがある間だけ、プレゼンテーションと動画の左上の「今のゲーム」と、トラックの後ろのアイコンを変えます。音は鳴りません。ブロックが終わると、ふだんの表示に戻ります。": "While this block lasts, it changes the current game shown at the top left in presentation mode and videos, and the icons behind the tracks. It makes no sound. After the block ends, the usual display comes back.",
+  "ゲームを選んで出す": "Show a game you choose",
+  "名前と画像を決めて出す": "Show your own name and image",
+  "隠す（すぐ消える）": "Hide (instantly)",
+  "隠す（フェード）": "Hide (fade)",
+  "決める": "OK",
+  "トラックの後ろにゲームのアイコン": "Game icons behind the tracks",
+  "RHRE fresh の「ゲームの境界」と同じです。ゲームが続いている所ごとに、そのゲームのアイコンをトラックの後ろに薄く並べます。": "Same as \"Game boundaries\" in RHRE fresh. For each stretch where a game continues, its icon is shown faintly behind the tracks.",
 };
 
 export function applyStatic(root = document.body) {
@@ -627,4 +652,6 @@ const ATTR_EN = {
   '再生速度（ダブルタップで 1.0 に戻す）': 'Playback speed (double-tap to reset to 1.0)', '再生速度': 'Playback speed',
   '十字の上': 'D-pad up', '十字の下': 'D-pad down', '十字の左': 'D-pad left', '十字の右': 'D-pad right',
   'プレゼンテーションを終わる': 'Exit presentation', 'ファイル名': 'File name',
+  'メッセージ（120 文字まで）': 'Message (up to 120 characters)',
+  '出す名前（なくてもよい）': 'Name to show (optional)',
 };

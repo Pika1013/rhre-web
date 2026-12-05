@@ -2,6 +2,7 @@
 // 画面やリミックスのことは知らない（app.js が handlers で受け取る）。
 //  handlers：hello(you, back, song, room) ／ state(msg) ／ seeded() ／ ops(msg, mine) ／ sel(id, uids) ／ members(list) ／ song(info) ／ sig(from, data)
 //            waiting() ／ knock(id, nick) ／ room(info) ／ play(msg) ／ stop() ／ ask(id, nick, kind) ／ grant(kind, ok) ／ remix(id, nick) ／ err(code) ／ drop()
+//            chat(item) ／ chatlog(list) ／ chatslow()
 
 // 合言葉に使う文字（見分けにくい I・O・0・1 は使わない。サーバーと同じ）
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -111,6 +112,9 @@ export class RoomClient {
       case 'ask': this.h.ask?.(m.id, m.nick || '', m.kind); break;
       case 'grant': this.h.grant?.(m.kind, !!m.ok); break;
       case 'remix': this.h.remix?.(m.id, m.nick || ''); break;
+      case 'chat': this.h.chat?.(m); break;
+      case 'chatlog': this.h.chatlog?.(Array.isArray(m.list) ? m.list : []); break;
+      case 'chatslow': this.h.chatslow?.(); break;
       case 'time': {
         // 時計合わせ：行って帰ってくるのが一番速かったときの値を使う
         const now = Date.now();

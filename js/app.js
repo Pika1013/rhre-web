@@ -1,22 +1,23 @@
-import { loadRemix, loadRemixJSON, emptyRemixJSON, cleanName, isMulti, DEFAULT_DB_COMMIT, TempoMap, subtitleKind } from './remix.js?v=24';
+import { loadRemix, loadRemixJSON, emptyRemixJSON, cleanName, isMulti, DEFAULT_DB_COMMIT, TempoMap, subtitleKind } from './remix.js?v=25';
 import { analyzeTempo } from './tempo.js?v=2';
-import { AudioEngine, Player, Previewer, renderWav, renderMix, mixEndSec, detectOnset, rhreMusicLeadIn, stretchedBuffer } from './audio.js?v=28';
-import { customRegistry, gameFromJSON, parseLenientJSON } from './db.js?v=12';
-import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=65';
-import { EditorView, fmtTime, LABELS, applyTheme, FONT, setCanvasFont, loadIcon } from './view.js?v=48';
+import { AudioEngine, Player, Previewer, renderWav, renderMix, mixEndSec, detectOnset, rhreMusicLeadIn, stretchedBuffer } from './audio.js?v=29';
+import { customRegistry, gameFromJSON, parseLenientJSON } from './db.js?v=13';
+import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=69';
+import { EditorView, fmtTime, LABELS, applyTheme, FONT, setCanvasFont, loadIcon } from './view.js?v=49';
 import { makeZip, readZip } from './zip.js?v=6';
 import { PLAYALONG_GAME_ID, PlayalongJudge, WINDOW } from './playalong.js?v=4';
-import { canRenderFast, canRecord, renderVideoFast, recordVideoRealtime, makeVideoPreview } from './video.js?v=11';
-import { CHANGELOG } from './changelog.js?v=57';
+import { canRenderFast, canRecord, renderVideoFast, recordVideoRealtime, makeVideoPreview } from './video.js?v=12';
+import { CHANGELOG } from './changelog.js?v=60';
 import { GAME_NAMES_JA } from './gamenames.js?v=2';
-import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=5';
+import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=6';
 import { SongShare, songHash, canShareSongs } from './songshare.js?v=1';
 import { extractMp4Audio } from './mp4audio.js?v=1';
+import { DISPLAY_GAME_ID, DISPLAY_TYPE, DISPLAY_KEY, displayOf } from './gamedisplay.js?v=1';
 
 // みんなで編集のリンク（?room=合言葉）で開いたときの合言葉。iPhone の「ホーム画面に追加」の案内にも出す
 const LINK_ROOM = (() => { const c = cleanRoomCode(new URLSearchParams(location.search).get('room')); return isRoomCode(c) ? c : ''; })();
 
-const VERSION = '1.23.1';
+const VERSION = '1.24.0';
 const t2 = t; // ループの変数名 t と重ならないように
 const CUSTOM_GAME_ID = 'custom_web';
 const $ = (id) => document.getElementById(id);
@@ -139,8 +140,9 @@ const view = new EditorView($('view'), {
     if (presenting || playMode || mode === 'playing') return;
     if (ent.type === 'subtitleEntity') openTextEditor(ent);
     else if (ent.type === 'textureEntity') pickTexture(ent);
+    else if (ent.type === DISPLAY_TYPE) openDisplayEditor(ent);
   },
-  onRevealGame: (ent) => { if (!presenting && ent.game && !ent.game.id.startsWith('special')) showGameList(ent.game, ent.o); },
+  onRevealGame: (ent) => { if (!presenting && ent.game && !ent.game.id.startsWith('special') && ent.game.id !== DISPLAY_GAME_ID) showGameList(ent.game, ent.o); },
   validateResize: (ent, b, w) => !remix.collides(b, ent.track, w, ent.height, new Set([ent])),
   onResize: (ent, b, w) => {
     if (remix.collides(b, ent.track, w, ent.height, new Set([ent]))) { toast(t('ほかのブロックと重なるので、その長さにはできません'), 2500); return; }
@@ -180,6 +182,7 @@ const view = new EditorView($('view'), {
     setStatus(t('{n} 個を選択中', { n: view.selection.size }));
   },
   textureImage: (ent) => textureImages.get(ent.extra?.texHash) || null,
+  displayLabel: (ent) => displayLabelOf(ent),
   onSetMusicStart: (beat) => {
     if (!remix || playMode) return;
     // 秒を丸めると目盛りから少しずれるので、そのままの値で持つ
@@ -310,6 +313,10 @@ function updateTimebox(sec, beat) {
   $('beatText').textContent = `Beat ${beat.toFixed(3)}`;
 }
 
+// 今のゲームの表示（プレゼンテーション・動画の左上、トラックの後ろのアイコン）に使う部品
+view.displayDeps = { info: gameInfo, look: gameLook, image: (h) => textureImages.get(h) || null };
+view.gameBoundaries = !!settings.gameBoundaries;
+
 function describe(ent) {
   const parts = [];
   if (ent.game) parts.push(ent.o?.type === 'playalongEntity' ? t('プレイアロング') : gname(ent.game.name));
@@ -357,6 +364,7 @@ const PA_TEXT = {
 const paText = (o) => (o?.type === 'playalongEntity' && o.id ? PA_TEXT[o.id.slice(PLAYALONG_GAME_ID.length + 1)] : null);
 // 一覧やブロックに出す名前（日本語版ではプレイアロングを日本語に）
 function objName(o) {
+  if (o?.type === DISPLAY_TYPE) return t('ゲームの表示');
   const pt = paText(o);
   if (pt && getLang() === 'ja') return pt[0];
   return o?.name || o?.id || '';
@@ -556,7 +564,7 @@ function selectEntity(ent, additive) {
   if (sel.size === 1) {
     const e = [...sel][0];
     setStatus(describe(e));
-    if (!armed && e.game && !e.game.id.startsWith('special')) showGameList(e.game, e.o);
+    if (!armed && e.game && !e.game.id.startsWith('special') && e.game.id !== DISPLAY_GAME_ID) showGameList(e.game, e.o);
   } else if (sel.size > 1) setStatus(selectedWholeGroup() ? t('まとまり（{n} 個）を選択中', { n: sel.size }) : t('{n} 個を選択中', { n: sel.size }));
   else setStatus(armed ? armHint() : summaryText());
 }
@@ -583,12 +591,13 @@ function placeAt(o, beat, track) {
   updateCtxbar();
   setStatus(`${t('置きました')}：${describe(ent)}`);
   engine.loadSounds(remix.soundUrlsOf(o), remix.db);
-  if (o.game && !o.game.id.startsWith('special')) {
+  if (o.game && !o.game.id.startsWith('special') && o.game.id !== DISPLAY_GAME_ID) {
     settings.recent = [o.game.id, ...(settings.recent || []).filter((x) => x !== o.game.id)].slice(0, 30);
     saveSettings();
   }
   if (o.type === 'subtitleEntity') openTextEditor(ent);
   if (o.type === 'textureEntity') pickTexture(ent);
+  if (o.type === DISPLAY_TYPE) openDisplayEditor(ent);
   return true;
 }
 
@@ -858,6 +867,7 @@ function updateCtxbar() {
   // 字幕・画像を1つ選んでいるときは、それ専用のボタン
   if (one?.type === 'subtitleEntity') html += grp(`<button class="txtbtn" data-c="text"${playing ? ' disabled' : ''}>${esc(t('文字を編集'))}</button>`);
   if (one?.type === 'textureEntity') html += grp(`<button class="txtbtn" data-c="image"${playing ? ' disabled' : ''}>${esc(t('画像を選ぶ'))}</button>`);
+  if (one?.type === DISPLAY_TYPE) html += grp(`<button class="txtbtn" data-c="display"${playing ? ' disabled' : ''}>${esc(t('表示を変える'))}</button>`);
   // 音程・音量は、変えられるブロックがあるときだけ
   if (!sel.length || sel.some((e) => remix.canRepitch(e))) {
     // 画面揺れは、音程ではなく揺れの強さを % で（RHRE fresh の ShakeEntity.getTextForSemitone）
@@ -912,6 +922,7 @@ $('ctxbar').addEventListener('click', (e) => {
     case 'more': { const m = $('moreMenu'); if (!m.hidden) closeMore(); else openMore(e.target.closest('[data-c]')); break; }
     case 'text': openTextEditor([...view.selection][0]); break;
     case 'image': pickTexture([...view.selection][0]); break;
+    case 'display': openDisplayEditor([...view.selection][0]); break;
     case 'clear': multiSelect = false; pasteArmed = false; view.selection.clear(); view.dirty = true; if (armed) setArmed(null); else { view.armed = null; updateCtxbar(); setStatus(summaryText()); } break;
   }
 });
@@ -942,7 +953,7 @@ function usedGames() {
   const seen = new Map();
   if (!remix) return [];
   for (const e of remix.entities) {
-    if (!e.game || e.game.id.startsWith('special')) continue;
+    if (!e.game || e.game.id.startsWith('special') || e.game.id === DISPLAY_GAME_ID) continue;
     if (!seen.has(e.game.id)) seen.set(e.game.id, { id: e.game.id, name: e.game.name, first: e.beat });
   }
   return [...seen.values()];
@@ -1070,6 +1081,9 @@ const SPECIAL_SETS = [['special', ['endEntity']], ['specialVfx', ['subtitleEntit
 async function openSpecial() {
   const games = await Promise.all(SPECIAL_SETS.map(([id]) => remix.db.loadGame(id).catch(() => null)));
   const extra = SPECIAL_SETS.map(([id, types], i) => ({ title: games[i]?.name || id, objects: (games[i]?.objects || []).filter((o) => types.includes(o.type)) }));
+  // RHRE Web だけのブロック（ゲームの表示）
+  const dg = remix.db.games.get(DISPLAY_GAME_ID);
+  if (dg) extra.push({ title: t('RHRE Web だけ'), objects: dg.objects });
   showGameList({ id: '__special', name: t('特殊'), nameKey: '特殊', objects: [] }, null, null, extra);
 }
 
@@ -1163,7 +1177,7 @@ function renderListHead(game) {
 }
 
 // 一覧に出す項目と並び：パターンなど → Music Distortion（DJ School）→ キューなど
-const LIST_TYPES = ['endEntity', 'subtitleEntity', 'textureEntity', 'shakeEntity', 'playalongEntity', 'musicDistortEntity'];
+const LIST_TYPES = ['endEntity', 'subtitleEntity', 'textureEntity', 'shakeEntity', 'playalongEntity', 'musicDistortEntity', DISPLAY_TYPE];
 const listRank = (o) => (isMulti(o) ? 0 : o.type === 'musicDistortEntity' ? 1 : 2);
 function listObjects(objs, filter) {
   let out = objs.filter((o) => !o.hidden && (o.type === 'cue' || isMulti(o) || LIST_TYPES.includes(o.type)));
@@ -1398,7 +1412,8 @@ function buildRhref() {
   // 部屋でほかの人から届いた曲は、保存するファイルに入れない（曲を持っている人のファイルにだけ入る）
   const music = musicFile && !musicFile.fromRoom ? musicFile : null;
   const json = remix.toJSON(music);
-  const used = new Set(remix.entities.map((e) => e.extra?.texHash).filter(Boolean));
+  // 画像のブロックと、ゲームの表示のブロック（自分で決めた画像）が使う画像
+  const used = new Set(remix.entities.map((e) => (e.type === DISPLAY_TYPE ? displayOf(e).texHash : e.extra?.texHash)).filter(Boolean));
   json.textures = [...used];
   const files = [{ name: 'remix.json', data: new TextEncoder().encode(JSON.stringify(json)) }];
   if (music) files.push({ name: 'music.bin', data: music.bytes });
@@ -2183,6 +2198,7 @@ $('settingsBtn').addEventListener('click', () => {
   $('gameNamesSelect').value = settings.gameNamesJa ? 'ja' : 'en';
   $('playYanToggle').checked = settings.playYan !== false;
   $('roomNoticeToggle').checked = settings.roomNotice !== false;
+  $('gameBoundariesToggle').checked = !!settings.gameBoundaries;
   $('groupPatternsToggle').checked = !!settings.groupPatterns;
   $('avDelay').value = String(clamp(Number(settings.avDelay) || 0, 0, 500));
   $('avDelayVal').textContent = `${$('avDelay').value}ms`;
@@ -2248,6 +2264,13 @@ $('avAuto').addEventListener('click', async () => {
 $('groupPatternsToggle').addEventListener('change', () => {
   settings.groupPatterns = $('groupPatternsToggle').checked;
   saveSettings();
+});
+// トラックの後ろにゲームのアイコン（RHRE fresh の Game Boundaries。はじめはオフ）
+$('gameBoundariesToggle').addEventListener('change', () => {
+  settings.gameBoundaries = $('gameBoundariesToggle').checked;
+  saveSettings();
+  view.gameBoundaries = settings.gameBoundaries;
+  view.dirty = true;
 });
 // 公開の部屋のお知らせ（はじめは出す）
 $('roomNoticeToggle').addEventListener('change', () => {
@@ -2371,6 +2394,9 @@ function videoDeps() {
     version: VERSION,
     // 左上に出すゲームの名前（言語違いはまとめた名前）と、出さないゲーム（特殊・カウントなど）か
     gameInfo,
+    // ゲームの表示ブロックで出すゲームと、自分で決めた画像
+    gameLook,
+    displayImage: (h) => textureImages.get(h) || null,
   };
 }
 function refreshVideoMsg() {
@@ -2665,6 +2691,13 @@ window.addEventListener('keydown', (e) => {
   const mod = e.ctrlKey || e.metaKey;
   const key = e.key.toLowerCase();
   const stopped = !playMode && mode !== 'playing';
+  // みんなで編集の部屋にいるとき：Enter でチャットに書き始める（畳んでいれば開く。Enter で送る・Esc でやめる）
+  if (e.key === 'Enter' && !mod && !e.altKey && !e.shiftKey && tag !== 'BUTTON' && !playMode && !modalOpen() && room.active && !$('roomChat').hidden) {
+    e.preventDefault();
+    if (!roomChatOpen()) setRoomChatOpen(true);
+    $('roomChatInput').focus();
+    return;
+  }
   // 押しっぱなしで何度も動くのは、移動・元に戻す・やり直す・削除だけ（ほかは RHRE fresh と同じく 1 回押して 1 回）
   const once = !e.repeat;
   // 左右に動く（押している間。A・D・矢印。プレイモードの間はゲームの操作に使う）
@@ -2782,6 +2815,7 @@ const EDIT_KEYS = [
   [['Mod+N', 'Mod+O', 'Mod+S', 'Mod+E'], '新規作成・開く・保存・音声のみ書き出す'],
   [['Esc'], '選ぶのをやめる・置くのをやめる・プレゼンテーションモードを終わる'],
   [['Insert', 'P'], '選んだブロックをパターンとして保存'],
+  [['Enter'], 'みんなで編集の部屋にいるとき、チャットに書く（Enter で送る・Esc でやめる）'],
   [['Tab'], 'ホイールで変えるものを、音程と音量で切り替える'],
   [['@右クリック'], '再生を始める位置（緑の旗）を動かす（1 つだけ選んでいる字幕・画像のブロックの上なら、文字の編集・画像を選ぶ）'],
   [['@中クリック', 'Mod+@右クリック'], '音楽の開始位置（赤い旗）を動かす（Shift で目盛りに合わせない）。ブロックの上なら、そのゲームを一覧で開く'],
@@ -2914,11 +2948,68 @@ $('imageInput').addEventListener('change', async (e) => {
     const hash = Array.from(crypto.getRandomValues(new Uint8Array(10)), (b) => b.toString(16).padStart(2, '0')).join('');
     extraFiles.push({ name: `${hash}.png`, data: bytes });
     await addTextureImage(hash, bytes);
-    edit(() => { ent.extra = { ...ent.extra, texHash: hash }; });
+    if (ent.type === DISPLAY_TYPE) {
+      const open = !$('displayModal').hidden && displayTarget === ent;
+      setDisplay(ent, { mode: 'custom', texHash: hash, name: open ? cleanDisplayName($('dispName').value) : displayOf(ent).name });
+      if (open) $('dispImageState').textContent = t('画像あり');
+    } else edit(() => { ent.extra = { ...ent.extra, texHash: hash }; });
   } catch (_) {
     toast(t('この画像は読み込めませんでした'), 3000);
   }
 });
+
+// ---- ゲームの表示（RHRE Web だけ）：ブロックがある間だけ、プレゼンテーション・動画の左上の今のゲームと、
+// トラックの後ろのアイコンを変える（js/gamedisplay.js）。ゲームを選んで出す・名前と画像を決めて出す・隠す（すぐ・フェード）
+let displayTarget = null;
+const cleanDisplayName = (s) => [...String(s || '').replace(/[\u0000-\u001f\u007f]/g, '').trim()].slice(0, 40).join('');
+function displayLabelOf(ent) {
+  const d = displayOf(ent);
+  const what = d.mode === 'game' ? t('表示：{name}', { name: gameLook(d.game)?.name || '？' })
+    : d.mode === 'custom' ? t('表示：{name}', { name: d.name || (d.texHash ? t('画像') : '？？？') })
+      : d.fade ? t('隠す（フェード）') : t('隠す（すぐ消える）');
+  return `${t('ゲームの表示')}\n${what}`;
+}
+function setDisplay(ent, patch) {
+  if (!ent) return;
+  if (edit(() => { ent.extra = { ...ent.extra, [DISPLAY_KEY]: { ...displayOf(ent), ...patch } }; })) setStatus(describe(ent));
+}
+function markDisplayMode(m) {
+  for (const b of $('displayModal').querySelectorAll('[data-m]')) b.classList.toggle('on', b.dataset.m === m);
+}
+function openDisplayEditor(ent) {
+  if (!ent || ent.type !== DISPLAY_TYPE) return;
+  displayTarget = ent;
+  const d = displayOf(ent);
+  markDisplayMode(d.mode === 'hide' ? (d.fade ? 'fade' : 'hide') : d.mode);
+  $('dispCustom').hidden = d.mode !== 'custom';
+  $('dispName').value = d.name;
+  $('dispImageState').textContent = d.texHash ? t('画像あり') : '';
+  $('displayModal').hidden = false;
+}
+function closeDisplayEditor() { $('displayModal').hidden = true; displayTarget = null; }
+$('displayModal').addEventListener('click', (e) => {
+  const m = e.target.closest('[data-m]')?.dataset.m;
+  const ent = displayTarget;
+  if (!m || !ent) return;
+  if (m === 'hide' || m === 'fade') { setDisplay(ent, { mode: 'hide', fade: m === 'fade' }); closeDisplayEditor(); }
+  else if (m === 'game') {
+    const cur = displayOf(ent).game;
+    closeDisplayEditor();
+    openIconChooser(cur, (gid) => setDisplay(ent, { mode: 'game', game: gid }));
+  } else if (m === 'custom') {
+    markDisplayMode('custom');
+    $('dispCustom').hidden = false;
+    $('dispName').focus();
+  }
+});
+$('dispImage').addEventListener('click', () => { if (displayTarget) pickTexture(displayTarget); });
+$('dispOk').addEventListener('click', () => {
+  const ent = displayTarget;
+  closeDisplayEditor();
+  if (ent) setDisplay(ent, { mode: 'custom', name: cleanDisplayName($('dispName').value) });
+});
+$('dispName').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); $('dispOk').click(); } });
+$('dispClose').addEventListener('click', closeDisplayEditor);
 
 function addTextureImage(hash, bytes) {
   return new Promise((res) => {
@@ -2982,7 +3073,7 @@ function patternDataOf(sel) {
     const j = remix.entToJSON(e);
     j.beat = e.beat - minB;
     j.track = e.track - minT;
-    const h = e.type === 'textureEntity' ? e.extra?.texHash : null;
+    const h = e.type === 'textureEntity' ? e.extra?.texHash : e.type === DISPLAY_TYPE ? displayOf(e).texHash || null : null;
     const f = h && !withTex.has(h) ? extraFiles.find((x) => x.name === `${h}.png`) : null;
     if (f) { j._textureData_hash = h; j._textureData_data = bytesToB64(f.data); withTex.add(h); }
     return j;
@@ -3239,6 +3330,8 @@ $('patternOk').addEventListener('click', commitPatternDialog);
 // 本人の希望で同じグループを 1 つのアイコンにして左上に種類の数を出し、押すとアイコンの上に版を並べて選ぶ（絵文字の肌の色を選ぶ形）
 const ICON_TABS = SERIES_TABS.filter(([k]) => ['tengoku', 'ds', 'fever', 'megamix', 'groove', 'side', 'other'].includes(k));
 let iconTab = 'tengoku';
+let iconPick = null; // パターン以外で使うとき：{ current（今の id）, onPick(id) }
+const iconCurrent = () => (iconPick ? iconPick.current : patternIcon);
 function renderIconPicker() {
   const tabs = $('iconTabs');
   tabs.textContent = '';
@@ -3273,13 +3366,23 @@ function renderIconPicker() {
   }
   const grid = $('iconGrid');
   grid.textContent = '';
-  const choose = (k) => { patternIcon = k.ids.includes(patternIcon) ? patternIcon : k.id; showPatternIcon(); closeIconPop(); $('iconModal').hidden = true; };
+  const choose = (k) => {
+    if (iconPick) {
+      const p = iconPick;
+      iconPick = null;
+      closeIconPop();
+      $('iconModal').hidden = true;
+      p.onPick(k.ids.includes(p.current) ? p.current : k.id);
+      return;
+    }
+    patternIcon = k.ids.includes(patternIcon) ? patternIcon : k.id; showPatternIcon(); closeIconPop(); $('iconModal').hidden = true;
+  };
   for (const { kinds } of tiles) {
     // 今のアイコンがこのグループの版なら、その版のアイコンを出す
-    const cur = kinds.find((k) => k.ids.includes(patternIcon)) || kinds[0];
+    const cur = kinds.find((k) => k.ids.includes(iconCurrent())) || kinds[0];
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'game' + (cur.ids.includes(patternIcon) ? ' sel' : '');
+    b.className = 'game' + (cur.ids.includes(iconCurrent()) ? ' sel' : '');
     b.title = kinds.length > 1 ? kinds.map((k) => k.title).join(' / ') : cur.title;
     b.setAttribute('aria-label', b.title);
     b.appendChild(gameIconImg(cur.id, ''));
@@ -3298,6 +3401,8 @@ function renderIconPicker() {
   if (!tiles.length) grid.innerHTML = `<div class="empty">${esc(t('見つかりませんでした。'))}</div>`;
 }
 $('patternIconBtn').addEventListener('click', () => {
+  iconPick = null;
+  $('iconNone').hidden = false;
   // 今のアイコンのシリーズを開く
   const g = gamesIndex.find((x) => x.id === patternIcon);
   if (g) iconTab = g.noDisplay || g.series === 'other' ? 'other' : (ICON_TABS.some(([k]) => k === g.series) ? g.series : iconTab);
@@ -3311,6 +3416,20 @@ $('patternIconBtn').addEventListener('click', () => {
   requestAnimationFrame(() => $('iconGrid').querySelector('.sel')?.scrollIntoView({ block: 'nearest' }));
 });
 $('iconSearch').addEventListener('input', renderIconPicker);
+// ゲームの表示：出すゲームを選ぶ（アイコンの一覧を使う。「アイコンなし」は出さない）
+function openIconChooser(current, onPick) {
+  iconPick = { current, onPick };
+  const g = gamesIndex.find((x) => x.id === current);
+  if (g) iconTab = g.noDisplay || g.series === 'other' ? 'other' : (ICON_TABS.some(([k]) => k === g.series) ? g.series : iconTab);
+  $('iconSearch').value = '';
+  $('iconTitle').textContent = t('出すゲームを選ぶ');
+  $('iconSearch').placeholder = t('検索');
+  $('iconNone').hidden = true;
+  $('iconCancel').textContent = t('やめる');
+  renderIconPicker();
+  $('iconModal').hidden = false;
+  requestAnimationFrame(() => $('iconGrid').querySelector('.sel')?.scrollIntoView({ block: 'nearest' }));
+}
 
 // 同じグループの版を、押したアイコンの上に横に並べる（最初が標準の版、仕切りのあとにほかの版）。入らなければ下に
 let iconPopFor = null;
@@ -3321,7 +3440,7 @@ function openIconPop(anchor, kinds, choose) {
     if (i === 1) { const sep = document.createElement('span'); sep.className = 'ip-sep'; pop.appendChild(sep); }
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'game' + (k.ids.includes(patternIcon) ? ' sel' : '');
+    b.className = 'game' + (k.ids.includes(iconCurrent()) ? ' sel' : '');
     b.title = k.title;
     b.setAttribute('aria-label', k.title);
     b.appendChild(gameIconImg(k.id, ''));
@@ -3330,7 +3449,7 @@ function openIconPop(anchor, kinds, choose) {
   });
   const name = document.createElement('div');
   name.className = 'ip-name';
-  name.textContent = (kinds.find((k) => k.ids.includes(patternIcon)) || kinds[0]).title;
+  name.textContent = (kinds.find((k) => k.ids.includes(iconCurrent())) || kinds[0]).title;
   pop.appendChild(name);
   // 指を乗せた・マウスを乗せた版の名前を下に出す
   for (const b of pop.querySelectorAll('.game')) b.addEventListener('pointerenter', () => { name.textContent = b.title; });
@@ -3358,7 +3477,7 @@ document.addEventListener('pointerdown', (e) => {
 });
 $('iconGrid').addEventListener('scroll', closeIconPop);
 $('iconNone').addEventListener('click', () => { patternIcon = null; showPatternIcon(); closeIconPop(); $('iconModal').hidden = true; });
-$('iconCancel').addEventListener('click', () => { closeIconPop(); $('iconModal').hidden = true; });
+$('iconCancel').addEventListener('click', () => { iconPick = null; closeIconPop(); $('iconModal').hidden = true; });
 $('patternCancel').addEventListener('click', closePatternDialog);
 $('patternDel').addEventListener('click', () => {
   const p = patternEditing;
@@ -3797,6 +3916,13 @@ function gameInfo(gid) {
   if (cg) return { name: cg.id === CUSTOM_GAME_ID ? cg.name : (cg.group || cg.name), noDisplay: !!cg.noDisplay };
   const g = gamesIndex.find((x) => x.id === gid);
   return g ? { name: gname(g.group || g.name), noDisplay: !!g.noDisplay } : null;
+}
+// ゲームの表示ブロックで出すゲーム：名前（言語違いはまとめた名前）とアイコンの場所
+function gameLook(gid) {
+  const gi = gid ? gameInfo(gid) : null;
+  if (!gi) return null;
+  const cg = customGameById(gid);
+  return { id: gid, name: gi.name, icon: cg ? cg.icon : gameIconUrl(gid) };
 }
 function placeGameDisplay() {
   if (!presenting) return;
@@ -5157,7 +5283,7 @@ function guideRender() {
 function guideGo(step) {
   guide.step = step;
   if (step === 'cues' && view.snap !== 0.5) { setSnap(0.5); toast(t('置きやすいように、Snap を 1/2 にしました'), 2500, 'info'); }
-  if (step === 'cues') guide.placed = remix?.entities.some((e) => e.o && !e.game?.id?.startsWith('special') && e.type !== 'playalongEntity');
+  if (step === 'cues') guide.placed = remix?.entities.some((e) => e.o && !e.game?.id?.startsWith('special') && e.type !== 'playalongEntity' && e.type !== DISPLAY_TYPE);
   guideRender();
   if (step === 'start') setStatus(t('赤い旗を動かして、曲の頭を合わせよう'));
   if (step === 'tempo') setTimeout(guideCheck, 0); // もともと同じテンポなら、そのまま次へ
@@ -5187,7 +5313,7 @@ function positionCoachRing() {
 function guideCheck() {
   if (!guide.on || !remix) return;
   if (guide.step === 'tempo' && guide.bpm && Math.abs(remix.tempo.tempoAt(0) - guide.bpm) < 0.005) { guideGo('start'); toast(t('テンポが合いました！'), 2000, 'info'); return; }
-  if (guide.step === 'cues' && !guide.placed && remix.entities.some((e) => e.o && !e.game?.id?.startsWith('special') && e.type !== 'playalongEntity')) { guide.placed = true; guideRender(); return; }
+  if (guide.step === 'cues' && !guide.placed && remix.entities.some((e) => e.o && !e.game?.id?.startsWith('special') && e.type !== 'playalongEntity' && e.type !== DISPLAY_TYPE)) { guide.placed = true; guideRender(); return; }
   if (guide.step === 'end' && remix.hasEndEntity) { guideGo('export'); return; }
 }
 function guideOnExport() { if (guide.on && guide.step === 'export') guideGo('done'); }
@@ -5253,7 +5379,7 @@ window.addEventListener('resize', () => { if (guide.on) requestAnimationFrame(po
   const X_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   const CLOSERS = {
     menuModal: '[data-act="close"]', markerModal: '#markerCancel', textModal: '#textCancel', saveNameModal: '#saveNameCancel',
-    tracksModal: '#tracksCancel', patternModal: '#patternCancel', iconModal: '#iconCancel', musicModal: '#musicCancel', confirmModal: '#confirmCancel', exportModal: '#exportClose',
+    tracksModal: '#tracksCancel', patternModal: '#patternCancel', iconModal: '#iconCancel', displayModal: '#dispClose', musicModal: '#musicCancel', confirmModal: '#confirmCancel', exportModal: '#exportClose',
     saveModal: '#saveClose', settingsModal: '#settingsClose', helpModal: '#helpClose', videoModal: '#videoClose', videoOptModal: '#voClose', newsModal: '#newsClose',
     songModal: '#songCancel', roomModal: '#roomClose', tempoAskModal: '#tempoAskSkip', tapTempoModal: '#tapClose', errModal: '#errOk', keysModal: '#keysOk', editKeysModal: '#editKeysClose',
   };
@@ -5787,6 +5913,8 @@ const room = {
   get: { busy: false, pct: 0, failed: false, tried: new Set() },
   share: null,
   sentHave: '',
+  chat: [], // チャット（部屋の中だけ。抜けたら消す）
+  unread: 0, // チャットを畳んでいる間に届いたメッセージの数
   shareAsked: false,
   uiAt: 0,
   // 第 3 段階：公開の部屋・入りたい人・みんなで再生
@@ -5929,7 +6057,7 @@ function roomSendIcons() {
   const count = new Map();
   for (const e of remix.entities) {
     const id = e.game?.id;
-    if (!id || id.startsWith('special') || id.startsWith('custom') || e.game.isCustom) continue;
+    if (!id || id.startsWith('special') || id.startsWith('custom') || id === DISPLAY_GAME_ID || e.game.isCustom) continue;
     count.set(id, (count.get(id) || 0) + 1);
   }
   const icons = [...count.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([id]) => id);
@@ -6233,6 +6361,20 @@ const roomHandlers = {
     if (room.together && mode === 'playing') stopPlayback();
     room.together = false;
   },
+  // チャット：畳んでいれば、「チャット」の横に届いた数を出す
+  chat(m) {
+    roomChatAdd(m);
+    if (!roomChatOpen() && m.id !== room.you?.id) {
+      room.unread++;
+      renderRoomChatHead();
+    }
+  },
+  chatlog(list) {
+    room.chat = [];
+    for (const m of list) roomChatAdd(m, true);
+    renderRoomChat();
+  },
+  chatslow() { toast(t('ゆっくり送ってください（10 秒に 5 回まで）'), 2500, 'info'); },
   state(m) {
     const st = room.state || (room.state = { g: null, ents: [] });
     if (m.g) st.g = m.g;
@@ -6374,6 +6516,11 @@ function roomStarted() {
 
 function leaveRoom(reason) {
   const was = room.active;
+  room.chat = [];
+  room.unread = 0;
+  $('roomChatInput').value = '';
+  $('roomChatInput').blur();
+  renderRoomChat();
   room.client?.leave();
   room.client = null;
   room.active = false;
@@ -6443,6 +6590,81 @@ async function askBeforeRoomRemix() {
   confirmBox(t('部屋に入る前のリミックス'), t('部屋に入ったままアプリを閉じたので、入る前のリミックスを取ってあります。そちらに戻りますか？「今のリミックスを続ける」を押すと、取ってあったリミックスは消えます。'), t('前のリミックスに戻る'),
     () => roomUnstash(true), () => roomUnstash(false), t('今のリミックスを続ける'));
 }
+
+// ---- チャット（v1.24.0）：部屋の人どうしの短いメッセージ（120 文字まで）。部屋にいる間、編集画面の右下に小さく出す。
+// 上の「チャット」を押すと畳む・開く（settings.roomChatOpen）。パソコンは Enter で書き始める（Enter で送る・Esc でやめる）。
+// #roomChat は描き直さない（書きかけが消えないよう、中の一覧だけ書き換える）
+const ROOM_CHAT_MAX = 120;
+const roomChatOpen = () => settings.roomChatOpen !== false;
+function roomChatAdd(m, quiet = false) {
+  if (!m || typeof m.text !== 'string') return;
+  room.chat.push({ id: m.id, nick: m.nick || '', color: Number(m.color) || 0, text: m.text, at: m.at || Date.now() });
+  if (room.chat.length > 100) room.chat.splice(0, room.chat.length - 100);
+  if (!quiet) renderRoomChat();
+}
+const chatTime = (ms) => { const d = new Date(ms); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+function renderRoomChatHead() {
+  const open = roomChatOpen();
+  $('roomChat').classList.toggle('collapsed', !open);
+  $('roomChatToggle').setAttribute('aria-expanded', String(open));
+  const u = $('roomChatUnread');
+  u.hidden = open || !room.unread;
+  u.textContent = room.unread > 99 ? '99+' : String(room.unread);
+}
+function renderRoomChat() {
+  renderRoomChatHead();
+  const log = $('roomChatLog');
+  const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 24;
+  log.textContent = '';
+  if (!room.chat.length) {
+    const p = document.createElement('div');
+    p.className = 'rc-empty';
+    p.textContent = t('まだメッセージはありません');
+    log.appendChild(p);
+    return;
+  }
+  for (const m of room.chat) {
+    const row = document.createElement('div');
+    row.className = 'rc-line' + (m.id === room.you?.id ? ' mine' : '');
+    const time = document.createElement('span');
+    time.className = 'rc-time';
+    time.textContent = chatTime(m.at);
+    const dot = document.createElement('span');
+    dot.className = 'room-dot';
+    dot.style.background = PEER_COLORS[m.color % PEER_COLORS.length];
+    const who = document.createElement('b');
+    who.textContent = m.nick || t('名前なし');
+    const text = document.createElement('span');
+    text.textContent = m.text;
+    row.append(time, dot, who, text);
+    log.appendChild(row);
+  }
+  if (atBottom) log.scrollTop = log.scrollHeight;
+}
+function setRoomChatOpen(open) {
+  settings.roomChatOpen = open;
+  saveSettings();
+  if (open) room.unread = 0; // 開いたら読んだことにする
+  renderRoomChatHead();
+  if (open) $('roomChatLog').scrollTop = $('roomChatLog').scrollHeight;
+  else $('roomChatInput').blur();
+}
+$('roomChatToggle').addEventListener('click', () => setRoomChatOpen(!roomChatOpen()));
+const roomChatTimes = []; // 自分が送った時刻（10 秒に 5 回まで。サーバーも同じように数える）
+function roomSendChat() {
+  const inp = $('roomChatInput');
+  const text = [...inp.value.trim()].slice(0, ROOM_CHAT_MAX).join('');
+  if (!text || !room.active || !room.client) return;
+  const now = Date.now();
+  while (roomChatTimes.length && now - roomChatTimes[0] >= 10_000) roomChatTimes.shift();
+  if (roomChatTimes.length >= 5) { roomHandlers.chatslow(); return; } // 書いた文は消さない
+  if (room.client.send({ t: 'chat', text })) { roomChatTimes.push(now); inp.value = ''; }
+}
+$('roomChatInput').addEventListener('keydown', (e) => {
+  if (e.isComposing) return;
+  if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); roomSendChat(); }
+  else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); e.target.blur(); } // 編集に戻る
+});
 
 // ---- 曲（第 2 段階）：端末どうしで直接送る（js/songshare.js）。サーバーには曲の名前・大きさ・目印だけ
 // 部屋で送るのは「送る形」：.mp4・.mov などの動画なら、音声だけを取り出した .m4a（js/mp4audio.js。音は作り直さないので、
@@ -6633,6 +6855,9 @@ function renderRoomUi() {
       if (room.get.busy) badge.append(` ・${t('曲 {p}%', { p: Math.floor(room.get.pct * 100) })}`);
     }
   }
+  const chatOn = !!(room.client && room.active); // チャットは部屋に入っている間だけ
+  if (chatOn && $('roomChat').hidden) renderRoomChat();
+  $('roomChat').hidden = !chatOn;
   const body = $('roomBody');
   body.textContent = '';
   const el = (tag, cls, text) => { const x = document.createElement(tag); if (cls) x.className = cls; if (text != null) x.textContent = text; return x; };

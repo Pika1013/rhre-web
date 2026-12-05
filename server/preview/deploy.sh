@@ -10,7 +10,8 @@
 #   アイコンは server/preview/icons。作り直すときは make-icons.swift）
 # ・PREVIEW_DEMO=名前 を付けて動かすと、URL に ?demo=名前 を付けなくても、そのお試しが出る
 #   （ホーム画面のアプリは URL の ? のあとが消えるため）。例：PREVIEW_DEMO=roomnotice server/preview/deploy.sh
-# ・オンライン人数と、みんなで編集のサーバーは本番の住所からしか受け付けないので、確認用のページでは動かない
+# ・オンライン人数のサーバーは本番の住所からしか受け付けないので、確認用のページでは動かない
+# ・みんなで編集は、確認用の部屋のサーバー（rhre-web-room-preview）につなぐ。本番の部屋とは別で、本番の人には見えない
 set -e
 cd "$(dirname "$0")/../.."
 
@@ -19,6 +20,16 @@ OUT="$WORK/site"
 mkdir -p "$OUT"
 cp -R index.html sw.js version.json manifest.webmanifest LICENSE js assets data icons samples en "$OUT/"
 cp server/preview/icons/*.png "$OUT/icons/"
+# 「みんなで編集」は、本番の部屋のサーバーではなく確認用の部屋のサーバー（server/room/wrangler.preview.toml）につなぐ
+python3 -I - "$OUT/js/app.js" <<'PY'
+import pathlib, sys
+p = pathlib.Path(sys.argv[1])
+s = p.read_text(encoding='utf-8')
+old = "'wss://rhre-web-room.pika1013.workers.dev/ws'"
+if s.count(old) != 1:
+    sys.exit('app.js の部屋のサーバーの住所を書き換えられませんでした')
+p.write_text(s.replace(old, "'wss://rhre-web-room-preview.pika1013.workers.dev/ws'"), encoding='utf-8')
+PY
 
 python3 -I - "$OUT" "${PREVIEW_DEMO:-}" <<'PY'
 import json, pathlib, re, sys

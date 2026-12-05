@@ -1,7 +1,8 @@
 // .rhref（remix.json）の解釈。テンポ・パターン展開・音の鳴らし方は RHRE fresh 本体と同じ規則に合わせてある。
 
 import { readZip } from './zip.js?v=6';
-import { SFXDatabase } from './db.js?v=12';
+import { SFXDatabase } from './db.js?v=13';
+import { DISPLAY_TYPE, DISPLAY_GAME_ID } from './gamedisplay.js?v=1';
 
 // ---------------------------------------------------------------- テンポ（徐々の変化とスウィング込み）
 
@@ -159,7 +160,7 @@ class Model {
       case 'keepTheBeat': return true;
       case 'pattern': case 'equidistant': case 'randomCue': case 'multiCue': return !!o.stretchable;
       case 'pitchDependent': return this.options(o).some((c) => { const x = this.db.get(c.id); return x?.type === 'cue' && !!x.stretchable; });
-      case 'subtitleEntity': case 'textureEntity': case 'shakeEntity': case 'musicDistortEntity': return true;
+      case 'subtitleEntity': case 'textureEntity': case 'shakeEntity': case 'musicDistortEntity': case DISPLAY_TYPE: return true;
       case 'playalongEntity': return !!o.stretchable;
       default: return false;
     }
@@ -175,6 +176,7 @@ class Model {
   defaultWidth(o) {
     if (o.type === 'multiCue' && Number(o.width) > 0) return Number(o.width);
     if (o.type === 'subtitleEntity' || o.type === 'textureEntity' || o.type === 'shakeEntity' || o.type === 'musicDistortEntity') return 1;
+    if (o.type === DISPLAY_TYPE) return 4; // ゲームの表示：はじめは 1 小節ぶん
     return this.duration(o);
   }
 
@@ -405,7 +407,9 @@ export const newUid = () => Array.from(crypto.getRandomValues(new Uint8Array(8))
 const ROOM_GLOBALS = ['tempoTrackers', 'musicVolumes', 'timeSignatures', 'musicStartSec', 'defaultTempo', 'trackCount'];
 // 字幕の種類：subtitle（字幕）・songTitle（曲名）・songArtist（アーティスト名）。RHRE fresh の Subtitle.SubtitleType
 export const subtitleKind = (ent) => (ent.o?.subtitleType === 'songTitle' || ent.o?.subtitleType === 'songArtist' ? ent.o.subtitleType : 'subtitle');
-const SOUNDLESS_SPECIAL = new Set(['endEntity', 'subtitleEntity', 'shakeEntity', 'textureEntity', 'tapeMeasure', 'playalongEntity', 'musicDistortEntity', 'pitchBenderEntity']);
+const SOUNDLESS_SPECIAL = new Set(['endEntity', 'subtitleEntity', 'shakeEntity', 'textureEntity', 'tapeMeasure', 'playalongEntity', 'musicDistortEntity', 'pitchBenderEntity', DISPLAY_TYPE]);
+// ゲームの表示（RHRE Web だけ）は、RHRE fresh が読まない rhreWebGameDisplays に分けて保存する（RHRE fresh で開いても MISSING ENTITY にならない）
+const isDisplayJSON = (e) => typeof e?.datamodel === 'string' && e.datamodel.startsWith(`${DISPLAY_GAME_ID}_`);
 
 export class Remix {
   constructor(raw, db) {
@@ -434,7 +438,8 @@ export class Remix {
       .sort((a, b) => a.beat - b.beat);
     if (!this.timeSignatures.length || this.timeSignatures[0].beat > 0) this.timeSignatures.unshift({ beat: 0, perMeasure: 4, unit: 4 });
     this.otherEntities = (raw.entities || []).filter((e) => !e.datamodel);
-    this.entities = (raw.entities || []).filter((e) => e.datamodel).map((e) => this.entFromJSON(e));
+    const displays = Array.isArray(raw.rhreWebGameDisplays) ? raw.rhreWebGameDisplays.filter(isDisplayJSON) : [];
+    this.entities = [...(raw.entities || []).filter((e) => e.datamodel), ...displays].map((e) => this.entFromJSON(e));
     this.rebuild();
   }
 
@@ -483,6 +488,7 @@ export class Remix {
   }
 
   rebuild() {
+    this.rev = (this.rev || 0) + 1; // 作り直した回数（今のゲームの表示の作り直しに使う）
     this.model.clearCaches();
     this.tempo = new TempoMap(this.tempoTrackers, this.defaultTempo);
     this.missing = new Set();
@@ -678,7 +684,10 @@ export class Remix {
     out.midiInstruments = this.raw.midiInstruments ?? 0;
     out.musicData = music ? { present: true, filename: music.filename, extension: music.extension } : { present: false };
     out.textures = this.raw.textures || [];
-    out.entities = [...this.entities.map((e) => this.entToJSON(e)), ...this.otherEntities];
+    const all = this.entities.map((e) => this.entToJSON(e));
+    out.entities = [...all.filter((e) => !isDisplayJSON(e)), ...this.otherEntities];
+    const displays = all.filter(isDisplayJSON);
+    if (displays.length) out.rhreWebGameDisplays = displays; else delete out.rhreWebGameDisplays;
     out.trackers = {
       ...(this.raw.trackers || {}),
       tempos: {

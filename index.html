@@ -677,6 +677,43 @@
   #roomNotice .rn-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: #3fd16b; }
   #roomNotice .rn-text { overflow: hidden; text-overflow: ellipsis; }
   .presenting #roomNotice, .pa-playing #roomNotice { display: none; }
+  /* ゲームの表示（RHRE Web だけのブロック）の画面 */
+  .disp-modes { display: grid; gap: 6px; margin: 8px 0 6px; }
+  .disp-modes .btn.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  #dispName { display: block; width: 100%; height: 36px; margin: 4px 0 2px; padding: 0 10px; box-sizing: border-box; border-radius: 6px; border: 1px solid #4a4a4a; background: #1d1d1d; color: var(--text); font: inherit; font-size: 15px; }
+  :root[data-theme="light"] #dispName { background: #fff; border-color: #c3c9d1; }
+  /* みんなで編集のチャット：部屋にいる間、編集画面の右下に小さく。半透明の暗い背景。上の「チャット」を押すと畳む・開く */
+  #roomChat {
+    position: absolute; right: 6px; bottom: 6px; z-index: 4; width: min(220px, 38vw); box-sizing: border-box;
+    display: flex; flex-direction: column; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(18, 18, 18, 0.66); color: #fff; font-size: 12px; line-height: 1.4;
+  }
+  #roomChat[hidden] { display: none; }
+  #roomChat.collapsed { width: auto; }
+  #roomChatToggle {
+    display: flex; align-items: center; gap: 5px; height: 20px; padding: 0 5px 0 8px; border: 0; background: none;
+    color: #d8d8d8; font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  }
+  #roomChatToggle svg { width: 14px; height: 14px; margin-left: auto; stroke: currentColor; stroke-width: 2.4; fill: none; }
+  #roomChat.collapsed #roomChatToggle svg { transform: rotate(180deg); }
+  #roomChatUnread {
+    min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box; border-radius: 8px;
+    background: #e0443e; color: #fff; font-size: 10px; line-height: 16px; text-align: center;
+  }
+  #roomChatUnread[hidden] { display: none; }
+  #roomChat.collapsed #roomChatBody { display: none; }
+  #roomChatLog { max-height: min(88px, 20vh); overflow-y: auto; overscroll-behavior: contain; padding: 0 8px 4px; }
+  #roomChatLog .rc-line { padding: 1px 0; overflow-wrap: anywhere; }
+  #roomChatLog .rc-time { margin-right: 4px; font-size: 10px; opacity: 0.55; }
+  #roomChatLog .room-dot { width: 7px; height: 7px; margin-right: 3px; vertical-align: 0; }
+  #roomChatLog b { margin-right: 5px; opacity: 0.8; }
+  #roomChatLog .rc-empty { opacity: 0.55; }
+  #roomChatInput {
+    display: block; width: calc(100% - 10px); height: 24px; margin: 0 5px 5px; padding: 0 7px; box-sizing: border-box;
+    border-radius: 5px; border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(0, 0, 0, 0.4); color: #fff; font: inherit; font-size: 12px;
+  }
+  #roomChatInput::placeholder { color: rgba(255, 255, 255, 0.5); }
+  .presenting #roomChat, .pa-playing #roomChat { display: none; }
   #presentExit { display: none; }
   .presenting #topbar, .presenting #panel, .presenting #panelToggle, .presenting #status, .presenting #updateBar, .presenting #newsBar { display: none !important; }
   .presenting #app { grid-template-rows: minmax(0, 1fr); }
@@ -1106,6 +1143,13 @@
     <div id="navL" class="nav-btns"><button type="button" id="navZero" title="0拍目に戻る（再生位置も 0 拍目に）" aria-label="0拍目に戻る"><svg viewBox="0 0 24 24"><path d="M5 5v14"/><path d="M19 5l-9 7 9 7z"/></svg></button><button type="button" id="navLeft" title="左へ高速移動（押し続けると流れ続ける）" aria-label="左へ高速移動"><svg viewBox="0 0 24 24"><path d="M12 5l-7 7 7 7"/><path d="M20 5l-7 7 7 7"/></svg></button></div>
     <div id="navR" class="nav-btns"><button type="button" id="navRight" title="右へ高速移動（押し続けると流れ続ける）" aria-label="右へ高速移動"><svg viewBox="0 0 24 24"><path d="M12 5l7 7-7 7"/><path d="M4 5l7 7-7 7"/></svg></button></div>
     <div id="toast" role="status" hidden></div>
+    <div id="roomChat" hidden>
+      <button id="roomChatToggle" type="button" aria-expanded="true" aria-controls="roomChatBody"><span>チャット</span><span id="roomChatUnread" hidden></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div id="roomChatBody">
+        <div id="roomChatLog" aria-live="polite"></div>
+        <input id="roomChatInput" type="text" maxlength="120" placeholder="メッセージ（120 文字まで）" enterkeyhint="send" autocomplete="off">
+      </div>
+    </div>
     <button id="roomNotice" type="button" hidden><span class="rn-dot" aria-hidden="true"></span><span class="rn-text">公開の部屋が新しくできました</span></button>
     <input id="tsEdit" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" enterkeyhint="done" aria-label="拍子" hidden>
     <div id="updateBar" role="status" hidden><span id="updateText">新しい版があります</span><button id="updateBtn">更新する</button><button id="updateLater" aria-label="あとで">あとで</button></div>
@@ -1156,7 +1200,7 @@
     </div>
     <div id="psTouch" aria-label="タッチの枠（タッチ・はじく・スライド）"><canvas></canvas></div>
   </section>
-  <footer id="status"><span id="statusText">読み込み中…</span><span id="onlineCount" hidden></span><button id="roomBadge" type="button" hidden></button><span id="version">RHRE Web v1.23.1</span></footer>
+  <footer id="status"><span id="statusText">読み込み中…</span><span id="onlineCount" hidden></span><button id="roomBadge" type="button" hidden></button><span id="version">RHRE Web v1.24.0</span></footer>
 </div>
 
 <div class="popover" id="snapMenu" hidden role="menu" aria-label="スナップ"></div>
@@ -1325,6 +1369,24 @@
   </div>
 </div>
 
+<div class="modal" id="displayModal" hidden>
+  <div class="card">
+    <h2>ゲームの表示</h2>
+    <p class="note">このブロックがある間だけ、プレゼンテーションと動画の左上の「今のゲーム」と、トラックの後ろのアイコンを変えます。音は鳴りません。ブロックが終わると、ふだんの表示に戻ります。</p>
+    <div class="disp-modes">
+      <button class="btn" type="button" data-m="game">ゲームを選んで出す</button>
+      <button class="btn" type="button" data-m="custom">名前と画像を決めて出す</button>
+      <button class="btn" type="button" data-m="hide">隠す（すぐ消える）</button>
+      <button class="btn" type="button" data-m="fade">隠す（フェード）</button>
+    </div>
+    <div id="dispCustom" hidden>
+      <input id="dispName" type="text" maxlength="40" placeholder="出す名前（なくてもよい）" autocomplete="off">
+      <div class="row tight"><button class="btn" type="button" id="dispImage">画像を選ぶ</button><span id="dispImageState" class="note"></span></div>
+      <div class="row tight"><button class="btn primary" type="button" id="dispOk">決める</button></div>
+    </div>
+    <div class="row"><button class="btn" type="button" id="dispClose">閉じる</button></div>
+  </div>
+</div>
 <div class="modal" id="iconModal" hidden>
   <div class="card icon-card">
     <h2 id="iconTitle">アイコンを選ぶ</h2>
@@ -1559,6 +1621,10 @@
           </div>
           <div class="row tight" id="avAutoRow" hidden><button class="btn" id="avAuto" type="button">自動で合わせる</button></div>
           <div class="set-item">
+            <div class="set-text"><label for="gameBoundariesToggle">トラックの後ろにゲームのアイコン</label><p class="set-note">RHRE fresh の「ゲームの境界」と同じです。ゲームが続いている所ごとに、そのゲームのアイコンをトラックの後ろに薄く並べます。</p></div>
+            <label class="switch"><input type="checkbox" id="gameBoundariesToggle" role="switch"><span aria-hidden="true"></span></label>
+          </div>
+          <div class="set-item">
             <div class="set-text"><label for="groupPatternsToggle">保存したパターンをまとめて置く</label><p class="set-note">オンにすると、保存したパターンを置いたときにブロックがひとまとまりになり、どれか 1 つを押すと全部選ばれます。ばらばらにするときは、編集バーの「…」の「まとまりを解く」を押します。</p></div>
             <label class="switch"><input type="checkbox" id="groupPatternsToggle" role="switch"><span aria-hidden="true"></span></label>
           </div>
@@ -1587,7 +1653,7 @@
 
 <div class="modal" id="helpModal" hidden>
   <div class="card">
-    <h2>RHRE Web v1.23.1</h2>
+    <h2>RHRE Web v1.24.0</h2>
     <div id="helpJa">
     <p>RHRE fresh の .rhref を開いて、RHRE fresh と同じ規則で再生・編集します。効果音は RHRE fresh と同じデータベースから、使う分だけ読み込みます。</p>
     <p class="note">RHRE Web は、RHRE fresh を元にしたファンメイドです。RHRE fresh を作った人たちとは関係ありません。RHRE Web のことは、RHRE fresh の人たちに聞かないでください。</p>
@@ -1616,6 +1682,7 @@
       <li>削除・複製・音程・音量：選ぶと上のツールバーが青い編集バーに変わります（✕ で戻る）</li>
       <li>テンポ・拍子・音楽の音量：トラックの下（♩=…の段）をタップ。上の切り替えで種類を選びます。テンポは「変化にかける拍数」で徐々に変えたり、スウィングも付けられます。印は長押しでつかんで動かせ、拍子の大きな数字はタップで直接入力できます</li>
       <li>字幕・画像・画面揺れ・プレイアロング：「特殊」タブから置きます。字幕と画像は、選ぶと「文字を編集」「画像を選ぶ」が出ます。画像はトラックの上に、ブロックと同じ幅で出ます。Song Title・Song Artist は、再生中に左右から帯で出ます。画面揺れは、音程を上げるほど強く揺れます</li>
+      <li>ゲームの表示（RHRE Web だけ）：「特殊」タブの一番下から置きます。ブロックがある間だけ、プレゼンテーションと動画の左上の今のゲームを、選んだゲームや自分で決めた名前・画像に変えたり、隠したり（すぐ消える・フェード）できます。選ぶと「表示を変える」が出ます。設定の「トラックの後ろにゲームのアイコン」をオンにしているときは、後ろのアイコンも変わります。RHRE fresh で開くと、このブロックは無いものとして扱われます</li>
       <li>カスタム効果音：「カスタム」タブで自分の音声ファイルを追加。RHRE fresh の customSounds の中のフォルダも、フォルダごと（「＋ フォルダを追加」。iPhone は iOS 18.4 以降。Android などでは zip にして「＋ zip を追加」）追加できます（data.json・icon.png にも対応。パソコンではフォルダや zip を画面に落としても追加できます）</li>
       <li>保存：保存ボタン（またはメニューの「保存」）を押して名前を決めます。iPhone は共有メニューから「ファイルに保存」</li>
       <li>作業中は自動で保存され、次に開くと続きから始まります</li>
@@ -1646,6 +1713,7 @@
       <li>ほかの人が選んでいるブロックには、その人の色の点線と名前が出ます。元に戻すで戻るのは自分の操作だけです。画像のブロックの絵とカスタム効果音は送られません</li>
       <li>部屋を作った人は、部屋の名前を付ける（一覧にも出ます）、「みんなで再生」（全員の端末で同時に再生）、人を外す、締める（新しい人を入れない）ができます</li>
       <li>開く・サンプル・新規作成（部屋のリミックスが全員の分入れ替わります）、部屋の曲を決める、トラックの数・上下反転は、部屋を作った人だけができます。ほかの人が押すと、部屋を作った人に許可をお願いできます</li>
+      <li>チャット：部屋に入っている間、編集画面の右下に出ます。部屋の人どうしで短いメッセージを送り合えます（120 文字まで、10 秒に 5 回まで）。「チャット」を押すと畳んだり開いたりできます。部屋にいる人にだけ見え、部屋がなくなると消えます</li>
       <li>全員が抜けると 2 分で、だれも何もしない時間が 2 時間続くと、部屋はなくなります</li>
     </ul>
     <p><b>設定（歯車）</b>：左のメニューで項目を選びます。「言語」（画面の言語・ゲーム名・ミニゲームの言語）、「見た目」（テーマの色・フォント・背景の画像）、「編集画面」（メトロノームのプレイやん・保存したパターンをまとめて置く・画面の遅れ）、「プレイアロング」（タイミング調整）。トラックの数・チュートリアル・「リミックスを作ってみる」はメニュー（≡）から。</p>
@@ -1653,7 +1721,7 @@
     <p><b>アプリのように使うには</b>：iPhone は Safari の共有ボタン →「ホーム画面に追加」。Android は Chrome の「アプリをインストール」か、GitHub で配っている Android アプリ。ホーム画面に追加したアプリと Android アプリでは、一度使ったミニゲームはネットにつながっていなくても使えます。</p>
     <p class="note">このサイトは GoatCounter でアクセス数を数えています。Cookie は使わず、個人を特定する情報は集めません。</p>
     <p class="note">今 RHRE Web を開いている人数を数えるため、開いている間は Cloudflare のサーバーにつながります。送るのは端末ごとのランダムな番号だけで、名前などは送りません。</p>
-    <p class="note">「みんなで編集」では、部屋のリミックスの中身と、決めた名前を Cloudflare のサーバーに送ります。全員が抜けると 2 分で消えます。曲はサーバーを通さず、部屋の人の端末どうしで直接送ります。そのため、相手にだいたいの地域や回線の会社が分かることがあります。</p>
+    <p class="note">「みんなで編集」では、部屋のリミックスの中身と、決めた名前、チャットのメッセージを Cloudflare のサーバーに送ります。全員が抜けると 2 分で消えます。曲はサーバーを通さず、部屋の人の端末どうしで直接送ります。そのため、相手にだいたいの地域や回線の会社が分かることがあります。</p>
     </div>
     <div id="helpEn" hidden>
     <p>RHRE Web opens RHRE fresh .rhref files and plays and edits them with the same rules as RHRE fresh. Sound effects are loaded from the same database as RHRE fresh, only the ones you use.</p>
@@ -1683,6 +1751,7 @@
       <li>Delete, duplicate, pitch, volume: selecting a block turns the top bar into the blue edit bar (✕ to go back).</li>
       <li>Tempo, time signature, music volume: tap the row under the tracks (♩=…) and choose the kind at the top. Tempo can change gradually ("beats to change over") and can have swing. Long-press a marker to drag it, and tap the big time signature numbers to type them.</li>
       <li>Subtitles, images, screen shake, Playalong: place them from the "Special" tab. Selecting a subtitle or image shows "Edit text" or "Choose image". Images are drawn over the tracks, as wide as the block. Song Title and Song Artist slide in as banners from the left and right during playback. Screen shake gets stronger as you raise its pitch.</li>
+      <li>Game display (RHRE Web only): place it from the bottom of the "Special" tab. While the block lasts, it changes the current game shown at the top left in presentation mode and videos to a game you choose or your own name and image, or hides it (instantly or with a fade). Selecting it shows "Change display". When "Game icons behind the tracks" is on in Settings, the icons behind the tracks change too. RHRE fresh ignores this block when it opens the remix.</li>
       <li>Custom sounds: add your own audio files in the "Custom" tab. You can also add whole folders from RHRE fresh's customSounds folder with "+ Add a folder" (iPhone needs iOS 18.4 or later; on Android and others, compress it into a .zip and use "+ Add a .zip"). data.json and icon.png work too. On a computer, you can also drop a folder or .zip onto the page.</li>
       <li>Save: press the save button (or "Save" in the menu) and choose a name. On iPhone, pick "Save to Files" in the share menu.</li>
       <li>Your work is saved automatically and continues next time you open the app.</li>
@@ -1712,6 +1781,7 @@
       <li>The room's song goes directly between the devices in the room. A song you receive disappears when you leave the room and is not included in .rhref files you save. If it doesn't arrive, choose the same song yourself.</li>
       <li>Blocks others have selected show a dotted outline in their color with their name. Undo only undoes your own changes. Image block pictures and custom sounds are not sent.</li>
       <li>The host can name the room (the name also shows in the list), use "Play together" (starts playback on everyone's device at the same time), remove people, and close the room to new people.</li>
+      <li>Chat: while you are in a room, it appears at the bottom right of the editor. People in the room can send each other short messages (up to 120 characters, 5 every 10 seconds). Tap "Chat" to fold or open it. Only people in the room see them, and they disappear with the room.</li>
       <li>Open, open sample and new (these replace the room's remix for everyone), choosing the room's song, the number of tracks and flipping tracks can only be done by the host. If someone else tries, they can ask the host for permission.</li>
       <li>A room disappears 2 minutes after everyone leaves, or after 2 hours with no activity.</li>
     </ul>
@@ -1720,7 +1790,7 @@
     <p><b>Use it like an app</b>: on iPhone, tap Share in Safari → "Add to Home Screen". On Android, use "Install app" in Chrome, or the Android app on GitHub. In the Home Screen app and the Android app, minigames you have used once also work offline.</p>
     <p class="note">This site counts visits with GoatCounter. It uses no cookies and collects nothing that identifies you.</p>
     <p class="note">To count how many people have RHRE Web open, the app connects to a Cloudflare server while it is open. It sends only a random number for each device, never your name.</p>
-    <p class="note">"Edit together" sends the room's remix and the name you chose to a Cloudflare server. They are deleted 2 minutes after everyone leaves. The song never goes through the server: it is sent directly between the devices in the room, so others may be able to tell your rough area and internet provider.</p>
+    <p class="note">"Edit together" sends the room's remix, the name you chose and chat messages to a Cloudflare server. They are deleted 2 minutes after everyone leaves. The song never goes through the server: it is sent directly between the devices in the room, so others may be able to tell your rough area and internet provider.</p>
     </div>
     <div id="helpX" hidden></div>
     <p id="helpDiag" style="color:#9a9a9a;font-size:12px"></p>
@@ -1735,7 +1805,7 @@
 <input type="file" id="customInput" accept="audio/*,.mp3,.ogg,.wav,.m4a,.aac,.flac" multiple hidden>
 <input type="file" id="customZipInput" accept=".zip,application/zip" multiple hidden>
 <input type="file" id="customDirInput" webkitdirectory hidden>
-<script type="module" src="js/app.js?v=149"></script>
+<script type="module" src="js/app.js?v=153"></script>
 <!-- アクセス数（GoatCounter：Cookie なし・個人を特定する情報は集めない）。
      更新したときの ?u=… などで別のページに分かれないように、ページ名は場所だけにする -->
 <script>window.goatcounter = { path: function () { return location.pathname || '/'; } };</script>

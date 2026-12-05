@@ -4,6 +4,44 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.24.0', date: '2026-12-06',
+    ja: [
+      'みんなで編集に、部屋の人どうしのチャットを足しました。部屋に入っている間、編集画面の右下に小さく出て、短いメッセージ（120 文字まで）を送り合えます。「チャット」を押すと畳めます（畳んでいる間に届いた数が出ます）。パソコンでは Enter で書き始められます。部屋にいる人にだけ見え、部屋がなくなると消えます',
+      "「ゲームの表示」ブロックを足しました（「特殊」タブの一番下）。ブロックがある間だけ、プレゼンテーションと動画の左上の今のゲームを、選んだゲームや自分で決めた名前・画像に変えたり、すぐに・フェードで隠したりできます。RHRE fresh で開いたときは、このブロックは無いものとして扱われます",
+      "トラックの後ろに、ゲームのアイコンを薄く並べられるようにしました（RHRE fresh の「ゲームの境界」と同じ）。設定の「編集画面」にある「トラックの後ろにゲームのアイコン」でオンにできます。動画の書き出しにも出ます",
+    ],
+    en: [
+      'Added chat to Edit together. While you are in a room, a small chat appears at the bottom right of the editor, where you can send each other short messages (up to 120 characters). Tap "Chat" to fold it (it shows how many messages arrived while folded). On a computer, press Enter to start typing. Only people in the room see them, and they disappear with the room.',
+      "Added the \"Game display\" block (at the bottom of the \"Special\" tab). While the block lasts, it can change the current game shown at the top left in presentation mode and videos to a game you choose or your own name and image, or hide it instantly or with a fade. RHRE fresh ignores this block when it opens the remix.",
+      "Game icons can now be shown faintly behind the tracks (same as \"Game boundaries\" in RHRE fresh). Turn on \"Game icons behind the tracks\" in the Editor section of Settings. They also appear in exported videos.",
+    ],
+    'zh-Hant': [
+      '「一起編輯」新增了房間聊天。在房間裡時，編輯畫面的右下角會出現小小的聊天框，可以互傳簡短訊息（最多 120 字）。按「聊天」可以收合（收合時會顯示收到的訊息數）。在電腦上按 Enter 就能開始輸入。只有房間裡的人看得到，房間消失時也會一起消失。',
+      "新增了「遊戲顯示」方塊（在「特殊」分頁的最下面）。在方塊的期間，可以把展示模式和影片左上角的目前遊戲，換成選擇的遊戲或自己決定的名稱與圖片，或是立刻或淡出地隱藏。用 RHRE fresh 開啟時，這個方塊會被當成不存在。",
+      "現在可以在音軌後面淡淡地排列遊戲圖示（和 RHRE fresh 的「Game boundaries」一樣）。在設定的「編輯畫面」中開啟「音軌後面的遊戲圖示」即可。匯出的影片裡也會出現。",
+    ],
+    ko: [
+      '함께 편집에 방 사람들끼리의 채팅을 추가했어요. 방에 있는 동안 편집 화면 오른쪽 아래에 작게 나와서, 짧은 메시지(120자까지)를 주고받을 수 있어요. "채팅"을 누르면 접을 수 있어요(접은 동안 온 메시지 수가 나와요). 컴퓨터에서는 Enter로 바로 쓸 수 있어요. 방에 있는 사람에게만 보이고, 방이 없어지면 사라져요.',
+      "\"게임 표시\" 블록을 추가했어요(\"특수\" 탭 맨 아래). 블록이 있는 동안만 프레젠테이션 모드와 동영상 왼쪽 위의 지금 게임을 고른 게임이나 직접 정한 이름·이미지로 바꾸거나, 바로 또는 페이드로 숨길 수 있어요. RHRE fresh에서 열면 이 블록은 없는 것으로 취급돼요.",
+      "트랙 뒤에 게임 아이콘을 옅게 늘어놓을 수 있게 했어요(RHRE fresh의 \"Game boundaries\"와 같아요). 설정의 \"편집 화면\"에 있는 \"트랙 뒤에 게임 아이콘\"으로 켤 수 있어요. 동영상 내보내기에도 나와요.",
+    ],
+    es: [
+      'Se añadió un chat a Editar juntos. Mientras estás en una sala, aparece un pequeño chat abajo a la derecha del editor para enviarse mensajes cortos (hasta 120 caracteres). Toca «Chat» para plegarlo (muestra cuántos mensajes llegaron mientras estaba plegado). En el ordenador, pulsa Enter para empezar a escribir. Solo los ven las personas de la sala y desaparecen con la sala.',
+      "Se añadió el bloque «Indicador de juego» (al final de la pestaña «Especial»). Mientras dura el bloque, puede cambiar el juego actual que aparece arriba a la izquierda en el modo presentación y en los vídeos por un juego que elijas o por tu propio nombre e imagen, u ocultarlo al instante o con fundido. RHRE fresh ignora este bloque al abrir el remix.",
+      "Ahora se pueden mostrar los iconos de los juegos, tenues, detrás de las pistas (igual que «Game boundaries» en RHRE fresh). Actívalo con «Iconos de juego detrás de las pistas» en la sección Editor de Configuración. También aparecen en los vídeos exportados.",
+    ],
+    fr: [
+      "Ajout d'un chat dans Éditer ensemble. Quand vous êtes dans un salon, un petit chat apparaît en bas à droite de l'éditeur pour s'envoyer de courts messages (120 caractères maximum). Touchez « Chat » pour le replier (il affiche le nombre de messages reçus pendant ce temps). Sur ordinateur, appuyez sur Entrée pour commencer à écrire. Seules les personnes du salon les voient, et ils disparaissent avec le salon.",
+      "Ajout du bloc « Affichage du jeu » (en bas de l'onglet « Spécial »). Tant que le bloc dure, il peut remplacer le jeu en cours affiché en haut à gauche en mode présentation et dans les vidéos par un jeu de votre choix ou par votre propre nom et image, ou le masquer immédiatement ou en fondu. RHRE fresh ignore ce bloc quand il ouvre le remix.",
+      "Les icônes des jeux peuvent maintenant apparaître en transparence derrière les pistes (comme « Game boundaries » dans RHRE fresh). Activez « Icônes de jeu derrière les pistes » dans la section Éditeur des Paramètres. Elles apparaissent aussi dans les vidéos exportées.",
+    ],
+    de: [
+      'Chat zu „Gemeinsam bearbeiten“ hinzugefügt. Solange du in einem Raum bist, erscheint unten rechts im Editor ein kleiner Chat für kurze Nachrichten (bis zu 120 Zeichen). Tippe auf „Chat“, um ihn einzuklappen (dann wird angezeigt, wie viele Nachrichten angekommen sind). Am Computer kannst du mit Enter sofort losschreiben. Nur Leute im Raum sehen sie, und sie verschwinden mit dem Raum.',
+      "Block „Spielanzeige“ hinzugefügt (ganz unten im Tab „Spezial“). Solange der Block dauert, kann er das aktuelle Spiel oben links im Präsentationsmodus und in Videos durch ein Spiel deiner Wahl oder einen eigenen Namen und ein Bild ersetzen oder es sofort bzw. mit Ausblenden verbergen. RHRE fresh ignoriert diesen Block beim Öffnen des Remixes.",
+      "Spiel-Icons können jetzt blass hinter den Spuren angezeigt werden (wie „Game boundaries“ in RHRE fresh). Schalte dazu „Spiel-Icons hinter den Spuren“ im Bereich Editor der Einstellungen ein. Sie erscheinen auch in exportierten Videos.",
+    ],
+  },
+  {
     v: '1.23.1', date: '2026-12-05',
     ja: [
       'みんなで編集で、部屋の曲が動画のファイル（.mp4・.mov など）のときは、音声だけを取り出して送るようにしました。音もタイミングも同じまま、ずっと早く届きます',

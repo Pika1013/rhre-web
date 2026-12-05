@@ -1,0 +1,22 @@
+# 確認用の部屋のサーバー（rhre-web-room-preview）。本番の部屋のサーバー（wrangler.toml）とは部屋も一覧も別。
+# 確認用のページ（rhre-web-preview）の「みんなで編集」だけがここにつなぐ（server/preview/deploy.sh が住所を書き換える）。
+# 公開の部屋ができても、本番の人には知らせない（オンライン人数のサーバーとはつながない＝[[services]] を書かない）。
+# 出し方：cd server/room && CI=true wrangler deploy -c wrangler.preview.toml
+name = "rhre-web-room-preview"
+main = "src/index.js"
+compatibility_date = "2025-10-01"
+
+[vars]
+EXTRA_ORIGINS = "https://rhre-web-preview.pika1013.workers.dev"
+
+[[durable_objects.bindings]]
+name = "ROOM"
+class_name = "Room"
+
+[[durable_objects.bindings]]
+name = "LOBBY"
+class_name = "Lobby"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room", "Lobby"]
