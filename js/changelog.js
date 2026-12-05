@@ -4,6 +4,30 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.23.1', date: '2026-12-05',
+    ja: [
+      'みんなで編集で、部屋の曲が動画のファイル（.mp4・.mov など）のときは、音声だけを取り出して送るようにしました。音もタイミングも同じまま、ずっと早く届きます',
+    ],
+    en: [
+      "Edit together: when the room's song is a video file (such as .mp4 or .mov), only its audio is now sent. It sounds and lines up exactly the same, and arrives much faster.",
+    ],
+    'zh-Hant': [
+      '一起編輯：房間的歌曲是影片檔（.mp4、.mov 等）時，現在只取出音訊來傳送。聲音和時機完全一樣，而且會快很多送達。',
+    ],
+    ko: [
+      '함께 편집: 방의 곡이 동영상 파일(.mp4·.mov 등)일 때는 소리만 꺼내서 보내도록 했어요. 소리도 타이밍도 그대로이고, 훨씬 빨리 도착해요.',
+    ],
+    es: [
+      'Editar juntos: cuando la canción de la sala es un archivo de video (como .mp4 o .mov), ahora solo se envía el audio. Suena y se sincroniza exactamente igual, y llega mucho más rápido.',
+    ],
+    fr: [
+      "Éditer ensemble : quand la chanson du salon est un fichier vidéo (comme .mp4 ou .mov), seul l'audio est maintenant envoyé. Le son et la synchronisation restent identiques, et elle arrive beaucoup plus vite.",
+    ],
+    de: [
+      'Gemeinsam bearbeiten: Ist der Song des Raums eine Videodatei (etwa .mp4 oder .mov), wird jetzt nur der Ton gesendet. Er klingt und sitzt genau gleich und kommt viel schneller an.',
+    ],
+  },
+  {
     v: '1.23.0', date: '2026-12-02',
     ja: [
       'ワイヤレスイヤホンなどで音が遅れて聞こえるときのために、設定の「編集画面」に「画面の遅れ」を足しました。再生バーやブロックが光る時刻を遅らせて、音に合わせられます（パソコンの Chrome などでは「自動で合わせる」も使えます）',

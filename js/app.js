@@ -7,15 +7,16 @@ import { EditorView, fmtTime, LABELS, applyTheme, FONT, setCanvasFont, loadIcon 
 import { makeZip, readZip } from './zip.js?v=6';
 import { PLAYALONG_GAME_ID, PlayalongJudge, WINDOW } from './playalong.js?v=4';
 import { canRenderFast, canRecord, renderVideoFast, recordVideoRealtime, makeVideoPreview } from './video.js?v=11';
-import { CHANGELOG } from './changelog.js?v=56';
+import { CHANGELOG } from './changelog.js?v=57';
 import { GAME_NAMES_JA } from './gamenames.js?v=2';
 import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=5';
 import { SongShare, songHash, canShareSongs } from './songshare.js?v=1';
+import { extractMp4Audio } from './mp4audio.js?v=1';
 
 // みんなで編集のリンク（?room=合言葉）で開いたときの合言葉。iPhone の「ホーム画面に追加」の案内にも出す
 const LINK_ROOM = (() => { const c = cleanRoomCode(new URLSearchParams(location.search).get('room')); return isRoomCode(c) ? c : ''; })();
 
-const VERSION = '1.23.0';
+const VERSION = '1.23.1';
 const t2 = t; // ループの変数名 t と重ならないように
 const CUSTOM_GAME_ID = 'custom_web';
 const $ = (id) => document.getElementById(id);
@@ -6444,6 +6445,33 @@ async function askBeforeRoomRemix() {
 }
 
 // ---- 曲（第 2 段階）：端末どうしで直接送る（js/songshare.js）。サーバーには曲の名前・大きさ・目印だけ
+// 部屋で送るのは「送る形」：.mp4・.mov などの動画なら、音声だけを取り出した .m4a（js/mp4audio.js。音は作り直さないので、
+// 読んだ音もタイミングも元の動画と同じ。映像のぶん、ずっと小さく速く届く）。ほかの曲はファイルそのまま。
+// 部屋の曲の目印（hash）は、送る形の目印。受け取った人は、受け取ったもの（＝送る形）をそのまま、また送れる
+const SONG_SHARE_V = 2; // 目印の作り方の版（v1.23.1 から送る形の目印。前に保存した目印は作り直す）
+const songShareForms = new WeakMap(); // 曲のバイト列 → { bytes, ext, name, hash }
+function songShareForm(mf) {
+  if (mf.fromRoom) return { bytes: mf.bytes, ext: mf.extension, name: mf.filename, hash: mf.hash };
+  let f = songShareForms.get(mf.bytes);
+  if (!f) {
+    const audio = extractMp4Audio(mf.bytes);
+    f = audio
+      ? { bytes: audio, ext: 'm4a', name: `${String(mf.filename || 'music').replace(/\.[^.]+$/, '')}.m4a` }
+      : { bytes: mf.bytes, ext: mf.extension, name: mf.filename };
+    songShareForms.set(mf.bytes, f);
+  }
+  return f;
+}
+const songNeedsHash = (mf) => !!mf && !mf.fromRoom && (!mf.hash || mf.hashV !== SONG_SHARE_V);
+async function ensureSongHash(mf) {
+  if (!songNeedsHash(mf)) return mf.hash;
+  const f = songShareForm(mf);
+  if (!f.hash) f.hash = await songHash(f.bytes);
+  mf.hash = f.hash;
+  mf.hashV = SONG_SHARE_V;
+  return mf.hash;
+}
+
 function roomSetSong(song) {
   if ((song?.hash || '') !== (room.song?.hash || '')) room.get = { busy: false, pct: 0, failed: false, tried: new Set() };
   room.song = song || null;
@@ -6451,14 +6479,15 @@ function roomSetSong(song) {
 
 // 今この端末から送れる曲（部屋の曲と同じものを持っているとき）
 function roomGetSong() {
-  return musicFile?.hash && room.song && musicFile.hash === room.song.hash ? { hash: musicFile.hash, bytes: musicFile.bytes } : null;
+  if (!musicFile?.hash || songNeedsHash(musicFile) || !room.song || musicFile.hash !== room.song.hash) return null;
+  return { hash: musicFile.hash, bytes: songShareForm(musicFile).bytes };
 }
 
 // 部屋の曲を持っていなければ、持っている人から受け取る（だめなら別の人。だれからもだめなら、自分で選んでもらう）
 async function roomCheckSong() {
   const s = room.song;
   if (!s || !room.active || !room.client || room.get.busy) return;
-  if (musicFile && !musicFile.hash) musicFile.hash = await songHash(musicFile.bytes).catch(() => '');
+  if (songNeedsHash(musicFile)) await ensureSongHash(musicFile).catch(() => '');
   if (room.song !== s) return;
   if (musicFile?.hash === s.hash) {
     if (room.sentHave !== s.hash) { room.client.send({ t: 'have', hash: s.hash }); room.sentHave = s.hash; }
@@ -6508,7 +6537,7 @@ async function roomUseSong(bytes, s) {
   const buf = await engine.decode(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
   buf.rhreLeadIn = rhreMusicLeadIn(bytes, buf);
   if (mode !== 'stopped') stopPlayback();
-  musicFile = { bytes, filename: s.name || `music.${s.ext || 'mp3'}`, extension: s.ext || 'mp3', fromRoom: true, hash: s.hash };
+  musicFile = { bytes, filename: s.name || `music.${s.ext || 'mp3'}`, extension: s.ext || 'mp3', fromRoom: true, hash: s.hash, hashV: SONG_SHARE_V };
   musicBuf = buf;
   remix.musicPresent = true;
   view.dirty = true;
@@ -6522,8 +6551,10 @@ async function roomShareSong(ok) {
     return;
   }
   room.shareAsked = true;
-  if (!musicFile.hash) musicFile.hash = await songHash(musicFile.bytes);
-  room.client?.send({ t: 'song', song: { hash: musicFile.hash, name: musicFile.filename, ext: musicFile.extension, size: musicFile.bytes.byteLength } });
+  await ensureSongHash(musicFile);
+  // 送る形（動画なら音声だけの .m4a）の名前・大きさで知らせる
+  const form = songShareForm(musicFile);
+  room.client?.send({ t: 'song', song: { hash: musicFile.hash, name: form.name, ext: form.ext, size: form.bytes.byteLength } });
   room.sentHave = musicFile.hash;
 }
 
@@ -6676,12 +6707,12 @@ function renderRoomUi() {
     sec.append(el('p', 'note', t('まだありません。メニューの「音楽を選ぶ」で曲を選ぶと、ここから部屋の人に送れます。')));
   }
   // 曲の目印をまだ作っていなければ作ってから出し直す（部屋の曲と同じ曲かを見分けるため）
-  if (musicFile && !musicFile.hash && !roomHashing.has(musicFile)) {
+  if (songNeedsHash(musicFile) && !roomHashing.has(musicFile)) {
     const mf = musicFile;
     roomHashing.add(mf);
-    songHash(mf.bytes).then((h) => { mf.hash = h; if (musicFile === mf) { renderRoomUi(); roomCheckSong(); } }).catch(() => {}).finally(() => roomHashing.delete(mf));
+    ensureSongHash(mf).then(() => { if (musicFile === mf) { renderRoomUi(); roomCheckSong(); } }).catch(() => {}).finally(() => roomHashing.delete(mf));
   }
-  if (musicFile && !musicFile.fromRoom && musicFile.hash && (!room.song || musicFile.hash !== room.song.hash)) {
+  if (musicFile && !musicFile.fromRoom && musicFile.hash && !songNeedsHash(musicFile) && (!room.song || musicFile.hash !== room.song.hash)) {
     const r = el('div', 'row');
     if (room.song && !room.get.want) {
       const gb = el('button', 'btn', t('部屋の曲を受け取る'));
