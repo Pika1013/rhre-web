@@ -2,7 +2,7 @@ import { loadRemix, loadRemixJSON, emptyRemixJSON, cleanName, isMulti, DEFAULT_D
 import { analyzeTempo } from './tempo.js?v=2';
 import { AudioEngine, Player, Previewer, renderWav, renderMix, mixEndSec, detectOnset, rhreMusicLeadIn, stretchedBuffer } from './audio.js?v=29';
 import { customRegistry, gameFromJSON, parseLenientJSON } from './db.js?v=13';
-import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=69';
+import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=70';
 import { EditorView, fmtTime, LABELS, applyTheme, FONT, setCanvasFont, loadIcon } from './view.js?v=49';
 import { makeZip, readZip } from './zip.js?v=6';
 import { PLAYALONG_GAME_ID, PlayalongJudge, WINDOW } from './playalong.js?v=4';
@@ -17,7 +17,7 @@ import { DISPLAY_GAME_ID, DISPLAY_TYPE, DISPLAY_KEY, displayOf } from './gamedis
 // みんなで編集のリンク（?room=合言葉）で開いたときの合言葉。iPhone の「ホーム画面に追加」の案内にも出す
 const LINK_ROOM = (() => { const c = cleanRoomCode(new URLSearchParams(location.search).get('room')); return isRoomCode(c) ? c : ''; })();
 
-const VERSION = '1.24.0';
+const VERSION = '1.24.1';
 const t2 = t; // ループの変数名 t と重ならないように
 const CUSTOM_GAME_ID = 'custom_web';
 const $ = (id) => document.getElementById(id);
@@ -2198,6 +2198,8 @@ $('settingsBtn').addEventListener('click', () => {
   $('gameNamesSelect').value = settings.gameNamesJa ? 'ja' : 'en';
   $('playYanToggle').checked = settings.playYan !== false;
   $('roomNoticeToggle').checked = settings.roomNotice !== false;
+  $('roomPushToggle').checked = !!settings.roomPush;
+  if (!$('roomPushToggle').disabled) roomPushNote(pushCan() ? '' : roomPushUnsupported());
   $('gameBoundariesToggle').checked = !!settings.gameBoundaries;
   $('groupPatternsToggle').checked = !!settings.groupPatterns;
   $('avDelay').value = String(clamp(Number(settings.avDelay) || 0, 0, 500));
@@ -5770,6 +5772,7 @@ $('uiLangSelect').addEventListener('change', async () => {
 // 画面の言語を変えたあと、言葉を出し直す
 function refreshLanguage() {
   applySettings();
+  syncRoomPush();
   if (!$('settingsModal').hidden) renderFontList();
   if (!$('featureTip').hidden) showFeatureTip();
   renderGate();
@@ -7152,6 +7155,96 @@ function flushRoomNotice() {
   if (fresh && !roomNoticeBlocked()) showRoomNotice();
 }
 $('roomNotice').addEventListener('click', hideRoomNotice);
+
+// ---- 公開の部屋ができたら、この端末に通知する（Web Push。設定の「公開の部屋ができたら通知する」でオンにした端末だけ。はじめはオフ）
+// アプリを閉じていても届く。登録・解除は部屋のサーバー（server/room の /push/sub・/push/unsub）、通知を出すのは sw.js。
+// 押すと公開の部屋の一覧を開く（開いていなければ ?lobby で開く）。更新内容・使い方には書かない（公開の部屋のお知らせと同じく本人の希望）。
+// 鍵を作り直したとき（VAPID_PUBLIC が変わったとき）は、次に開いたときに登録し直す
+const VAPID_PUBLIC = 'BLxk-Xmo_1JQP6YUnMuZIUz4vZVrhiwjPn-i1aYZbK40lQqzCB7GxVmILfeJpA8bhI2N_cnV6-pccfeMJSJkK0E';
+const pushCan = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
+  && (location.protocol === 'https:' || /[?&]sw\b/.test(location.search));
+function b64uBytes(s) {
+  const b = atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (s.length % 4)) % 4));
+  return Uint8Array.from(b, (c) => c.charCodeAt(0));
+}
+function sameBytes(buf, bytes) {
+  if (!buf) return false;
+  const a = new Uint8Array(buf);
+  return a.length === bytes.length && a.every((x, i) => x === bytes[i]);
+}
+const pushRegistration = () => Promise.race([navigator.serviceWorker.ready, new Promise((_, rej) => setTimeout(() => rej(new Error('no sw')), 10000))]);
+// 登録する（hello：オンにしたとき。新しい登録なら、サーバーが確かめの通知を 1 つ送る）。答えは { ok, sent }
+async function pushSubscribe(hello) {
+  const reg = await pushRegistration();
+  const key = b64uBytes(VAPID_PUBLIC);
+  let sub = await reg.pushManager.getSubscription();
+  if (sub && !sameBytes(sub.options?.applicationServerKey, key)) { try { await sub.unsubscribe(); } catch (_) { /* そのまま作り直す */ } sub = null; }
+  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+  const res = await fetch(`${ROOM_HTTP}/push/sub`, { method: 'POST', body: JSON.stringify({ sub: sub.toJSON(), lang: getLang(), d: onlineDeviceId(), hello: !!hello }) });
+  if (!res.ok) throw new Error(`push ${res.status}`);
+  settings.roomPushLang = getLang();
+  settings.roomPushAt = Date.now();
+  saveSettings();
+  return res.json().catch(() => ({}));
+}
+async function pushUnsubscribe() {
+  try {
+    const reg = await pushRegistration();
+    const sub = await reg.pushManager.getSubscription();
+    if (!sub) return;
+    fetch(`${ROOM_HTTP}/push/unsub`, { method: 'POST', body: JSON.stringify({ endpoint: sub.endpoint }) }).catch(() => {});
+    await sub.unsubscribe();
+  } catch (_) { /* 解除できなくても、サーバーは届かなくなった宛先を消す */ }
+}
+function roomPushNote(text) { $('roomPushState').textContent = text || ''; $('roomPushState').hidden = !text; }
+function roomPushUnsupported() {
+  return isIOS && !inStandalone
+    ? t('iPhone・iPad では、Safari の共有ボタンから「ホーム画面に追加」した RHRE Web で使えます')
+    : t('この端末・ブラウザでは通知を使えません');
+}
+$('roomPushToggle').addEventListener('change', async () => {
+  const box = $('roomPushToggle');
+  if (!box.checked) {
+    settings.roomPush = false;
+    saveSettings();
+    roomPushNote('');
+    await pushUnsubscribe();
+    return;
+  }
+  if (!pushCan()) { box.checked = false; roomPushNote(roomPushUnsupported()); return; }
+  // 許可を聞くのは、押したすぐあと（iPhone は、押したときでないと聞けない）
+  const perm = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+  if (perm !== 'granted') { box.checked = false; roomPushNote(t('通知が許可されていません。端末の設定で、RHRE Web の通知を許可してください')); return; }
+  box.disabled = true;
+  roomPushNote(t('登録しています…'));
+  try {
+    const r = await pushSubscribe(true);
+    settings.roomPush = true;
+    saveSettings();
+    roomPushNote(r.sent === 201 ? t('オンにしました。確かめの通知を 1 つ送りました') : t('オンにしました'));
+  } catch (_) {
+    box.checked = false;
+    settings.roomPush = false;
+    saveSettings();
+    roomPushNote(t('登録できませんでした。ネットにつながっているか確かめて、もう一度試してください'));
+  }
+  box.disabled = false;
+});
+// 開いたとき（1 日に 1 回）・画面の言語を変えたとき：登録し直す（通知の言葉を合わせる・サーバーから消えた登録を戻す）
+async function syncRoomPush() {
+  if (!settings.roomPush || !pushCan()) return;
+  if (Notification.permission !== 'granted') { settings.roomPush = false; saveSettings(); return; }
+  if (settings.roomPushLang === getLang() && Date.now() - (settings.roomPushAt || 0) < 24 * 3600e3) return;
+  try { await pushSubscribe(false); } catch (_) { /* 次に開いたときにまた */ }
+}
+// 通知を押したとき：公開の部屋の一覧を開く（部屋にいるときは、部屋の画面を開くだけ）
+function openLobbyFromPush() {
+  openRoomModal();
+  if (room.client) return;
+  room.step = 'join';
+  showLobby();
+}
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (e) => { if (e.data?.t === 'openLobby') openLobbyFromPush(); });
 // お試し（見た目の確認用）：URL に ?demo=roomnotice（確認用のページは window.RHRE_DEMO でも）で 10 秒ごとに出す。設定で消していれば出さない
 if ((new URLSearchParams(location.search).get('demo') || window.RHRE_DEMO) === 'roomnotice') {
   const demo = () => { if (!roomNoticeBlocked()) showRoomNotice(); };
@@ -7173,4 +7266,12 @@ langLate?.then((l) => { if (l && uiLang() === l) refreshLanguage(); });
   if (!restored) await openSample();
   maybeStartTour();
   maybeJoinRoom();
+  // 通知を押して開いたとき（?lobby）：公開の部屋の一覧を開く
+  const q = new URLSearchParams(location.search);
+  if (q.has('lobby')) {
+    q.delete('lobby');
+    history.replaceState(null, '', `${location.pathname}${q.toString() ? `?${q}` : ''}${location.hash}`);
+    if (!root.classList.contains('gate-ios') && !root.classList.contains('gate-android')) openLobbyFromPush();
+  }
+  setTimeout(syncRoomPush, 4000);
 })();

@@ -5,6 +5,8 @@
 //  ・/lobby：公開の部屋の一覧（JSON）
 // 新しい公開の部屋が一覧に載ったら、オンライン人数のサーバー（server/online の Notify）に伝え、開いている人みんなに知らせる
 // （同じ部屋は 6 時間に 1 回まで。ほかの部屋も合わせて 30 秒に 1 回まで）
+// 端末への通知（Web Push。設定でオンにした人だけ）：/push/sub・/push/unsub で登録・解除し、新しい公開の部屋が載ったら
+// 登録した端末に送る（10 分に 1 回まで。部屋を作った人の端末には送らない）。送り方は push.js。秘密鍵は secret の VAPID_JWK
 // 受け取るのは、リミックスの中身・端末ごとのランダムな番号・好きに付けた名前だけ。曲はここを通らない。
 // 全員が抜けて 2 分たったら、部屋の中身をすべて消す（サーバーに何も残さない）。
 // だれも何もしない時間が 2 時間続いた部屋も、閉じて中身を消す（つないだまま放っておかれた部屋）。
@@ -27,6 +29,7 @@
 //        state（部屋のリミックス。ents は { uid, e } の並び。何回かに分ける）／ seeded ／ ops ／ sel ／ members（いる人）／ song ／ sig ／ time ／ play ／ stop ／ err（入れない理由）
 //  ops の中身：{ k: 'put', uid, e }（ブロックを置く・変える）／ { k: 'del', uid }（消す）／ { k: 'g', v }（テンポ・拍子などをまとめて）
 import { DurableObject } from 'cloudflare:workers';
+import { sendPush } from './push.js';
 
 const ALLOWED_ORIGINS = ['https://pika1013.github.io', 'http://localhost:8123', 'http://127.0.0.1:8123'];
 // 確認用の部屋のサーバー（wrangler.preview.toml の EXTRA_ORIGINS）だけ、確認用のページの住所も受け付ける
@@ -45,6 +48,14 @@ const NS = 'v2:';
 const LOBBY_STALE_MS = 25 * 60_000; // これより長く出し直しの無い部屋は、一覧から消す
 const NOTIFY_SAME_MS = 6 * 60 * 60_000; // 同じ部屋を知らせ直さない時間（締めて開け直したときなど）
 const NOTIFY_GAP_MS = 30_000; // 知らせと知らせの間をこれだけあける（部屋を何度も作り直して連発できないように）
+const PUSH_GAP_MS = 10 * 60_000; // 端末への通知と通知の間（公開の部屋がいくつもできても、これより多くは送らない）
+const PUSH_TTL = 30 * 60; // 端末に届かないまま、これだけ（秒）たった通知は捨ててもらう（もう部屋が無いかもしれない）
+const PUSH_BATCH = 40; // 1 回に送る数（残りは 1 秒後の続きで。1 回に外へつなげる数に限りがあるため）
+const PUSH_MAX = 5000; // 登録できる端末の数
+const PUSH_SUBJECT = 'https://pika1013.github.io/rhre-web/';
+// 通知のサーバー（Chrome・Android＝Google、iPhone・Mac の Safari＝Apple、Firefox＝Mozilla、Edge＝Microsoft）だけに送る
+const PUSH_HOST_RE = /^(fcm\.googleapis\.com|android\.googleapis\.com|web\.push\.apple\.com|updates\.push\.services\.mozilla\.com|[a-z0-9-]+\.notify\.windows\.com)$/;
+const B64U_RE = /^[A-Za-z0-9_-]+$/;
 const CODE_RE = /^[A-HJ-NP-Z2-9]{6}$/; // 見分けにくい I・O・0・1 は使わない
 const UID_RE = /^[a-z0-9]{1,24}$/i;
 const GAME_RE = /^[A-Za-z0-9_]{1,48}$/;
@@ -62,6 +73,27 @@ const cleanNick = (s) => String(s || '').replace(/[\u0000-\u001f\u007f<>]/g, '')
 const cleanChat = (s) => [...String(s || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim()].slice(0, CHAT_MAX).join('');
 const cleanTitle = (s) => [...String(s || '').replace(/[\u0000-\u001f\u007f<>]/g, '').trim()].slice(0, 20).join(''); // 部屋の名前（20 文字まで）
 const lobbyOf = (env) => env.LOBBY.get(env.LOBBY.idFromName(`${NS}lobby`));
+const cleanDevice = (s) => String(s || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40);
+// 送ってよい通知の宛先か（手元で試すときだけ、.dev.vars の PUSH_TEST_ENDPOINT で始まる宛先も）
+function pushEndpointOk(env, e) {
+  if (typeof e !== 'string' || e.length > 800) return false;
+  if (env.PUSH_TEST_ENDPOINT && e.startsWith(env.PUSH_TEST_ENDPOINT)) return true;
+  try { const u = new URL(e); return u.protocol === 'https:' && PUSH_HOST_RE.test(u.hostname); } catch (_) { return false; }
+}
+// 端末からの登録の中身を確かめる（{ sub: { endpoint, keys: { p256dh, auth } }, lang, d, hello }）
+function cleanPushSub(env, j) {
+  const e = j?.sub?.endpoint, k = j?.sub?.keys?.p256dh, a = j?.sub?.keys?.auth;
+  if (!pushEndpointOk(env, e)) return null;
+  if (typeof k !== 'string' || !B64U_RE.test(k) || k.length < 86 || k.length > 90) return null;
+  if (typeof a !== 'string' || !B64U_RE.test(a) || a.length < 21 || a.length > 24) return null;
+  const l = typeof j.lang === 'string' && LANG_RE.test(j.lang) ? j.lang : 'en';
+  return { e, k, a, l, d: cleanDevice(j.d), hello: !!j.hello };
+}
+async function readJSON(request, max = 4000) {
+  const text = await request.text();
+  if (text.length > max) return null;
+  try { return JSON.parse(text); } catch (_) { return null; }
+}
 
 export default {
   async fetch(request, env) {
@@ -73,6 +105,26 @@ export default {
       const code = (url.searchParams.get('room') || '').toUpperCase();
       if (!CODE_RE.test(code)) return new Response('Bad room', { status: 400 });
       return env.ROOM.get(env.ROOM.idFromName(NS + code)).fetch(request);
+    }
+    // 端末への通知の登録・解除（アプリの設定の「公開の部屋ができたら通知する」）
+    if (url.pathname === '/push/sub' || url.pathname === '/push/unsub') {
+      const headers = { 'content-type': 'application/json', 'cache-control': 'no-store' };
+      if (!allowedOrigins(env).includes(origin)) return new Response('Forbidden', { status: 403 });
+      headers['access-control-allow-origin'] = origin;
+      if (request.method !== 'POST') return new Response('{}', { status: 405, headers });
+      if (!env.VAPID_JWK) return new Response('{"error":"off"}', { status: 503, headers });
+      const j = await readJSON(request);
+      let body;
+      if (url.pathname === '/push/sub') {
+        const sub = cleanPushSub(env, j);
+        if (!sub) return new Response('{"error":"bad"}', { status: 400, headers });
+        body = { op: 'sub', sub };
+      } else {
+        if (!pushEndpointOk(env, j?.endpoint)) return new Response('{"error":"bad"}', { status: 400, headers });
+        body = { op: 'unsub', e: j.endpoint };
+      }
+      const res = await lobbyOf(env).fetch(new Request('https://lobby/push', { method: 'POST', body: JSON.stringify(body) }));
+      return new Response(await res.text(), { status: res.status, headers });
     }
     if (url.pathname === '/lobby') {
       const res = await lobbyOf(env).fetch(new Request('https://lobby/list'));
@@ -89,12 +141,12 @@ export class Lobby extends DurableObject {
   async fetch(request) {
     const url = new URL(request.url);
     if (url.pathname === '/set') {
-      const { code, info } = await request.json();
+      const { code, info, hd } = await request.json();
       if (!CODE_RE.test(code || '')) return new Response('bad', { status: 400 });
       if (info) {
         const isNew = !(await this.ctx.storage.get(`r:${code}`));
         await this.ctx.storage.put(`r:${code}`, { ...info, code, at: Date.now() });
-        if (isNew) await this.notifyNew(code, info);
+        if (isNew) await this.notifyNew(code, info, cleanDevice(hd));
       } else await this.ctx.storage.delete(`r:${code}`);
       return new Response('ok');
     }
@@ -108,11 +160,73 @@ export class Lobby extends DurableObject {
       rooms.sort((a, b) => (a.count >= MAX_MEMBERS) - (b.count >= MAX_MEMBERS) || b.created - a.created);
       return Response.json({ rooms: rooms.slice(0, 60), max: MAX_MEMBERS });
     }
+    if (url.pathname === '/push') return this.pushRegister(await request.json());
     return new Response('not found', { status: 404 });
   }
 
+  // ---- 端末への通知（Web Push）。登録は p:<宛先のハッシュ> に { e: 宛先, k: p256dh, a: auth, l: 言語, d: 端末の番号, at }
+  async pushKey(e) {
+    const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(e)));
+    return `p:${[...h.slice(0, 16)].map((b) => b.toString(16).padStart(2, '0')).join('')}`;
+  }
+  async pushRegister(body) {
+    const json = (o, status = 200) => Response.json(o, { status });
+    if (body?.op === 'unsub') {
+      await this.ctx.storage.delete(await this.pushKey(body.e));
+      return json({ ok: true });
+    }
+    const { sub } = body || {};
+    if (!sub) return json({ error: 'bad' }, 400);
+    const key = await this.pushKey(sub.e);
+    const had = await this.ctx.storage.get(key);
+    if (!had) {
+      const n = (await this.ctx.storage.list({ prefix: 'p:', limit: PUSH_MAX + 1 })).size;
+      if (n >= PUSH_MAX) return json({ error: 'full' }, 503);
+    }
+    await this.ctx.storage.put(key, { e: sub.e, k: sub.k, a: sub.a, l: sub.l, d: sub.d, at: Date.now() });
+    // オンにしたとき（新しい登録だけ）：すぐ 1 つ送って、届くことを確かめてもらう
+    let sent = 0;
+    if (sub.hello && !had) sent = await this.pushOne(key, { e: sub.e, k: sub.k, a: sub.a, l: sub.l }, { t: 'on', l: sub.l });
+    return json({ ok: true, sent });
+  }
+  // 1 つ送る。もう使われていない宛先（404・410）と、鍵が合わない宛先（403）は消す
+  async pushOne(key, s, payload) {
+    let status = 0;
+    try {
+      status = await sendPush(s, payload, JSON.parse(this.env.VAPID_JWK), { ttl: PUSH_TTL, subject: PUSH_SUBJECT });
+    } catch (_) { status = -1; }
+    if (status === 404 || status === 410 || status === 403) await this.ctx.storage.delete(key);
+    return status;
+  }
+  // 新しい公開の部屋：登録した端末に、少しずつ送る（続きは alarm で）
+  async queuePush(hd) {
+    if (!this.env.VAPID_JWK) return;
+    const now = Date.now();
+    const last = (await this.ctx.storage.get('pushAt')) || 0;
+    if (now - last < PUSH_GAP_MS) return;
+    await this.ctx.storage.put('pushAt', now);
+    await this.ctx.storage.put('pushJob', { at: now, hd: hd || '', after: '' });
+    await this.ctx.storage.setAlarm(now + 50);
+  }
+  async alarm() {
+    const job = await this.ctx.storage.get('pushJob');
+    if (!job) return;
+    if (Date.now() - job.at > PUSH_TTL * 1000) { await this.ctx.storage.delete('pushJob'); return; }
+    const opts = { prefix: 'p:', limit: PUSH_BATCH };
+    if (job.after) opts.startAfter = job.after;
+    const batch = await this.ctx.storage.list(opts);
+    for (const [key, s] of batch) {
+      if (job.hd && s.d === job.hd) continue; // 部屋を作った人の端末
+      await this.pushOne(key, s, { t: 'room', l: s.l });
+    }
+    if (batch.size < PUSH_BATCH) { await this.ctx.storage.delete('pushJob'); return; }
+    job.after = [...batch.keys()].pop();
+    await this.ctx.storage.put('pushJob', job);
+    await this.ctx.storage.setAlarm(Date.now() + 1000);
+  }
+
   // 新しく一覧に載った部屋を、開いている人みんなに知らせてもらう（届かなくても部屋は使える）
-  async notifyNew(code, info) {
+  async notifyNew(code, info, hd) {
     const now = Date.now();
     const sent = (await this.ctx.storage.get('notified')) || {};
     for (const k of Object.keys(sent)) if (now - sent[k] > NOTIFY_SAME_MS) delete sent[k];
@@ -124,6 +238,7 @@ export class Lobby extends DurableObject {
     sent[code] = now;
     await this.ctx.storage.put('notified', sent);
     try { await this.env.ONLINE?.newPublicRoom({ lang: info.lang || '' }); } catch (_) { /* 知らせられなくてもよい */ }
+    try { await this.queuePush(hd); } catch (_) { /* 送れなくてもよい */ }
   }
 }
 
@@ -170,7 +285,9 @@ export class Room extends DurableObject {
       ? { num: meta.num, title: meta.title || '', lang: meta.lang || '', count, icons: meta.icons || [], created: meta.created }
       : null;
     try {
-      await lobbyOf(this.env).fetch(new Request('https://lobby/set', { method: 'POST', body: JSON.stringify({ code: meta.code, info }) }));
+      // hd：部屋を作った人の端末の番号（その端末には通知を送らないため。一覧には出さない）
+      const hd = info ? this.host(except)?.a.d || '' : '';
+      await lobbyOf(this.env).fetch(new Request('https://lobby/set', { method: 'POST', body: JSON.stringify({ code: meta.code, info, hd }) }));
     } catch (_) { /* 一覧が出せなくても部屋は使える */ }
   }
 

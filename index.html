@@ -1632,6 +1632,10 @@
             <div class="set-text"><label for="roomNoticeToggle">公開の部屋のお知らせ</label><p class="set-note">だれかが公開の部屋を作ったとき、左上に小さく知らせるかどうかです。</p></div>
             <label class="switch"><input type="checkbox" id="roomNoticeToggle" role="switch"><span aria-hidden="true"></span></label>
           </div>
+          <div class="set-item">
+            <div class="set-text"><label for="roomPushToggle">公開の部屋ができたら通知する</label><p class="set-note">アプリを閉じていても、だれかが公開の部屋を作ったときに、この端末に通知します（10 分に 1 回まで）。オンにすると、通知の宛先を RHRE Web の部屋のサーバーに預けます（オフにすると消します）。iPhone・iPad では、ホーム画面に追加した RHRE Web で使えます。</p><p class="set-note" id="roomPushState" hidden></p></div>
+            <label class="switch"><input type="checkbox" id="roomPushToggle" role="switch"><span aria-hidden="true"></span></label>
+          </div>
         </section>
         <section class="set-sec" data-sec="pa" role="tabpanel" hidden>
           <h3>プレイアロング</h3>
@@ -1805,7 +1809,7 @@
 <input type="file" id="customInput" accept="audio/*,.mp3,.ogg,.wav,.m4a,.aac,.flac" multiple hidden>
 <input type="file" id="customZipInput" accept=".zip,application/zip" multiple hidden>
 <input type="file" id="customDirInput" webkitdirectory hidden>
-<script type="module" src="js/app.js?v=153"></script>
+<script type="module" src="js/app.js?v=154"></script>
 <!-- アクセス数（GoatCounter：Cookie なし・個人を特定する情報は集めない）。
      更新したときの ?u=… などで別のページに分かれないように、ページ名は場所だけにする -->
 <script>window.goatcounter = { path: function () { return location.pathname || '/'; } };</script>

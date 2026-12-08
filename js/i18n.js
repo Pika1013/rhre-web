@@ -426,17 +426,25 @@ const EN = {
   "隠す（すぐ消える）": "Hide (instantly)",
   "RHRE Web だけ": "RHRE Web only",
   "出すゲームを選ぶ": "Choose the game to show",
+  // 公開の部屋ができたときの通知（設定）
+  "iPhone・iPad では、Safari の共有ボタンから「ホーム画面に追加」した RHRE Web で使えます": "On iPhone and iPad, it works in RHRE Web added to the Home Screen from Safari's Share button",
+  "この端末・ブラウザでは通知を使えません": "Notifications aren't available on this device or browser",
+  "通知が許可されていません。端末の設定で、RHRE Web の通知を許可してください": "Notifications aren't allowed. Allow notifications for RHRE Web in your device settings",
+  "登録しています…": "Registering…",
+  "オンにしました。確かめの通知を 1 つ送りました": "Turned on. A test notification was sent",
+  "オンにしました": "Turned on",
+  "登録できませんでした。ネットにつながっているか確かめて、もう一度試してください": "Couldn't register. Check your internet connection and try again",
 };
 
 // 画面の言語。v は js/lang/ の訳を直したら上げる（古い訳を保存したままにしないため）
 export const LANGS = [
   { code: 'ja', name: '日本語' },
   { code: 'en', name: 'English' },
-  { code: 'zh-Hant', name: '繁體中文', v: 22 },
-  { code: 'ko', name: '한국어', v: 22 },
-  { code: 'es', name: 'Español', v: 22 },
-  { code: 'fr', name: 'Français', v: 22 },
-  { code: 'de', name: 'Deutsch', v: 22 },
+  { code: 'zh-Hant', name: '繁體中文', v: 23 },
+  { code: 'ko', name: '한국어', v: 23 },
+  { code: 'es', name: 'Español', v: 23 },
+  { code: 'fr', name: 'Français', v: 23 },
+  { code: 'de', name: 'Deutsch', v: 23 },
 ];
 const CODES = LANGS.map((l) => l.code);
 export const validLang = (l) => (CODES.includes(l) ? l : null);
@@ -611,6 +619,9 @@ const STATIC_EN = {
   "決める": "OK",
   "トラックの後ろにゲームのアイコン": "Game icons behind the tracks",
   "RHRE fresh の「ゲームの境界」と同じです。ゲームが続いている所ごとに、そのゲームのアイコンをトラックの後ろに薄く並べます。": "Same as \"Game boundaries\" in RHRE fresh. For each stretch where a game continues, its icon is shown faintly behind the tracks.",
+  // 公開の部屋ができたときの通知（設定）
+  "公開の部屋ができたら通知する": "Notify me when a public room opens",
+  "アプリを閉じていても、だれかが公開の部屋を作ったときに、この端末に通知します（10 分に 1 回まで）。オンにすると、通知の宛先を RHRE Web の部屋のサーバーに預けます（オフにすると消します）。iPhone・iPad では、ホーム画面に追加した RHRE Web で使えます。": "Sends a notification to this device when someone creates a public room, even when the app is closed (at most once every 10 minutes). Turning it on stores this device's notification address on the RHRE Web room server (it is deleted when you turn it off). On iPhone and iPad, it works in RHRE Web added to the Home Screen.",
 };
 
 export function applyStatic(root = document.body) {

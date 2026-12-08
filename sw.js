@@ -105,3 +105,44 @@ self.addEventListener('fetch', (event) => {
   if (SWR_HOSTS.includes(url.hostname)) { event.respondWith(staleWhileRevalidate(event, CDN_CACHE, true)); }
   // それ以外（アクセス数など）は何もしない＝そのままネットへ
 });
+
+// 公開の部屋ができたときの通知（設定の「公開の部屋ができたら通知する」でオンにした端末だけ。送るのは部屋のサーバー＝server/room）
+// 中身は { t: 'room'（新しい公開の部屋）| 'on'（オンにしたときの確かめ）, l: 画面の言語 }。押すと公開の部屋の一覧を開く
+const PUSH_TEXT = {
+  room: {
+    ja: '公開の部屋が新しくできました', en: 'A new public room has opened', 'zh-Hant': '有新的公開房間了', ko: '새 공개 방이 생겼어요',
+    es: 'Se ha abierto una nueva sala pública', fr: 'Un nouveau salon public a été ouvert', de: 'Ein neuer öffentlicher Raum wurde eröffnet',
+  },
+  on: {
+    ja: '通知をオンにしました。公開の部屋ができたら、ここに届きます', en: 'Notifications are on. You will be notified here when a public room opens.',
+    'zh-Hant': '已開啟通知。有公開房間時會在這裡通知你。', ko: '알림을 켰어요. 공개 방이 생기면 여기로 알려 드려요.',
+    es: 'Notificaciones activadas. Te avisaremos aquí cuando se abra una sala pública.', fr: 'Notifications activées. Vous serez prévenu ici quand un salon public ouvrira.',
+    de: 'Benachrichtigungen sind an. Du wirst hier benachrichtigt, wenn ein öffentlicher Raum öffnet.',
+  },
+};
+self.addEventListener('push', (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (_) { /* 読めなくても出す（出さないと、通知を止められることがある） */ }
+  const kind = d.t === 'on' ? 'on' : 'room';
+  const body = PUSH_TEXT[kind][d.l] || PUSH_TEXT[kind].en;
+  e.waitUntil(self.registration.showNotification('RHRE Web', {
+    body, tag: `rhre-${kind}`, renotify: kind === 'room', data: { kind },
+    icon: new URL('icons/icon-192.png', self.registration.scope).href,
+  }));
+});
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const kind = e.notification.data?.kind;
+  e.waitUntil((async () => {
+    const scope = scopeUrl();
+    const path = new URL(scope).pathname;
+    const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const win = wins.find((c) => { const p = new URL(c.url).pathname; return p === path || p === `${path}index.html`; });
+    if (win) {
+      try { await win.focus(); } catch (_) { /* 前に出せなくても */ }
+      if (kind === 'room') win.postMessage({ t: 'openLobby' });
+      return;
+    }
+    await self.clients.openWindow(kind === 'room' ? `${scope}?lobby` : scope);
+  })());
+});
