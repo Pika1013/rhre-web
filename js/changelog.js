@@ -4,6 +4,37 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.25.1', date: '2026-12-09',
+    ja: [
+      "みんなで編集のチャットで、「チャット」の横に「常識の範囲内で！」と小さく出すようにしました",
+      'iPhone・iPad・Mac の Safari で、一部の効果音がおかしく鳴っていたのを直しました（リズム脱毛の「hair - pluck」がときどき小さくなる、下ごしらえの「catch」がちがう音になる など）。Apple の読み込みでくずれる音を、Chrome と同じ読み方で読むようにしました',
+    ],
+    en: [
+      "Edit together: the chat now shows a small \"Use common sense!\" next to \"Chat\".",
+      'Fixed some sound effects playing wrong in Safari on iPhone, iPad and Mac (for example, "hair - pluck" in Rhythm Tweezers sometimes sounded quieter, and "catch" in Slice N Dice Kitchen sounded different). Sounds that Apple\'s built-in reader gets wrong are now read the same way as in Chrome.',
+    ],
+    'zh-Hant': [
+      "一起編輯：聊天的「聊天」旁邊現在會小小地顯示「請遵守常識！」。",
+      '修正了在 iPhone、iPad、Mac 的 Safari 上，部分音效播放不正常的問題（例如 Rhythm Tweezers 的「hair - pluck」有時會變小聲、Slice N Dice Kitchen 的「catch」聽起來不一樣等）。Apple 內建的讀取方式會讀錯的聲音，現在改用和 Chrome 相同的方式讀取。',
+    ],
+    ko: [
+      "함께 편집: 채팅의 \"채팅\" 옆에 \"상식적인 선에서!\"가 작게 나오도록 했어요.",
+      'iPhone·iPad·Mac의 Safari에서 일부 효과음이 이상하게 나던 문제를 고쳤어요 (예: Rhythm Tweezers의 "hair - pluck"이 가끔 작게 들리고, Slice N Dice Kitchen의 "catch"가 다른 소리로 들렸어요). Apple 내장 방식으로는 잘못 읽히는 소리를 Chrome과 같은 방식으로 읽도록 했어요.',
+    ],
+    es: [
+      "Editar juntos: el chat ahora muestra un pequeño «¡Con sentido común!» junto a «Chat».",
+      'Se corrigió que algunos efectos de sonido sonaran mal en Safari de iPhone, iPad y Mac (por ejemplo, «hair - pluck» de Rhythm Tweezers a veces sonaba más bajo y «catch» de Slice N Dice Kitchen sonaba distinto). Los sonidos que el lector integrado de Apple lee mal ahora se leen igual que en Chrome.',
+    ],
+    fr: [
+      "Éditer ensemble : le chat affiche maintenant un petit « Avec bon sens ! » à côté de « Chat ».",
+      "Correction de certains effets sonores mal joués dans Safari sur iPhone, iPad et Mac (par exemple, « hair - pluck » de Rhythm Tweezers était parfois moins fort, et « catch » de Slice N Dice Kitchen sonnait différemment). Les sons que le lecteur intégré d'Apple lit mal sont maintenant lus de la même façon que dans Chrome.",
+    ],
+    de: [
+      "Gemeinsam bearbeiten: Im Chat steht jetzt neben „Chat“ klein „Bitte mit Vernunft!“.",
+      'Behoben, dass manche Soundeffekte in Safari auf iPhone, iPad und Mac falsch klangen (zum Beispiel war „hair - pluck“ in Rhythm Tweezers manchmal leiser, und „catch“ in Slice N Dice Kitchen klang anders). Sounds, die Apples eingebauter Leser falsch liest, werden jetzt so gelesen wie in Chrome.',
+    ],
+  },
+  {
     v: '1.25.0', date: '2026-12-09',
     ja: [
       "みんなで編集で、ほかの人が再生している間、その人の色の再生バーが名前と一緒に動くようにしました。だれがどこを聞いているかが分かります。止めると消えます",

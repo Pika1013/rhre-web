@@ -618,6 +618,7 @@ export default {
     "This browser can't measure the delay. Adjust the slider while playing.": "이 브라우저에서는 지연을 잴 수 없어요. 재생하면서 슬라이더로 맞춰 주세요.",
     "Set to {n} ms": "{n}ms로 했어요",
     "Chat": "채팅",
+    "Use common sense!": "상식적인 선에서!",
     "Message (up to 120 characters)": "메시지(120자까지)",
     "Please slow down (up to 5 messages every 10 seconds)": "천천히 보내 주세요 (10초에 5번까지)",
     "No messages yet": "아직 메시지가 없어요",

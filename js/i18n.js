@@ -446,11 +446,11 @@ const EN = {
 export const LANGS = [
   { code: 'ja', name: '日本語' },
   { code: 'en', name: 'English' },
-  { code: 'zh-Hant', name: '繁體中文', v: 25 },
-  { code: 'ko', name: '한국어', v: 25 },
-  { code: 'es', name: 'Español', v: 25 },
-  { code: 'fr', name: 'Français', v: 25 },
-  { code: 'de', name: 'Deutsch', v: 25 },
+  { code: 'zh-Hant', name: '繁體中文', v: 26 },
+  { code: 'ko', name: '한국어', v: 26 },
+  { code: 'es', name: 'Español', v: 26 },
+  { code: 'fr', name: 'Français', v: 26 },
+  { code: 'de', name: 'Deutsch', v: 26 },
 ];
 const CODES = LANGS.map((l) => l.code);
 export const validLang = (l) => (CODES.includes(l) ? l : null);
@@ -615,6 +615,7 @@ const STATIC_EN = {
   "自動で合わせる": "Set automatically",
   // みんなで編集のチャット
   'チャット': 'Chat',
+  '常識の範囲内で！': 'Use common sense!',
   // ゲームの表示・トラックの後ろのアイコン（v1.24.0）
   "ゲームの表示": "Game display",
   "このブロックがある間だけ、プレゼンテーションと動画の左上の「今のゲーム」と、トラックの後ろのアイコンを変えます。音は鳴りません。ブロックが終わると、ふだんの表示に戻ります。": "While this block lasts, it changes the current game shown at the top left in presentation mode and videos, and the icons behind the tracks. It makes no sound. After the block ends, the usual display comes back.",

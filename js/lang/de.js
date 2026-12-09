@@ -618,6 +618,7 @@ export default {
     "This browser can't measure the delay. Adjust the slider while playing.": "Dieser Browser kann die Verzögerung nicht messen. Stelle den Regler während der Wiedergabe ein.",
     "Set to {n} ms": "Auf {n} ms eingestellt",
     "Chat": "Chat",
+    "Use common sense!": "Bitte mit Vernunft!",
     "Message (up to 120 characters)": "Nachricht (bis zu 120 Zeichen)",
     "Please slow down (up to 5 messages every 10 seconds)": "Bitte langsamer (bis zu 5 Nachrichten alle 10 Sekunden)",
     "No messages yet": "Noch keine Nachrichten",

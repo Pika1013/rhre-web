@@ -57,6 +57,9 @@ export class AudioEngine {
     // Android や PC では要らない（流すと通知に再生バーが出る）
     const appleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     this.useKeepAlive = appleMobile && !navigator.audioSession;
+    // Apple のブラウザ（iPhone・iPad はどのブラウザも中身は Safari、Mac は Safari）
+    const ua = navigator.userAgent;
+    this.appleWebKit = appleMobile || (/Macintosh/.test(ua) && /AppleWebKit/.test(ua) && !/Chrome|Chromium|Edg\//.test(ua));
   }
 
   // 実際に鳴らす AudioContext。iPhone ではタップの中（unlock）で作るのが確実
@@ -160,6 +163,17 @@ export class AudioEngine {
     return this.decodeOggWasm(ab);
   }
 
+  // 効果音（データベース・カスタム）を読む。Apple のブラウザが内蔵で読む .ogg は、一部の音がくずれる
+  // （リズム脱毛 (3DS) の hair - pluck の 20 個のうち 4 個とリズム脱毛 (Switch) の hair - pluck が 13〜20dB 小さく別の音に、
+  // 下ごしらえの catch が別の音になる。Mac の afconvert で同じになる）ので、WASM デコーダ（libvorbis。Chrome・RHRE fresh と同じ音）で読む。
+  // WASM が読めないとき（オフラインで初めてなど）は内蔵で読む。曲は今までどおり（長いと WASM は時間がかかる）
+  async decodeSfx(ab) {
+    if (this.appleWebKit && isOgg(ab)) {
+      try { return await this.decodeOggWasm(ab); } catch (_) { /* 内蔵で読む */ }
+    }
+    return this.decode(ab);
+  }
+
   async decodeOggWasm(ab) {
     this.usedWasm = true;
     if (!this.wasm) {
@@ -190,7 +204,7 @@ export class AudioEngine {
     await mapLimit(urls, 8, async (url) => {
       if (!this.buffers.has(url)) {
         try {
-          this.buffers.set(url, await this.decode(await db.fetchBinary(url)));
+          this.buffers.set(url, await this.decodeSfx(await db.fetchBinary(url)));
         } catch (e) {
           failed.push(url);
         }

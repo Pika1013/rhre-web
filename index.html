@@ -695,6 +695,9 @@
     display: flex; align-items: center; gap: 5px; height: 20px; padding: 0 5px 0 8px; border: 0; background: none;
     color: #d8d8d8; font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; -webkit-tap-highlight-color: transparent;
   }
+  /* 「チャット」の横の小さな灰色の文字。狭いときは「…」で切る。畳んでいる間は出さない */
+  #roomChatNote { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #9a9a9a; font-size: 10px; font-weight: 400; }
+  #roomChat.collapsed #roomChatNote { display: none; }
   #roomChatToggle svg { width: 14px; height: 14px; margin-left: auto; stroke: currentColor; stroke-width: 2.4; fill: none; }
   #roomChat.collapsed #roomChatToggle svg { transform: rotate(180deg); }
   #roomChatUnread {
@@ -1145,7 +1148,7 @@
     <div id="navR" class="nav-btns"><button type="button" id="navRight" title="右へ高速移動（押し続けると流れ続ける）" aria-label="右へ高速移動"><svg viewBox="0 0 24 24"><path d="M12 5l7 7-7 7"/><path d="M4 5l7 7-7 7"/></svg></button></div>
     <div id="toast" role="status" hidden></div>
     <div id="roomChat" hidden>
-      <button id="roomChatToggle" type="button" aria-expanded="true" aria-controls="roomChatBody"><span>チャット</span><span id="roomChatUnread" hidden></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      <button id="roomChatToggle" type="button" aria-expanded="true" aria-controls="roomChatBody"><span>チャット</span><span id="roomChatNote">常識の範囲内で！</span><span id="roomChatUnread" hidden></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
       <div id="roomChatBody">
         <div id="roomChatLog" aria-live="polite"></div>
         <input id="roomChatInput" type="text" maxlength="120" placeholder="メッセージ（120 文字まで）" enterkeyhint="send" autocomplete="off">
@@ -1814,7 +1817,7 @@
 <input type="file" id="customInput" accept="audio/*,.mp3,.ogg,.wav,.m4a,.aac,.flac" multiple hidden>
 <input type="file" id="customZipInput" accept=".zip,application/zip" multiple hidden>
 <input type="file" id="customDirInput" webkitdirectory hidden>
-<script type="module" src="js/app.js?v=157"></script>
+<script type="module" src="js/app.js?v=159"></script>
 <!-- アクセス数（GoatCounter：Cookie なし・個人を特定する情報は集めない）。
      更新したときの ?u=… などで別のページに分かれないように、ページ名は場所だけにする -->
 <script>window.goatcounter = { path: function () { return location.pathname || '/'; } };</script>

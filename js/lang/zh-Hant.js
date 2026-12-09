@@ -618,6 +618,7 @@ export default {
     "This browser can't measure the delay. Adjust the slider while playing.": "這個瀏覽器無法測量延遲。請一邊播放，一邊用滑桿調整。",
     "Set to {n} ms": "已設為 {n}ms",
     "Chat": "聊天",
+    "Use common sense!": "請遵守常識！",
     "Message (up to 120 characters)": "訊息（最多 120 字）",
     "Please slow down (up to 5 messages every 10 seconds)": "請慢一點傳送（每 10 秒最多 5 則）",
     "No messages yet": "還沒有訊息",
