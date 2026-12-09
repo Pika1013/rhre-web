@@ -631,6 +631,12 @@ export default {
     "Turned on. A test notification was sent": "Activé. Une notification de test a été envoyée",
     "Turned on": "Activé",
     "Couldn't register. Check your internet connection and try again": "Impossible de s'enregistrer. Vérifiez la connexion internet et réessayez",
+    "Anyone can find a public room in the list and join right away without permission. (Turn off \"Let people in without permission\" on the room screen to allow only people you let in.)": "Tout le monde peut trouver un salon public dans la liste et y entrer tout de suite sans autorisation. (Désactivez « Laisser entrer sans autorisation » sur l'écran du salon pour n'accepter que les personnes que vous laissez entrer.)",
+    "Anyone can find it in the list and join right away without permission": "Tout le monde peut le trouver dans la liste et y entrer tout de suite sans autorisation",
+    "Public room created. Anyone can join right away": "Salon public créé. Tout le monde peut entrer tout de suite",
+    "Listed. Anyone can join right away.": "Dans la liste. Tout le monde peut entrer tout de suite.",
+    "Let people in without permission": "Laisser entrer sans autorisation",
+    "When on, anyone who wants to join gets in right away without waiting (except people you removed). Public rooms you create next will be the same.": "Activé, toute personne qui veut entrer le peut tout de suite, sans attendre (sauf les personnes que vous avez retirées). Les prochains salons publics que vous créerez seront pareils.",
     "Game display": "Affichage du jeu",
     "Change display": "Modifier l'affichage",
     "Show: {name}": "Afficher : {name}",
@@ -849,8 +855,10 @@ export default {
   <li>« Éditer ensemble » dans le menu permet d'éditer le même remix avec des amis et d'autres personnes (jusqu'à 10). Choisissez un nom, puis « Créer un salon » ou « Rejoindre un salon ».</li>
   <li>Salon entre amis : seules les personnes qui connaissent le code à 6 caractères peuvent entrer. Partagez-le avec « Envoyer le code du salon ».</li>
   <li>Salon public : tout le monde peut « Demander à entrer » depuis la liste, et seules les personnes que l'hôte laisse entrer peuvent le rejoindre.</li>
+  <li>Dans un salon public, si l'hôte active « Laisser entrer sans autorisation », tout le monde peut entrer tout de suite (le bouton de la liste devient « Entrer »).</li>
   <li>La chanson du salon est envoyée directement entre les appareils du salon. Une chanson reçue disparaît quand vous quittez le salon et n'est pas incluse dans les .rhref que vous enregistrez. Si elle n'arrive pas, choisissez vous-même la même chanson.</li>
   <li>Les blocs sélectionnés par les autres affichent un contour pointillé de leur couleur avec leur nom. Annuler n'annule que vos propres modifications. Les images des blocs d'image et les sons personnalisés ne sont pas envoyés.</li>
+  <li>Pendant qu'une autre personne lit le remix, une barre de lecture de sa couleur se déplace avec son nom (elle disparaît quand elle s'arrête).</li>
   <li>L'hôte peut nommer le salon (le nom apparaît aussi dans la liste), utiliser « Lire ensemble » (lance la lecture sur tous les appareils en même temps), retirer des personnes et fermer le salon aux nouveaux.</li>
   <li>Chat : quand vous êtes dans un salon, il apparaît en bas à droite de l'éditeur. Les personnes du salon peuvent s'envoyer de courts messages (120 caractères maximum, 5 toutes les 10 secondes). Touchez « Chat » pour le replier ou l'ouvrir. Seules les personnes du salon les voient, et ils disparaissent avec le salon.</li>
   <li>Ouvrir, ouvrir l'exemple et nouveau (ils remplacent le remix du salon pour tout le monde), choisir la chanson du salon, le nombre de pistes et inverser les pistes : seul l'hôte peut le faire. Si quelqu'un d'autre essaie, il peut demander l'autorisation à l'hôte.</li>

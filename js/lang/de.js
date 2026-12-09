@@ -631,6 +631,12 @@ export default {
     "Turned on. A test notification was sent": "Eingeschaltet. Eine Test-Benachrichtigung wurde gesendet",
     "Turned on": "Eingeschaltet",
     "Couldn't register. Check your internet connection and try again": "Registrierung fehlgeschlagen. Prüfe die Internetverbindung und versuche es erneut",
+    "Anyone can find a public room in the list and join right away without permission. (Turn off \"Let people in without permission\" on the room screen to allow only people you let in.)": "Jeder kann einen öffentlichen Raum in der Liste finden und ohne Erlaubnis sofort beitreten. (Schalte „Ohne Erlaubnis hereinlassen“ im Raumbildschirm aus, damit nur Leute beitreten, die du hereinlässt.)",
+    "Anyone can find it in the list and join right away without permission": "Jeder kann ihn in der Liste finden und ohne Erlaubnis sofort beitreten",
+    "Public room created. Anyone can join right away": "Öffentlicher Raum erstellt. Jeder kann sofort beitreten",
+    "Listed. Anyone can join right away.": "In der Liste. Jeder kann sofort beitreten.",
+    "Let people in without permission": "Ohne Erlaubnis hereinlassen",
+    "When on, anyone who wants to join gets in right away without waiting (except people you removed). Public rooms you create next will be the same.": "Wenn an, kann jeder, der beitreten möchte, sofort ohne Warten beitreten (außer Leuten, die du entfernt hast). Öffentliche Räume, die du als Nächstes erstellst, sind genauso.",
     "Game display": "Spielanzeige",
     "Change display": "Anzeige ändern",
     "Show: {name}": "Anzeigen: {name}",
@@ -849,8 +855,10 @@ export default {
   <li>Mit „Gemeinsam bearbeiten“ im Menü bearbeitest du denselben Remix zusammen mit Freunden und anderen (bis zu 10 Leute). Wähle einen Namen und dann „Raum erstellen“ oder „Raum beitreten“.</li>
   <li>Raum nur für Freunde: nur wer den 6-stelligen Raumcode kennt, kann beitreten. Teile ihn mit „Raumcode senden“.</li>
   <li>Öffentlicher Raum: jeder kann in der Liste „Beitritt anfragen“, und nur wen der Gastgeber hereinlässt, kann beitreten.</li>
+  <li>Wenn der Gastgeber in einem öffentlichen Raum „Ohne Erlaubnis hereinlassen“ einschaltet, kann jeder sofort beitreten (der Knopf in der Liste wird zu „Beitreten“).</li>
   <li>Das Lied des Raums wird direkt zwischen den Geräten im Raum gesendet. Ein empfangenes Lied verschwindet, wenn du den Raum verlässt, und wird nicht in gespeicherte .rhref-Dateien aufgenommen. Wenn es nicht ankommt, wähle selbst dasselbe Lied.</li>
   <li>Blöcke, die andere ausgewählt haben, zeigen eine gepunktete Umrandung in ihrer Farbe mit ihrem Namen. Rückgängig macht nur deine eigenen Änderungen rückgängig. Bilder von Bildblöcken und eigene Sounds werden nicht gesendet.</li>
+  <li>Während jemand anderes abspielt, bewegt sich eine Wiedergabeleiste in seiner Farbe mit seinem Namen (sie verschwindet, wenn gestoppt wird).</li>
   <li>Der Gastgeber kann dem Raum einen Namen geben (er erscheint auch in der Liste), „Gemeinsam abspielen“ (startet die Wiedergabe auf allen Geräten gleichzeitig) nutzen, Leute entfernen und den Raum für Neue schließen.</li>
   <li>Chat: Solange du in einem Raum bist, erscheint er unten rechts im Editor. Die Leute im Raum können sich kurze Nachrichten schicken (bis zu 120 Zeichen, 5 alle 10 Sekunden). Tippe auf „Chat“, um ihn ein- oder auszuklappen. Nur Leute im Raum sehen sie, und sie verschwinden mit dem Raum.</li>
   <li>Öffnen, Beispiel öffnen und Neu (ersetzen den Remix des Raums für alle), das Lied des Raums wählen, die Anzahl der Spuren und das Umdrehen der Spuren kann nur der Gastgeber. Wenn jemand anderes es versucht, kann er den Gastgeber um Erlaubnis bitten.</li>

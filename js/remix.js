@@ -715,8 +715,12 @@ export class Remix {
 
   // 再生（または書き出し）ごとに作り直す。randomCue は毎回選び直す（RHRE と同じ）
   buildSoundEvents(rng = Math.random) {
+    return this.buildSoundEventsOf(this.entities, rng);
+  }
+  // 決めたブロックだけの音（再生中に、みんなで編集でほかの人が変えたブロックの分だけ作り直すときにも使う）
+  buildSoundEventsOf(ents, rng = Math.random) {
     const events = [];
-    for (const ent of this.entities) {
+    for (const ent of ents) {
       if (!ent.o) continue;
       const leaves = [];
       this.model.expand(ent.o, ent.beat, ent.track, ent.width, ent.semitone, ent.volume / 100, rng, leaves, { stopAtEnd: ent.stopAtEnd });

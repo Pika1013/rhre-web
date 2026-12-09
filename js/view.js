@@ -845,6 +845,9 @@ export class EditorView {
     // Play-Yan（RHRE fresh と同じく、メトロノームを入れているときだけ。設定の「メトロノームのプレイやん」で消せる）
     if (this.metronome && this.showPlayYan !== false) this.drawPlayYan(g, L, now);
 
+    // みんなで編集：ほかの人の再生バー（再生している間だけ。自分の再生バーより下に描く）
+    if (this.peers?.size && !this.h.iconsOnly?.() && !this.playMode && !this.fixed) this.drawPeerPlayheads(g, L);
+
     // 再生位置
     if (this.playhead != null) {
       const x = Math.round(this.x(this.playhead)) + 0.5;
@@ -1020,6 +1023,34 @@ export class EditorView {
         g.textAlign = 'left';
         g.textBaseline = 'top';
         g.fillText(p.nick, tx + 4, ty + 2);
+      }
+    }
+    g.restore();
+  }
+
+  // みんなで編集：ほかの人の再生バー。その人の色の線と、線の上の端に小さく名前（app.js が p.playBeat に今の拍を入れる）
+  drawPeerPlayheads(g, L) {
+    const yTop = L.top + L.infoH;
+    const fs = 10;
+    g.save();
+    g.font = `700 ${fs}px ${FONT}`;
+    g.textAlign = 'left';
+    g.textBaseline = 'top';
+    for (const p of this.peers.values()) {
+      if (p.playBeat == null) continue;
+      const x = Math.round(this.x(p.playBeat)) + 0.5;
+      if (x < -1 || x > this.W + 1) continue;
+      g.strokeStyle = p.color;
+      g.lineWidth = 2;
+      g.globalAlpha = 0.9;
+      g.beginPath(); g.moveTo(x, yTop); g.lineTo(x, L.tracksBottom); g.stroke();
+      g.globalAlpha = 1;
+      if (p.nick) {
+        const tw = g.measureText(p.nick).width;
+        g.fillStyle = p.color;
+        g.fillRect(x, yTop, tw + 6, fs + 4);
+        g.fillStyle = '#111';
+        g.fillText(p.nick, x + 3, yTop + 2);
       }
     }
     g.restore();

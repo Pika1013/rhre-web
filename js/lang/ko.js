@@ -631,6 +631,12 @@ export default {
     "Turned on. A test notification was sent": "켰어요. 확인용 알림을 1개 보냈어요",
     "Turned on": "켰어요",
     "Couldn't register. Check your internet connection and try again": "등록하지 못했어요. 인터넷 연결을 확인하고 다시 해 보세요",
+    "Anyone can find a public room in the list and join right away without permission. (Turn off \"Let people in without permission\" on the room screen to allow only people you let in.)": "공개 방은 누구나 목록에서 찾아서 허락 없이 바로 들어올 수 있어요(방 화면에서 \"허락 없이 들어오기\"를 끄면, 내가 허락한 사람만 들어와요).",
+    "Anyone can find it in the list and join right away without permission": "누구나 목록에서 찾아서 허락 없이 바로 들어올 수 있어요",
+    "Public room created. Anyone can join right away": "공개 방을 만들었어요. 누구나 바로 들어올 수 있어요",
+    "Listed. Anyone can join right away.": "목록에 나와 있어요. 누구나 바로 들어올 수 있어요.",
+    "Let people in without permission": "허락 없이 들어오기",
+    "When on, anyone who wants to join gets in right away without waiting (except people you removed). Public rooms you create next will be the same.": "켜면 들어오고 싶은 사람을 기다리게 하지 않고 누구나 바로 들어와요(내보낸 사람은 못 들어와요). 다음에 만드는 공개 방도 같아요.",
     "Game display": "게임 표시",
     "Change display": "표시 바꾸기",
     "Show: {name}": "표시: {name}",
@@ -849,8 +855,10 @@ export default {
   <li>메뉴의 "함께 편집"에서 친구 등과 같은 리믹스를 함께 편집할 수 있어요(최대 10명). 이름을 정하고 "방 만들기"나 "방에 들어가기"를 골라요</li>
   <li>친구 전용 방: 6자리 방 코드를 아는 사람만 들어올 수 있어요. "방 코드 보내기"로 보낼 수 있어요</li>
   <li>공개 방: 누구나 목록에서 "참가 요청"을 보낼 수 있고, 방장이 "들여보내기"를 누른 사람만 들어와요</li>
+  <li>공개 방에서 방장이 "허락 없이 들어오기"를 켜면, 누구나 바로 들어올 수 있어요(목록의 버튼이 "들어가기"로 바뀌어요)</li>
   <li>방의 곡은 방에 있는 사람들의 기기끼리 직접 보내요. 받은 곡은 방에서 나가면 사라지고, 저장하는 .rhref에도 들어가지 않아요. 도착하지 않으면 같은 곡을 직접 골라 주세요</li>
   <li>다른 사람이 선택한 블록에는 그 사람 색의 점선과 이름이 나와요. 실행 취소는 내 조작만 되돌려요. 이미지 블록의 그림과 커스텀 효과음은 보내지 않아요</li>
+  <li>다른 사람이 재생하는 동안에는 그 사람 색의 재생 바가 이름과 함께 움직여요(멈추면 사라져요)</li>
   <li>방장은 방 이름 붙이기(목록에도 나와요), "함께 재생"(모든 기기에서 동시에 재생), 사람 내보내기, 닫기(새로운 사람 받지 않기)를 할 수 있어요</li>
   <li>채팅: 방에 있는 동안 편집 화면 오른쪽 아래에 나와요. 방 사람들끼리 짧은 메시지를 주고받을 수 있어요(120자까지, 10초에 5번까지). "채팅"을 누르면 접거나 펼 수 있어요. 방에 있는 사람에게만 보이고, 방이 없어지면 사라져요</li>
   <li>열기·샘플 열기·새로 만들기(모두의 방 리믹스가 바뀌어요), 방의 곡 정하기, 트랙 수·위아래 뒤집기는 방장만 할 수 있어요. 다른 사람이 누르면 방장에게 허락을 요청할 수 있어요</li>

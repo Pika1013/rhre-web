@@ -404,6 +404,7 @@ function scheduleEventInner(ctx, dest, buffers, ev, when, off, speed) {
   }
   if (stopAt < Infinity) src.stop(stopAt);
   src.onended = () => { try { g.disconnect(); } catch (_) { /* 済み */ } };
+  src.fade = g; // 途中で止めるとき、すぐ小さくするため（Player.editEntities）
   return src;
 }
 
@@ -615,11 +616,13 @@ export class Player {
     // End Remix を置いていなければ、止めるまでずっと進む（デスクトップ版と同じ）
     this.endSec = remix.hasEndEntity ? remix.durationSec : Infinity;
     this.sources = [];
+    this.live = []; // ブロックの音で、予定に入れたもの・鳴っているもの { ev, src, when }（再生中にブロックが変わったら止めるため）
     this.visual = [];
+    this.horizon = fromSec; // ここ（秒）より前の音は、もう予定に入れた
     for (const ev of this.events) {
       if (ev.start < fromSec && ev.end > fromSec) {
         const s = scheduleEvent(ctx, this.out, this.engine.buffers, ev, this.ctxT0, fromSec - ev.start, this.speed);
-        if (s) this.sources.push(s);
+        if (s) { this.sources.push(s); this.live.push({ ev, src: s, when: this.ctxT0 }); }
       }
     }
     let lo = 0, hi = this.events.length;
@@ -645,9 +648,10 @@ export class Player {
       if (e.start > this.endSec) continue;
       const when = this.ctxT0 + (e.start - this.t0) / this.speed;
       const s = scheduleEvent(ctx, this.out, this.engine.buffers, e, when, 0, this.speed);
-      if (s) this.sources.push(s);
+      if (s) { this.sources.push(s); this.live.push({ ev: e, src: s, when }); }
       if (e.ent) this.visual.push({ t: e.start, ent: e.ent, leaf: e.leaf });
     }
+    this.horizon = Math.max(this.horizon, horizon);
     if (this.metronome) {
       const T = this.remix.tempo;
       while (T.b2s(this.metroBeat) < horizon) {
@@ -665,11 +669,51 @@ export class Player {
       this.metroBeat = metroTickAtOrAfter(this.remix, this.remix.tempo.s2b(horizon));
     }
     if (this.sources.length > 400) this.sources = this.sources.slice(-200);
+    if (this.live.length > 300) this.live = this.live.filter((x) => x.ev.end > now - 1);
     if (now >= this.endSec + 0.05) {
       const cb = this.onEnd;
       this.stop();
       cb?.();
     }
+  }
+
+  // 再生中に、ほかの人がブロックを置いた・変えた・消したとき（みんなで編集）：そのブロックの音だけを作り直す。
+  // changed は置いた・変えたブロック、removed は消したブロック。予定に入れた音と鳴っている途中の音はやめて（鳴っていればすぐ小さくして止める）、
+  // 新しい音は今より後ろの分を鳴らす（長い音が途中なら途中から。再生を途中から始めたときと同じ）。ほかのブロックの音はそのまま
+  editEntities(changed, removed) {
+    if (!this.playing || !this.remix) return;
+    const touched = new Set([...changed, ...removed]);
+    if (!touched.size) return;
+    const ctx = this.engine.context;
+    const ct = ctx.currentTime;
+    this.live = this.live.filter((x) => {
+      if (!touched.has(x.ev.ent)) return true;
+      try {
+        if (x.when > ct + 0.005) x.src.stop(); // まだ鳴っていない：鳴らさない
+        else { x.src.fade?.gain.setTargetAtTime(0, ct, 0.008); x.src.stop(ct + 0.06); }
+      } catch (_) { /* もう止まっている */ }
+      return false;
+    });
+    this.visual = this.visual.filter((v) => !touched.has(v.ent));
+    const now = this.time;
+    const horizon = Math.max(this.horizon ?? now, now);
+    const fresh = this.remix.buildSoundEventsOf([...changed].filter((e) => this.remix.entities.includes(e)));
+    prewarmStretch(ctx, fresh, this.engine.buffers, now, now + 1.5);
+    const later = [];
+    for (const e of fresh) {
+      if (e.start >= horizon) { later.push(e); continue; }
+      if (e.end <= now || e.start > this.endSec) continue;
+      const at = Math.max(e.start, now + 0.03 * this.speed); // 今より少しだけ後ろから
+      const when = this.ctxT0 + (at - this.t0) / this.speed;
+      const s = scheduleEvent(ctx, this.out, this.engine.buffers, e, when, at - e.start, this.speed);
+      if (s) { this.sources.push(s); this.live.push({ ev: e, src: s, when }); }
+      if (e.ent && e.start >= now) this.visual.push({ t: e.start, ent: e.ent, leaf: e.leaf });
+    }
+    this.visual.sort((a, b) => a.t - b.t);
+    // まだ予定に入れていない音を、入れ替える
+    this.events = this.events.slice(this.idx).filter((e) => !touched.has(e.ent)).concat(later).sort((a, b) => a.start - b.start);
+    this.idx = 0;
+    this.endSec = this.remix.hasEndEntity ? this.remix.durationSec : Infinity; // End Remix が置かれた・消されたとき
   }
 
   // 発音した瞬間のエンティティを返す（画面の点滅用）

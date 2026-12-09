@@ -20,10 +20,14 @@
 // やり取り（どれも JSON）
 //  チャット（v1.24.0）：chat（120 文字まで。1 人 10 秒に 5 回まで）を部屋の全員に配り、最後の 50 個だけ部屋に置く（入ってきた人に chatlog で渡す）。
 //    部屋の中身と一緒に消える（全員が抜けて 2 分・2 時間なにもない）。速すぎるときは送った人に chatslow
+//  許可なしで入れる（v1.25.0）：公開の部屋で、部屋を作った人が free（on）を送るか、作るときに &free=1 を付けると、
+//    入りたい人を待たせずにすぐ入れる（返事待ちの人も入れる）。締めた部屋・外した人は今までどおり入れない。一覧の free にも出す
+//  再生バー（v1.25.0）：pb（再生している人の位置の秒 s・速さ r・そのときのサーバーの時計 at。止めたら s なし）をほかの人に { id, s, r, at } で配る。
+//    いる人（members）の pb にも入れる（あとから入った人にも見える）。部屋には残さない
 //  届く： seed（部屋を作った人が最初のリミックスを送る。多いときは何回かに分ける）／ ops（変更）／ sel（選んでいるブロック）／ nick（名前）／ chat
 //        song（部屋の曲の名前・大きさ・目印。曲そのものは送らない）／ have（その曲を持っている）／ sig（端末どうしを直接つなぐための紹介。相手に渡すだけ）
 //        time（時計合わせ）／ ask（部屋を作った人だけができることのお願い）／ replace（部屋のリミックスを丸ごと入れ替える。部屋を作った人か、許可された人）
-//        部屋を作った人だけ：admit・deny（入れる・ことわる）／ grant（お願いへの返事）／ kick（外す）／ lock（締める）／ play・stop（みんなで再生）／ info（一覧に出すゲーム）／ title（部屋の名前）
+//        部屋を作った人だけ：admit・deny（入れる・ことわる）／ free（許可なしで入れる）／ grant（お願いへの返事）／ kick（外す）／ lock（締める）／ play・stop（みんなで再生）／ info（一覧に出すゲーム）／ title（部屋の名前）
 //  送る： hello（あなたの番号と色・部屋の様子・部屋の曲の情報）／ waiting（返事待ち）／ knock（入りたい人。部屋を作った人へ）／ room（部屋の様子）
 //        ask（お願い。部屋を作った人へ）／ grant（お願いへの返事。お願いした人へ）／ remix（だれかがリミックスを入れ替えた。このあと state が届く）
 //        state（部屋のリミックス。ents は { uid, e } の並び。何回かに分ける）／ seeded ／ ops ／ sel ／ members（いる人）／ song ／ sig ／ time ／ play ／ stop ／ err（入れない理由）
@@ -155,7 +159,7 @@ export class Lobby extends DurableObject {
       const rooms = [];
       for (const [k, v] of await this.ctx.storage.list({ prefix: 'r:' })) {
         if (now - v.at > LOBBY_STALE_MS) { await this.ctx.storage.delete(k); continue; }
-        rooms.push({ code: v.code, num: v.num, title: v.title || '', lang: v.lang, count: v.count, icons: v.icons || [], created: v.created });
+        rooms.push({ code: v.code, num: v.num, title: v.title || '', lang: v.lang, count: v.count, icons: v.icons || [], created: v.created, free: !!v.free });
       }
       rooms.sort((a, b) => (a.count >= MAX_MEMBERS) - (b.count >= MAX_MEMBERS) || b.created - a.created);
       return Response.json({ rooms: rooms.slice(0, 60), max: MAX_MEMBERS });
@@ -248,6 +252,7 @@ export class Room extends DurableObject {
     // ping にはサーバーを起こさずに返事をする
     this.ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
     this.sels = new Map(); // 番号 → 選んでいるブロック（休んでいる間に消えてもよい）
+    this.pbs = new Map(); // 番号 → 再生している位置 { s, r, at }（再生している人だけ。休んでいる間に消えてもよい）
   }
 
   // 今いる人（入りたいと待っている人は入れない。90 秒以上 ping の無い人は閉じる）
@@ -267,8 +272,8 @@ export class Room extends DurableObject {
   members(except) { return this.sockets(except).filter((m) => !m.a.waiting); }
   waiters(except) { return this.sockets(except).filter((m) => m.a.waiting); }
 
-  info(a) { return { id: a.id, nick: a.nick, color: a.color, host: !!a.host, has: a.has || '', sel: this.sels.get(a.id) || [] }; }
-  roomInfo(meta) { return { public: !!meta.public, num: meta.num || 0, locked: !!meta.locked, title: meta.title || '' }; }
+  info(a) { return { id: a.id, nick: a.nick, color: a.color, host: !!a.host, has: a.has || '', sel: this.sels.get(a.id) || [], pb: this.pbs.get(a.id) || null }; }
+  roomInfo(meta) { return { public: !!meta.public, num: meta.num || 0, locked: !!meta.locked, title: meta.title || '', free: !!(meta.public && meta.free) }; }
   send(ws, obj) { try { ws.send(JSON.stringify(obj)); } catch (_) { /* 閉じかけ */ } }
   broadcast(obj, except) {
     const s = JSON.stringify(obj);
@@ -282,7 +287,7 @@ export class Room extends DurableObject {
     if (!meta?.public) return;
     const count = this.members(except).length;
     const info = !meta.seeding && !meta.locked && count > 0
-      ? { num: meta.num, title: meta.title || '', lang: meta.lang || '', count, icons: meta.icons || [], created: meta.created }
+      ? { num: meta.num, title: meta.title || '', lang: meta.lang || '', count, icons: meta.icons || [], created: meta.created, free: !!meta.free }
       : null;
     try {
       // hd：部屋を作った人の端末の番号（その端末には通知を送らないため。一覧には出さない）
@@ -314,10 +319,12 @@ export class Room extends DurableObject {
       if (meta && (others.length || this.waiters(server).length)) return fail('exists'); // 同じ合言葉の部屋がもうある（作る側が別の合言葉で作り直す）
       await this.ctx.storage.deleteAll(); // 前の部屋の残り
       const lang = url.searchParams.get('lang') || '';
+      const isPublic = url.searchParams.get('public') === '1';
       meta = {
         seq: 0, seeding: true, created: Date.now(),
         code: (url.searchParams.get('room') || '').toUpperCase(),
-        public: url.searchParams.get('public') === '1',
+        public: isPublic,
+        free: isPublic && url.searchParams.get('free') === '1', // 許可なしで入れる
         num: 1000 + Math.floor(Math.random() * 9000),
         lang: LANG_RE.test(lang) ? lang : '',
         icons: [], locked: false, banned: [], admitted: [], active: Date.now(),
@@ -341,7 +348,7 @@ export class Room extends DurableObject {
     this.touch();
     await this.ctx.storage.setAlarm(Date.now() + REFRESH_MS); // 人がいる間は消さない（一覧の出し直しだけ）
     // 公開の部屋：部屋を作った人の返事を待つ（一度入れてもらった端末のつなぎ直し・読み込み直しと、だれもいないときは待たない）
-    if (!create && meta.public && others.length && !(prev && !prev.a.waiting) && !(d && meta.admitted?.includes(d))) {
+    if (!create && meta.public && !meta.free && others.length && !(prev && !prev.a.waiting) && !(d && meta.admitted?.includes(d))) {
       a.waiting = true;
       server.serializeAttachment(a);
       this.send(server, { t: 'waiting' });
@@ -482,6 +489,16 @@ export class Room extends DurableObject {
       this.broadcast({ t: 'sel', id: a.id, uids }, ws);
       return;
     }
+    if (m.t === 'pb') {
+      // 再生バー：再生している人が、位置（秒）・速さ・そのときのサーバーの時計を知らせる。止めたら s なし。
+      // ほかの人はこれから先を計算して、その人の色の線を動かす
+      const s = Number(m.s), r = Number(m.r), at = Number(m.at), now = Date.now();
+      const pb = m.s != null && Number.isFinite(s) && Math.abs(s) < 1e6 && r > 0 && r <= 4
+        ? { s, r, at: Math.abs(at - now) < 10_000 ? at : now } : null;
+      if (pb) this.pbs.set(a.id, pb); else this.pbs.delete(a.id);
+      this.broadcast({ t: 'pb', id: a.id, ...(pb || {}) }, ws);
+      return;
+    }
     if (m.t === 'sig') {
       // 端末どうしを直接つなぐための紹介（相手の住所など）。中身は見ずに、相手にだけ渡す
       if (typeof m.to !== 'string' || JSON.stringify(m.data || null).length > MAX_SIG) return;
@@ -575,6 +592,21 @@ export class Room extends DurableObject {
       await this.updateLobby(meta);
       return;
     }
+    if (m.t === 'free') {
+      // 許可なしで入れる（公開の部屋だけ）。オンにしたら、返事待ちの人もそのまま入れる
+      if (!meta.public) return;
+      meta.free = !!m.on;
+      await this.ctx.storage.put('meta', meta);
+      this.broadcast({ t: 'room', room: this.roomInfo(meta) });
+      if (meta.free && !meta.locked) {
+        for (const w of this.waiters()) {
+          if (this.members().length >= MAX_MEMBERS) { this.send(w.ws, { t: 'err', code: 'full' }); try { w.ws.close(4000, 'full'); } catch (_) { /* もう閉じている */ } continue; }
+          await this.admitSocket(w.ws, w.a, meta);
+        }
+      }
+      await this.updateLobby(meta);
+      return;
+    }
     if (m.t === 'title') {
       // 部屋の名前（部屋を作った人だけ）
       meta.title = cleanTitle(m.title);
@@ -618,6 +650,7 @@ export class Room extends DurableObject {
     const a = ws.deserializeAttachment();
     if (a?.waiting || !a?.id || a.replaced) return; // 返事待ちの人・入れなかった人・入れ替わった前のつながりが抜けても、部屋は変わらない
     this.sels.delete(a.id);
+    this.pbs.delete(a.id);
     const meta = await this.ctx.storage.get('meta');
     const rest = this.members(ws);
     if (!rest.length) {

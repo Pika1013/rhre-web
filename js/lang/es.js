@@ -631,6 +631,12 @@ export default {
     "Turned on. A test notification was sent": "Activado. Se envió una notificación de prueba",
     "Turned on": "Activado",
     "Couldn't register. Check your internet connection and try again": "No se pudo registrar. Comprueba la conexión a internet e inténtalo de nuevo",
+    "Anyone can find a public room in the list and join right away without permission. (Turn off \"Let people in without permission\" on the room screen to allow only people you let in.)": "Cualquiera puede encontrar una sala pública en la lista y entrar enseguida sin permiso. (Desactiva «Dejar entrar sin permiso» en la pantalla de la sala para que solo entren las personas que dejes pasar.)",
+    "Anyone can find it in the list and join right away without permission": "Cualquiera puede encontrarla en la lista y entrar enseguida sin permiso",
+    "Public room created. Anyone can join right away": "Sala pública creada. Cualquiera puede entrar enseguida",
+    "Listed. Anyone can join right away.": "En la lista. Cualquiera puede entrar enseguida.",
+    "Let people in without permission": "Dejar entrar sin permiso",
+    "When on, anyone who wants to join gets in right away without waiting (except people you removed). Public rooms you create next will be the same.": "Si está activado, quien quiera entrar lo hace enseguida, sin esperar (menos las personas que expulsaste). Las próximas salas públicas que crees serán igual.",
     "Game display": "Indicador de juego",
     "Change display": "Cambiar indicador",
     "Show: {name}": "Mostrar: {name}",
@@ -849,8 +855,10 @@ export default {
   <li>"Editar juntos" en el menú te permite editar el mismo remix con amigos y otras personas (hasta 10). Elige un nombre y luego "Crear una sala" o "Entrar en una sala".</li>
   <li>Sala solo para amigos: solo pueden entrar quienes conozcan el código de sala de 6 caracteres. Compártelo con "Enviar el código de sala".</li>
   <li>Sala pública: cualquiera puede "Pedir entrar" desde la lista, y solo entran las personas que el anfitrión deje pasar.</li>
+  <li>En una sala pública, si el anfitrión activa "Dejar entrar sin permiso", cualquiera puede entrar enseguida (el botón de la lista pasa a ser "Entrar").</li>
   <li>La canción de la sala se envía directamente entre los dispositivos de la sala. La canción recibida desaparece al salir de la sala y no se incluye en los .rhref que guardes. Si no llega, elige tú la misma canción.</li>
   <li>Los bloques que otros tienen seleccionados muestran un contorno punteado de su color con su nombre. Deshacer solo deshace tus propios cambios. No se envían las imágenes de los bloques de imagen ni los sonidos personalizados.</li>
+  <li>Mientras otra persona reproduce, una barra de reproducción de su color se mueve con su nombre (desaparece cuando se detiene).</li>
   <li>El anfitrión puede poner nombre a la sala (también aparece en la lista), usar "Reproducir juntos" (reproduce en todos los dispositivos a la vez), sacar a gente y cerrar la sala a gente nueva.</li>
   <li>Chat: mientras estás en una sala, aparece abajo a la derecha del editor. Las personas de la sala pueden enviarse mensajes cortos (hasta 120 caracteres, 5 cada 10 segundos). Toca «Chat» para plegarlo o abrirlo. Solo los ven las personas de la sala y desaparecen con la sala.</li>
   <li>Abrir, abrir el ejemplo y nuevo (reemplazan el remix de la sala para todos), elegir la canción de la sala, el número de pistas e invertir pistas solo los puede hacer el anfitrión. Si otra persona lo intenta, puede pedirle permiso al anfitrión.</li>

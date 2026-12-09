@@ -4,6 +4,44 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.25.0', date: '2026-12-09',
+    ja: [
+      "みんなで編集で、ほかの人が再生している間、その人の色の再生バーが名前と一緒に動くようにしました。だれがどこを聞いているかが分かります。止めると消えます",
+      "みんなで編集で、再生中にほかの人がブロックを置いた・動かした・消したとき、その音も再生に入るようにしました（今までは ▶ を押したときのブロックのまま鳴っていました）",
+      "公開の部屋に「許可なしで入れる」を足しました。部屋を作った人が部屋の画面でオンにすると、入りたい人はだれでもすぐ入れます",
+    ],
+    en: [
+      "Edit together: while someone else is playing, a playback bar in their color now moves along with their name, so you can see where they are listening. It disappears when they stop.",
+      "Edit together: when someone places, moves or deletes a block during playback, the sound now follows the change (before, it kept playing the blocks as they were when you pressed ▶).",
+      "Added \"Let people in without permission\" to public rooms. When the host turns it on in the room screen, anyone who wants to join gets in right away.",
+    ],
+    'zh-Hant': [
+      "一起編輯：其他人播放時，現在會有那個人顏色的播放列帶著名字移動，可以知道誰正在聽哪裡。停止後就會消失。",
+      "一起編輯：播放中其他人放置、移動或刪除方塊時，聲音現在也會跟著改變（以前會照按下 ▶ 時的方塊播放）。",
+      "公開房間新增了「不需許可就能加入」。房主在房間畫面開啟後，想加入的人都能馬上加入。",
+    ],
+    ko: [
+      "함께 편집: 다른 사람이 재생하는 동안 그 사람 색의 재생 바가 이름과 함께 움직이도록 했어요. 누가 어디를 듣고 있는지 알 수 있어요. 멈추면 사라져요.",
+      "함께 편집: 재생 중에 다른 사람이 블록을 놓거나 옮기거나 지우면, 그 소리도 재생에 반영되도록 했어요(전에는 ▶를 눌렀을 때의 블록대로 소리가 났어요).",
+      "공개 방에 \"허락 없이 들어오기\"를 추가했어요. 방장이 방 화면에서 켜면, 들어오고 싶은 사람은 누구나 바로 들어올 수 있어요.",
+    ],
+    es: [
+      "Editar juntos: mientras otra persona reproduce, ahora se mueve una barra de reproducción de su color con su nombre, para ver qué parte está escuchando. Desaparece cuando se detiene.",
+      "Editar juntos: cuando alguien coloca, mueve o borra un bloque durante la reproducción, el sonido ahora sigue el cambio (antes seguía sonando como estaban los bloques al pulsar ▶).",
+      "Se añadió «Dejar entrar sin permiso» a las salas públicas. Si el anfitrión lo activa en la pantalla de la sala, quien quiera entrar lo hace enseguida.",
+    ],
+    fr: [
+      "Éditer ensemble : pendant qu'une autre personne lit le remix, une barre de lecture de sa couleur se déplace maintenant avec son nom, pour voir quel passage elle écoute. Elle disparaît quand elle s'arrête.",
+      "Éditer ensemble : quand quelqu'un place, déplace ou supprime un bloc pendant la lecture, le son suit maintenant le changement (avant, il restait tel qu'au moment où vous aviez appuyé sur ▶).",
+      "Ajout de « Laisser entrer sans autorisation » aux salons publics. Si l'hôte l'active sur l'écran du salon, toute personne qui veut entrer le peut tout de suite.",
+    ],
+    de: [
+      "Gemeinsam bearbeiten: Während jemand anderes abspielt, bewegt sich jetzt eine Wiedergabeleiste in seiner Farbe mit seinem Namen, damit du siehst, welche Stelle gerade gehört wird. Sie verschwindet, wenn gestoppt wird.",
+      "Gemeinsam bearbeiten: Wenn jemand während der Wiedergabe einen Block setzt, verschiebt oder löscht, folgt der Ton jetzt der Änderung (vorher klang es so, wie die Blöcke beim Drücken von ▶ waren).",
+      "„Ohne Erlaubnis hereinlassen“ für öffentliche Räume hinzugefügt. Wenn der Gastgeber es im Raumbildschirm einschaltet, kann jeder, der beitreten möchte, sofort beitreten.",
+    ],
+  },
+  {
     v: '1.24.0', date: '2026-12-06',
     ja: [
       'みんなで編集に、部屋の人どうしのチャットを足しました。部屋に入っている間、編集画面の右下に小さく出て、短いメッセージ（120 文字まで）を送り合えます。「チャット」を押すと畳めます（畳んでいる間に届いた数が出ます）。パソコンでは Enter で書き始められます。部屋にいる人にだけ見え、部屋がなくなると消えます',

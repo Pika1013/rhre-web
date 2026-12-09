@@ -631,6 +631,12 @@ export default {
     "Turned on. A test notification was sent": "已開啟。已送出 1 則確認用的通知",
     "Turned on": "已開啟",
     "Couldn't register. Check your internet connection and try again": "無法登錄。請確認網路連線後再試一次",
+    "Anyone can find a public room in the list and join right away without permission. (Turn off \"Let people in without permission\" on the room screen to allow only people you let in.)": "公開房間任何人都能從清單找到，不需許可就能馬上加入（在房間畫面關閉「不需許可就能加入」後，就只有你允許的人能加入）。",
+    "Anyone can find it in the list and join right away without permission": "任何人都能從清單找到，不需許可就能馬上加入",
+    "Public room created. Anyone can join right away": "已建立公開房間。任何人都能馬上加入",
+    "Listed. Anyone can join right away.": "已顯示在清單中。任何人都能馬上加入。",
+    "Let people in without permission": "不需許可就能加入",
+    "When on, anyone who wants to join gets in right away without waiting (except people you removed). Public rooms you create next will be the same.": "開啟後，想加入的人不用等待，任何人都能馬上加入（被移出的人不能）。之後建立的公開房間也會一樣。",
     "Game display": "遊戲顯示",
     "Change display": "更改顯示",
     "Show: {name}": "顯示：{name}",
@@ -849,8 +855,10 @@ export default {
   <li>選單的「一起編輯」可以和朋友等人一起編輯同一個混音（最多 10 人）。決定名字後，選擇「建立房間」或「進入房間」</li>
   <li>好友限定房間：只有知道 6 個字元房間代碼的人能進來。可以用「傳送房間代碼」傳給朋友</li>
   <li>公開房間：任何人都能從清單「申請加入」，只有房主按下「允許加入」的人才能進來</li>
+  <li>在公開房間中，房主開啟「不需許可就能加入」後，任何人都能馬上加入（清單裡的按鈕會變成「加入」）</li>
   <li>房間的歌曲會在房間裡的人的裝置之間直接傳送。收到的歌曲在離開房間後會消失，也不會放進儲存的 .rhref。沒有送達時，請自己選擇同一首歌</li>
   <li>其他人選取的方塊會顯示那個人顏色的虛線框和名字。「復原」只會復原自己的操作。圖片方塊的圖和自訂音效不會傳送</li>
+  <li>其他人播放時，會有那個人顏色的播放列帶著名字移動（停止後就會消失）</li>
   <li>房主可以為房間取名（清單中也會顯示）、使用「一起播放」（所有人的裝置同時播放）、移出別人、關閉（不再讓新的人加入）</li>
   <li>聊天：在房間裡時，會顯示在編輯畫面的右下角。房間裡的人可以互傳簡短訊息（最多 120 字，每 10 秒最多 5 則）。按「聊天」可以收合或展開。只有房間裡的人看得到，房間消失時也會一起消失</li>
   <li>開啟、開啟範例、新建（會替所有人替換房間的混音）、決定房間的歌曲、音軌數量、上下翻轉音軌，只有房主能做。其他人按下時，可以向房主請求許可</li>

@@ -434,17 +434,23 @@ const EN = {
   "オンにしました。確かめの通知を 1 つ送りました": "Turned on. A test notification was sent",
   "オンにしました": "Turned on",
   "登録できませんでした。ネットにつながっているか確かめて、もう一度試してください": "Couldn't register. Check your internet connection and try again",
+  "公開の部屋は、だれでも一覧から見つけて、許可なしですぐ入れます（部屋の画面の「許可なしで入れる」をオフにすると、あなたが許可した人だけになります）。": "Anyone can find a public room in the list and join right away without permission. (Turn off \"Let people in without permission\" on the room screen to allow only people you let in.)",
+  "だれでも一覧から見つけて、許可なしですぐ入れます": "Anyone can find it in the list and join right away without permission",
+  "公開の部屋を作りました。だれでもすぐ入れます": "Public room created. Anyone can join right away",
+  "一覧に出ています。だれでもすぐ入れます。": "Listed. Anyone can join right away.",
+  "許可なしで入れる": "Let people in without permission",
+  "オンにすると、入りたい人を待たせずに、だれでもすぐ入れます（外した人は入れません）。次に作る公開の部屋も同じになります。": "When on, anyone who wants to join gets in right away without waiting (except people you removed). Public rooms you create next will be the same.",
 };
 
 // 画面の言語。v は js/lang/ の訳を直したら上げる（古い訳を保存したままにしないため）
 export const LANGS = [
   { code: 'ja', name: '日本語' },
   { code: 'en', name: 'English' },
-  { code: 'zh-Hant', name: '繁體中文', v: 23 },
-  { code: 'ko', name: '한국어', v: 23 },
-  { code: 'es', name: 'Español', v: 23 },
-  { code: 'fr', name: 'Français', v: 23 },
-  { code: 'de', name: 'Deutsch', v: 23 },
+  { code: 'zh-Hant', name: '繁體中文', v: 25 },
+  { code: 'ko', name: '한국어', v: 25 },
+  { code: 'es', name: 'Español', v: 25 },
+  { code: 'fr', name: 'Français', v: 25 },
+  { code: 'de', name: 'Deutsch', v: 25 },
 ];
 const CODES = LANGS.map((l) => l.code);
 export const validLang = (l) => (CODES.includes(l) ? l : null);

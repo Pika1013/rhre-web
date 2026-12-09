@@ -1,15 +1,15 @@
-import { loadRemix, loadRemixJSON, emptyRemixJSON, cleanName, isMulti, DEFAULT_DB_COMMIT, TempoMap, subtitleKind } from './remix.js?v=25';
+import { loadRemix, loadRemixJSON, emptyRemixJSON, cleanName, isMulti, DEFAULT_DB_COMMIT, TempoMap, subtitleKind } from './remix.js?v=26';
 import { analyzeTempo } from './tempo.js?v=2';
-import { AudioEngine, Player, Previewer, renderWav, renderMix, mixEndSec, detectOnset, rhreMusicLeadIn, stretchedBuffer } from './audio.js?v=29';
+import { AudioEngine, Player, Previewer, renderWav, renderMix, mixEndSec, detectOnset, rhreMusicLeadIn, stretchedBuffer } from './audio.js?v=30';
 import { customRegistry, gameFromJSON, parseLenientJSON } from './db.js?v=13';
-import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=70';
-import { EditorView, fmtTime, LABELS, applyTheme, FONT, setCanvasFont, loadIcon } from './view.js?v=49';
+import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=72';
+import { EditorView, fmtTime, LABELS, applyTheme, FONT, setCanvasFont, loadIcon } from './view.js?v=50';
 import { makeZip, readZip } from './zip.js?v=6';
 import { PLAYALONG_GAME_ID, PlayalongJudge, WINDOW } from './playalong.js?v=4';
 import { canRenderFast, canRecord, renderVideoFast, recordVideoRealtime, makeVideoPreview } from './video.js?v=12';
-import { CHANGELOG } from './changelog.js?v=60';
+import { CHANGELOG } from './changelog.js?v=62';
 import { GAME_NAMES_JA } from './gamenames.js?v=2';
-import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=6';
+import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=9';
 import { SongShare, songHash, canShareSongs } from './songshare.js?v=1';
 import { extractMp4Audio } from './mp4audio.js?v=1';
 import { DISPLAY_GAME_ID, DISPLAY_TYPE, DISPLAY_KEY, displayOf } from './gamedisplay.js?v=1';
@@ -17,7 +17,7 @@ import { DISPLAY_GAME_ID, DISPLAY_TYPE, DISPLAY_KEY, displayOf } from './gamedis
 // みんなで編集のリンク（?room=合言葉）で開いたときの合言葉。iPhone の「ホーム画面に追加」の案内にも出す
 const LINK_ROOM = (() => { const c = cleanRoomCode(new URLSearchParams(location.search).get('room')); return isRoomCode(c) ? c : ''; })();
 
-const VERSION = '1.24.1';
+const VERSION = '1.25.0';
 const t2 = t; // ループの変数名 t と重ならないように
 const CUSTOM_GAME_ID = 'custom_web';
 const $ = (id) => document.getElementById(id);
@@ -5909,6 +5909,7 @@ const room = {
   state: null, // 届きかけの部屋のリミックス
   lastSel: '',
   selAt: 0,
+  pbSent: null, // 再生バー：最後に知らせた自分の再生 { s, r, at, sent }（止まっているときは null）
   tries: 0,
   reconnecting: false,
   // 曲（第 2 段階）：部屋の曲の情報・受け取りの様子・送る部品
@@ -6009,18 +6010,21 @@ function roomUndo(isRedo) {
 function roomApplyNow(ops) {
   const byUid = new Map(remix.entities.map((e) => [e.uid, e]));
   const added = [];
+  const changed = new Set(), removed = new Set(); // 再生中なら、このブロックの音だけ作り直す
   let lost = false;
   for (const op of ops) {
     if (op.k === 'put' && op.e) {
       const ne = remix.entFromJSON({ ...op.e, _uid: op.uid });
       const ex = byUid.get(op.uid);
-      if (ex) { const { flashAt, leafFlash } = ex; Object.assign(ex, ne, { flashAt, leafFlash }); }
-      else { remix.entities.push(ne); byUid.set(op.uid, ne); added.push(ne); }
+      if (ex) { const { flashAt, leafFlash } = ex; Object.assign(ex, ne, { flashAt, leafFlash }); changed.add(ex); }
+      else { remix.entities.push(ne); byUid.set(op.uid, ne); added.push(ne); changed.add(ne); }
     } else if (op.k === 'del') {
       const ex = byUid.get(op.uid);
       if (!ex) continue;
       remix.entities.splice(remix.entities.indexOf(ex), 1);
       byUid.delete(op.uid);
+      changed.delete(ex);
+      removed.add(ex);
       if (view.selection.has(ex)) { view.selection.delete(ex); lost = true; }
     } else if (op.k === 'g' && op.v) {
       if (mode === 'playing') room.deferredG = op.v; // 再生中にテンポが変わると再生位置がずれるので、止めてから
@@ -6028,9 +6032,20 @@ function roomApplyNow(ops) {
     }
   }
   remix.rebuild();
-  // 新しく来たブロックの音を読んでおく
+  // 再生中：ほかの人が置いた・変えた・消したブロックの音を、再生に入れる・やめる（v1.25.0。今までは ▶ を押したときのままだった）
+  const playingThis = () => mode === 'playing' && player.remix === remix;
+  if (playingThis()) player.editEntities(changed, removed);
+  // 新しく来たブロックの音を読んでおく。再生中にまだ読んでいなかった音は、読めたらもう一度入れ直す（読む前は鳴らせないため）
   const urls = [...new Set(added.filter((e) => e.o).flatMap((e) => remix.soundUrlsOf(e.o)))];
-  if (urls.length) engine.loadSounds(urls, remix.db);
+  const missing = urls.filter((u) => !engine.buffers.has(u));
+  if (missing.length) {
+    const r = remix;
+    engine.loadSounds(missing, remix.db).then(() => {
+      if (r !== remix || !playingThis()) return;
+      const still = added.filter((e) => remix.entities.includes(e) && remix.soundUrlsOf(e.o).some((u) => missing.includes(u)));
+      if (still.length) player.editEntities(new Set(still), new Set());
+    }).catch(() => {});
+  }
   return { lost };
 }
 
@@ -6151,7 +6166,8 @@ function roomStartAt(beat, at) {
 function renderKnocks() {
   const box = $('knockBox');
   box.textContent = '';
-  room.knocks = room.knocks.filter((k) => Date.now() - k.at < 120000);
+  // 入った人（「許可なしで入れる」をオンにして入れた人など）は消す
+  room.knocks = room.knocks.filter((k) => Date.now() - k.at < 120000 && !room.members.some((m) => m.id === k.id));
   room.asks = room.asks.filter((a) => Date.now() - a.at < 120000 && room.members.some((m) => m.id === a.id));
   if ((!room.knocks.length && !room.asks.length) || !room.you?.host) { box.hidden = true; return; }
   box.hidden = false;
@@ -6242,6 +6258,7 @@ function roomApplyDeferred() {
 
 // 選んでいるブロックを、ほかの人に知らせる（変わったときだけ、0.25 秒に 1 回まで）
 function roomTick(now) {
+  roomPlaybar(now);
   if (now - room.selAt < 250 || !room.client?.open) return;
   room.selAt = now;
   const sig = [...view.selection].map((e) => e.uid).join(',');
@@ -6250,12 +6267,47 @@ function roomTick(now) {
   room.client.send({ t: 'sel', uids: sig ? sig.split(',') : [] });
 }
 
+// ---- 再生バー（v1.25.0）：再生している間だけ、ほかの人の再生バーをその人の色で出す
+// 自分が再生しているときは、位置（秒）・速さ・サーバーの時計を知らせる。始めた・止めた・速さが変わった・位置が飛んだ（0.15 秒より離れた）ときと、
+// 再生中は 3 秒ごと。受け取った人は、時計から今の位置を計算して動かす（毎回は送らない）。10 秒知らせが来なければ消す
+function roomPlaybarSend(now) {
+  const c = room.client;
+  if (!room.active || !c?.open) return;
+  const last = room.pbSent;
+  if (mode === 'playing' && remix && !loading) {
+    const r = player.speed || 1;
+    const s = player.time - visualLag() * r; // 自分の画面の再生バーと同じ位置
+    const at = c.serverNow();
+    const guess = last ? last.s + ((at - last.at) / 1000) * last.r : NaN;
+    if (!last || r !== last.r || !(Math.abs(guess - s) < 0.15) || now - last.sent > 3000) {
+      room.pbSent = { s, r, at, sent: now };
+      c.playbar(Math.round(s * 1000) / 1000, r, Math.round(at));
+    }
+  } else if (last) {
+    room.pbSent = null;
+    c.playbar();
+  }
+}
+function roomPlaybar(now) {
+  roomPlaybarSend(now);
+  if (!view.peers) return;
+  const sNow = room.client ? room.client.serverNow() : Date.now();
+  for (const p of view.peers.values()) {
+    let beat = null;
+    if (p.pb && remix && Date.now() - p.pb.got < 10000) beat = remix.tempo.s2b(p.pb.s + ((sNow - p.pb.at) / 1000) * p.pb.r);
+    if (beat !== p.playBeat) { p.playBeat = beat; view.dirty = true; }
+  }
+}
+// 画面が隠れている（ほかのタブなど）と毎フレームの処理が止まるので、知らせるのは 1 秒ごとにも確かめる
+setInterval(() => roomPlaybarSend(performance.now()), 1000);
+const roomPeerPb = (pb) => (pb && Number.isFinite(pb.s) && pb.r > 0 && Number.isFinite(pb.at) ? { s: pb.s, r: pb.r, at: pb.at, got: Date.now() } : null);
+
 function roomUpdatePeers() {
   const peers = new Map();
   for (const m of room.members) {
     if (m.id === room.you?.id) continue;
     const old = view.peers?.get(m.id);
-    peers.set(m.id, { color: PEER_COLORS[m.color % PEER_COLORS.length], nick: m.nick || '', uids: old?.uids || new Set(m.sel || []) });
+    peers.set(m.id, { color: PEER_COLORS[m.color % PEER_COLORS.length], nick: m.nick || '', uids: old?.uids || new Set(m.sel || []), pb: old ? old.pb : roomPeerPb(m.pb), playBeat: old?.playBeat ?? null });
   }
   view.peers = peers;
   view.dirty = true;
@@ -6280,10 +6332,11 @@ const roomHandlers = {
   hello(you, back, song, info) {
     room.you = you;
     room.state = null;
-    room.info = { public: !!info.public, num: info.num || 0, locked: !!info.locked, title: info.title || '' };
+    room.info = { public: !!info.public, num: info.num || 0, locked: !!info.locked, title: info.title || '', free: !!info.free };
     room.waiting = false;
     clearTimeout(room.waitTimer);
     room.sentHave = ''; // つなぎ直すとサーバーは「持っている」を忘れるので、もう一度知らせる
+    room.pbSent = null; // 再生中なら、もう一度知らせる
     roomSetSong(song);
     if (room.creating && !back) {
       // 部屋を作った：今のリミックスを送る
@@ -6294,7 +6347,7 @@ const roomHandlers = {
   seeded() {
     room.creating = false;
     roomStarted();
-    toast(room.info.public ? t('公開の部屋を作りました。入りたい人が来たら、画面の上に出ます') : t('部屋を作りました。合言葉を送って、友だちを呼びましょう'), 4000, 'info');
+    toast(!room.info.public ? t('部屋を作りました。合言葉を送って、友だちを呼びましょう') : room.info.free ? t('公開の部屋を作りました。だれでもすぐ入れます') : t('公開の部屋を作りました。入りたい人が来たら、画面の上に出ます'), 4000, 'info');
     // 曲があれば、部屋の人に送るか聞く
     if (musicFile && !musicFile.fromRoom) roomShareSong(false);
   },
@@ -6319,7 +6372,7 @@ const roomHandlers = {
   },
   room(info) {
     const before = room.info.title || '';
-    room.info = { public: !!info.public, num: info.num || 0, locked: !!info.locked, title: info.title || '' };
+    room.info = { public: !!info.public, num: info.num || 0, locked: !!info.locked, title: info.title || '', free: !!info.free };
     // 部屋の名前が変わったら知らせる（変えた本人には「変えました」）
     if (room.active && room.info.title !== before) {
       if (room.you?.host) { room.titleDraft = null; toast(t('部屋の名前を変えました'), 2000, 'info'); }
@@ -6394,6 +6447,10 @@ const roomHandlers = {
     const p = view.peers?.get(id);
     if (p) { p.uids = new Set(uids); view.dirty = true; }
   },
+  pb(m) {
+    const p = view.peers?.get(m.id);
+    if (p) { p.pb = roomPeerPb(m); view.dirty = true; }
+  },
   members(list) {
     const before = new Map(room.members.map((m) => [m.id, m]));
     room.members = list;
@@ -6437,7 +6494,7 @@ function connectRoom(code, create) {
   room.client = new RoomClient(ROOM_URL, roomHandlers);
   room.share?.closeAll();
   room.share = canShareSongs() ? new SongShare((to, data) => room.client?.sendSig(to, data), roomGetSong) : null;
-  room.client.connect(code, { create, nick: settings.nick || '', device: onlineDeviceId(), isPublic: room.isPublic, lang: getLang() });
+  room.client.connect(code, { create, nick: settings.nick || '', device: onlineDeviceId(), isPublic: room.isPublic, lang: getLang(), free: !!settings.roomFree });
   renderRoomUi();
 }
 
@@ -6445,7 +6502,10 @@ function createRoom(isPublic, noticed) {
   if (!remix || loading) return;
   // 公開の部屋は、作る前に注意を出す
   if (isPublic && !noticed) {
-    confirmBox(t('公開の部屋を作る'), `${t('公開の部屋は、だれでも一覧から見つけて「入りたい」を押せます。入れるのは、あなたが「入れる」を押した人だけです。')}\n\n${PUBLIC_NOTE()}`, t('作る'), () => createRoom(true, true));
+    const how = settings.roomFree
+      ? t('公開の部屋は、だれでも一覧から見つけて、許可なしですぐ入れます（部屋の画面の「許可なしで入れる」をオフにすると、あなたが許可した人だけになります）。')
+      : t('公開の部屋は、だれでも一覧から見つけて「入りたい」を押せます。入れるのは、あなたが「入れる」を押した人だけです。');
+    confirmBox(t('公開の部屋を作る'), `${how}\n\n${PUBLIC_NOTE()}`, t('作る'), () => createRoom(true, true));
     return;
   }
   if (mode === 'playing') stopPlayback();
@@ -6549,7 +6609,7 @@ function leaveRoom(reason) {
   room.allowLoad = 0;
   room.together = false;
   room.iconsSig = '';
-  room.info = { public: false, num: 0, locked: false, title: '' };
+  room.info = { public: false, num: 0, locked: false, title: '', free: false };
   room.titleDraft = null;
   room.titleFocus = false;
   renderKnocks();
@@ -6561,6 +6621,7 @@ function leaveRoom(reason) {
     if (mode !== 'stopped') stopPlayback();
   }
   view.peers = null;
+  room.pbSent = null;
   view.dirty = true;
   if (was) { undoStack.length = 0; redoStack.length = 0; }
   try { sessionStorage.removeItem('rhre-room'); } catch (_) { /* 使えない */ }
@@ -6916,7 +6977,7 @@ function renderRoomUi() {
   }
   if (room.info.public) {
     // 公開の部屋：一覧から入ってもらうので、合言葉は出さない
-    body.append(el('p', 'note', room.info.locked ? t('締めています。新しい人は入れません。') : t('一覧に出ています。入りたい人が来たら、画面の上に出ます。')));
+    body.append(el('p', 'note', room.info.locked ? t('締めています。新しい人は入れません。') : room.info.free ? t('一覧に出ています。だれでもすぐ入れます。') : t('一覧に出ています。入りたい人が来たら、画面の上に出ます。')));
   } else {
     body.append(el('p', 'room-label', t('合言葉')), el('div', 'room-code', room.code));
     const share = el('button', 'btn primary', t('合言葉を送る'));
@@ -6981,6 +7042,23 @@ function renderRoomUi() {
     lk.addEventListener('click', () => room.client?.lock(!room.info.locked));
     rl.append(tog, lk);
     body.append(rl, el('p', 'note', t('「みんなで再生」を押すと、全員の端末で、あなたの再生開始（緑の旗）から同時に再生します。')));
+    // 公開の部屋：許可なしで入れる（v1.25.0。選んだものは次に作る公開の部屋にも使う＝settings.roomFree）
+    if (room.info.public) {
+      const fr = el('label', 'room-free');
+      const sw = el('span', 'switch');
+      const cb = el('input');
+      cb.type = 'checkbox';
+      cb.setAttribute('role', 'switch');
+      cb.checked = !!room.info.free;
+      sw.append(cb, el('span'));
+      fr.append(el('span', null, t('許可なしで入れる')), sw);
+      cb.addEventListener('change', () => {
+        settings.roomFree = cb.checked;
+        saveSettings();
+        room.client?.free(cb.checked);
+      });
+      body.append(fr, el('p', 'note', t('オンにすると、入りたい人を待たせずに、だれでもすぐ入れます（外した人は入れません）。次に作る公開の部屋も同じになります。')));
+    }
   }
   const leave = el('button', 'btn danger', t('部屋を抜ける'));
   leave.addEventListener('click', () => { $('roomModal').hidden = true; leaveRoom(); });
@@ -7038,7 +7116,7 @@ function renderRoomSteps(body, el) {
     body.append(el('p', 'room-step', t('部屋を作る')), el('h3', 'room-q', t('どんな部屋にしますか？')));
     body.append(
       choice(t('友だちだけの部屋'), t('合言葉を知っている人だけが入れます'), () => createRoom(false), true),
-      choice(t('公開の部屋'), t('だれでも一覧から見つけて「入りたい」を送れます。入れるのは、あなたが許可した人だけです'), () => createRoom(true)),
+      choice(t('公開の部屋'), settings.roomFree ? t('だれでも一覧から見つけて、許可なしですぐ入れます') : t('だれでも一覧から見つけて「入りたい」を送れます。入れるのは、あなたが許可した人だけです'), () => createRoom(true)),
       back('choose'),
     );
     return;
@@ -7090,7 +7168,7 @@ function renderLobby(body, el) {
         icons.append(img);
       }
       const full = r.count >= (L.max || ROOM_MAX);
-      const jb = el('button', 'btn primary', full ? t('満員') : t('入りたい'));
+      const jb = el('button', 'btn primary', full ? t('満員') : r.free ? t('入る') : t('入りたい'));
       jb.disabled = full;
       jb.addEventListener('click', () => joinRoom(r.code));
       li.append(head, icons, jb);

@@ -2,7 +2,7 @@
 // 画面やリミックスのことは知らない（app.js が handlers で受け取る）。
 //  handlers：hello(you, back, song, room) ／ state(msg) ／ seeded() ／ ops(msg, mine) ／ sel(id, uids) ／ members(list) ／ song(info) ／ sig(from, data)
 //            waiting() ／ knock(id, nick) ／ room(info) ／ play(msg) ／ stop() ／ ask(id, nick, kind) ／ grant(kind, ok) ／ remix(id, nick) ／ err(code) ／ drop()
-//            chat(item) ／ chatlog(list) ／ chatslow()
+//            chat(item) ／ chatlog(list) ／ chatslow() ／ pb(msg)（ほかの人の再生バー）
 
 // 合言葉に使う文字（見分けにくい I・O・0・1 は使わない。サーバーと同じ）
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -32,11 +32,12 @@ export class RoomClient {
 
   get open() { return this.ws?.readyState === 1; }
 
-  connect(code, { create = false, nick = '', device = '', isPublic = false, lang = '' } = {}) {
+  connect(code, { create = false, nick = '', device = '', isPublic = false, lang = '', free = false } = {}) {
     this.code = code;
     this.left = false;
     this.create = create;
     this.isPublic = isPublic;
+    this.freeJoin = free; // 公開の部屋を作るとき：許可なしで入れる（free() と別の名前にする）
     this.lang = lang;
     this.nick = nick;
     this.device = device;
@@ -48,7 +49,7 @@ export class RoomClient {
     const q = new URLSearchParams({ room: this.code, d: this.device, nick: this.nick });
     if (this.create) {
       q.set('create', '1');
-      if (this.isPublic) { q.set('public', '1'); q.set('lang', this.lang); }
+      if (this.isPublic) { q.set('public', '1'); q.set('lang', this.lang); if (this.freeJoin) q.set('free', '1'); }
     }
     let ws;
     try { ws = new WebSocket(`${this.url}?${q}`); } catch (_) { this.again(); return; }
@@ -115,6 +116,7 @@ export class RoomClient {
       case 'chat': this.h.chat?.(m); break;
       case 'chatlog': this.h.chatlog?.(Array.isArray(m.list) ? m.list : []); break;
       case 'chatslow': this.h.chatslow?.(); break;
+      case 'pb': this.h.pb?.(m); break;
       case 'time': {
         // 時計合わせ：行って帰ってくるのが一番速かったときの値を使う
         const now = Date.now();
@@ -168,6 +170,7 @@ export class RoomClient {
   deny(id) { this.send({ t: 'deny', id }); }
   kick(id) { this.send({ t: 'kick', id }); }
   lock(on) { this.send({ t: 'lock', on: !!on }); }
+  free(on) { this.send({ t: 'free', on: !!on }); } // 公開の部屋：許可なしで入れる
   info(icons) { this.send({ t: 'info', icons }); }
   title(title) { this.send({ t: 'title', title }); }
   grant(id, kind, ok) { this.send({ t: 'grant', id, kind, ok: !!ok }); }
@@ -183,6 +186,8 @@ export class RoomClient {
   }
   play(beat, at) { this.send({ t: 'play', beat, at }); }
   stop() { this.send({ t: 'stop' }); }
+  // 再生バー：再生している位置（秒）・速さ・サーバーの時計。止めたら引数なし
+  playbar(s, r, at) { return this.send(s == null ? { t: 'pb' } : { t: 'pb', s, r, at }); }
 
   // 端末どうしを直接つなぐための紹介を、相手に渡してもらう
   sendSig(to, data) { return this.send({ t: 'sig', to, data }); }
