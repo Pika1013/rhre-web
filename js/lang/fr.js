@@ -620,7 +620,8 @@ export default {
     "Chat": "Chat",
     "Use common sense!": "Avec bon sens !",
     "Auto-detect tempo": "Détecter le tempo",
-    "The music start stays where it is. ": "Le début de la musique reste à sa place. ",
+    "The music start will also be set so the song begins at beat 0. ": "Le début de la musique sera aussi réglé pour que le morceau commence au temps 0. ",
+    " (the music start was also set so the song begins at beat 0)": " (le début de la musique a aussi été réglé pour que le morceau commence au temps 0)",
     "Auto-detect strength": "Force de la détection",
     "Places tempo changes only where the tempo clearly changes (the original way)": "Place des changements seulement là où le tempo change nettement (comme avant)",
     "Fixes the tempo where the beats start to drift far from the song": "Corrige le tempo là où les temps s'écartent beaucoup du morceau",
@@ -846,7 +847,7 @@ export default {
 <p><b>Musique et export</b></p>
 <ul>
   <li>« Choisir la musique » dans le menu : ajoutez des chansons de cet appareil avec « + Ajouter des chansons », puis choisissez-en une avec « Utiliser cette chanson » (les chansons ne sont enregistrées que sur cet appareil).</li>
-  <li>Si vous ne connaissez pas le tempo, utilisez « Détection auto » en choisissant une chanson pour trouver le tempo et ses changements automatiquement, ou utilisez « Mesurer le tempo » dans le menu et tapez en rythme. La « Force de la détection » va de 1 à 5 : 1 ne place des changements que là où le tempo change nettement, les nombres plus élevés corrigent même les petits décalages avec les temps du morceau, et 5 place un changement de tempo à chaque temps (pour les morceaux dont le tempo varie, comme les enregistrements live). Après avoir choisi le morceau, vous pouvez aussi relancer la détection avec « Détecter le tempo » dans le menu (le début de la musique ne bouge pas, et cela marche aussi avec le morceau d'un salon Éditer ensemble).</li>
+  <li>Si vous ne connaissez pas le tempo, utilisez « Détection auto » en choisissant une chanson pour trouver le tempo et ses changements automatiquement, ou utilisez « Mesurer le tempo » dans le menu et tapez en rythme. La « Force de la détection » va de 1 à 5 : 1 ne place des changements que là où le tempo change nettement, les nombres plus élevés corrigent même les petits décalages avec les temps du morceau, et 5 place un changement de tempo à chaque temps (pour les morceaux dont le tempo varie, comme les enregistrements live). Après avoir choisi le morceau, vous pouvez aussi relancer la détection avec « Détecter le tempo » dans le menu (le début de la musique est aussi réglé comme au choix du morceau, et cela marche aussi avec le morceau d'un salon Éditer ensemble).</li>
   <li>« Position de début de la musique » dans le menu : saisissez les secondes ou utilisez « Aligner le début de la chanson sur le temps 0 ».</li>
   <li>« Exporter l'audio seul » dans le menu transforme votre remix en fichier audio (WAV).</li>
   <li>« Exporter une vidéo » dans le menu transforme le remix, du temps 0 jusqu'à la fin, en mp4 avec l'aspect du mode présentation. La lecture commence après 2 secondes (vous pouvez choisir la taille et la fluidité). Dans « Options », avec un aperçu, vous pouvez commencer au drapeau de début de lecture, zoomer ou dézoomer, changer l'attente avant la lecture et choisir ce qui s'affiche (jeu en cours, tempo, etc., sous-titres, noms des blocs).</li>

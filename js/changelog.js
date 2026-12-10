@@ -4,6 +4,30 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.26.3', date: '2026-12-10',
+    ja: [
+      "メニューの「テンポの自動検出」でも、曲を選んだときと同じように音楽の開始位置を自動で合わせるようにしました（曲の始まりが 0 拍目に来るように。アウフタクトの曲は 2 小節目の頭から本編が始まるように）",
+    ],
+    en: [
+      "\"Auto-detect tempo\" in the menu now also sets the music start automatically, the same way as when you choose a song (so the song begins at beat 0, or for songs with a pickup, so the main part begins at the start of bar 2).",
+    ],
+    'zh-Hant': [
+      "選單的「自動偵測速度」現在也會像選歌時一樣，自動調整音樂的開始位置（讓歌曲從第 0 拍開始；有弱起的歌曲，讓正式部分從第 2 小節開頭開始）。",
+    ],
+    ko: [
+      "메뉴의 \"템포 자동 감지\"에서도 곡을 고를 때처럼 음악 시작 위치를 자동으로 맞추도록 했어요 (곡의 시작이 0박에 오도록. 못갖춘마디로 시작하는 곡은 2마디 첫머리부터 본편이 시작되도록).",
+    ],
+    es: [
+      "\"Detectar el tempo\" del menú ahora también ajusta el inicio de la música automáticamente, igual que al elegir la canción (para que la canción empiece en el pulso 0, o en canciones con anacrusa, para que la parte principal empiece al inicio del compás 2).",
+    ],
+    fr: [
+      "« Détecter le tempo » dans le menu règle maintenant aussi automatiquement le début de la musique, comme au choix du morceau (pour que le morceau commence au temps 0, ou pour les morceaux avec anacrouse, pour que la partie principale commence au début de la mesure 2).",
+    ],
+    de: [
+      "„Tempo automatisch erkennen“ im Menü setzt jetzt auch den Musikstart automatisch, genau wie bei der Liedwahl (so dass das Lied auf Schlag 0 beginnt, bei Liedern mit Auftakt so, dass der Hauptteil am Anfang von Takt 2 beginnt).",
+    ],
+  },
+  {
     v: '1.26.2', date: '2026-12-10',
     ja: [
       "みんなで編集で、「トラックの数」を変えても部屋のほかの人に届かなかったのを直しました",
