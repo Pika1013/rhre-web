@@ -619,6 +619,12 @@ export default {
     "Set to {n} ms": "Réglé sur {n} ms",
     "Chat": "Chat",
     "Use common sense!": "Avec bon sens !",
+    "Auto-detect strength": "Force de la détection",
+    "Places tempo changes only where the tempo clearly changes (the original way)": "Place des changements seulement là où le tempo change nettement (comme avant)",
+    "Fixes the tempo where the beats start to drift far from the song": "Corrige le tempo là où les temps s'écartent beaucoup du morceau",
+    "Fixes the tempo even for a small drift": "Corrige le tempo même pour un petit décalage",
+    "Fixes the tempo for tiny drifts too": "Corrige le tempo même pour de tout petits décalages",
+    "Places a tempo change on every beat": "Place un changement de tempo à chaque temps",
     "Message (up to 120 characters)": "Message (120 caractères max.)",
     "Please slow down (up to 5 messages every 10 seconds)": "Doucement, s'il vous plaît (5 messages max. toutes les 10 secondes)",
     "No messages yet": "Pas encore de messages",
@@ -838,7 +844,7 @@ export default {
 <p><b>Musique et export</b></p>
 <ul>
   <li>« Choisir la musique » dans le menu : ajoutez des chansons de cet appareil avec « + Ajouter des chansons », puis choisissez-en une avec « Utiliser cette chanson » (les chansons ne sont enregistrées que sur cet appareil).</li>
-  <li>Si vous ne connaissez pas le tempo, utilisez « Détection auto » en choisissant une chanson pour trouver le tempo et ses changements automatiquement, ou utilisez « Mesurer le tempo » dans le menu et tapez en rythme.</li>
+  <li>Si vous ne connaissez pas le tempo, utilisez « Détection auto » en choisissant une chanson pour trouver le tempo et ses changements automatiquement, ou utilisez « Mesurer le tempo » dans le menu et tapez en rythme. La « Force de la détection » va de 1 à 5 : 1 ne place des changements que là où le tempo change nettement, les nombres plus élevés corrigent même les petits décalages avec les temps du morceau, et 5 place un changement de tempo à chaque temps (pour les morceaux dont le tempo varie, comme les enregistrements live).</li>
   <li>« Position de début de la musique » dans le menu : saisissez les secondes ou utilisez « Aligner le début de la chanson sur le temps 0 ».</li>
   <li>« Exporter l'audio seul » dans le menu transforme votre remix en fichier audio (WAV).</li>
   <li>« Exporter une vidéo » dans le menu transforme le remix, du temps 0 jusqu'à la fin, en mp4 avec l'aspect du mode présentation. La lecture commence après 2 secondes (vous pouvez choisir la taille et la fluidité). Dans « Options », avec un aperçu, vous pouvez commencer au drapeau de début de lecture, zoomer ou dézoomer, changer l'attente avant la lecture et choisir ce qui s'affiche (jeu en cours, tempo, etc., sous-titres, noms des blocs).</li>

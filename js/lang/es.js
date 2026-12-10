@@ -619,6 +619,12 @@ export default {
     "Set to {n} ms": "Ajustado a {n} ms",
     "Chat": "Chat",
     "Use common sense!": "¡Con sentido común!",
+    "Auto-detect strength": "Intensidad de la detección",
+    "Places tempo changes only where the tempo clearly changes (the original way)": "Solo coloca cambios donde el tempo cambia claramente (como antes)",
+    "Fixes the tempo where the beats start to drift far from the song": "Corrige el tempo donde los pulsos se alejan mucho de la canción",
+    "Fixes the tempo even for a small drift": "Corrige el tempo aunque el desfase sea pequeño",
+    "Fixes the tempo for tiny drifts too": "Corrige el tempo incluso con desfases muy pequeños",
+    "Places a tempo change on every beat": "Coloca un cambio de tempo en cada pulso",
     "Message (up to 120 characters)": "Mensaje (hasta 120 caracteres)",
     "Please slow down (up to 5 messages every 10 seconds)": "Más despacio, por favor (hasta 5 mensajes cada 10 segundos)",
     "No messages yet": "Todavía no hay mensajes",
@@ -838,7 +844,7 @@ export default {
 <p><b>Música y exportación</b></p>
 <ul>
   <li>"Elegir música" en el menú: añade canciones de este dispositivo con "+ Añadir canciones" y elige una con "Usar esta canción" (las canciones solo se guardan en este dispositivo).</li>
-  <li>Si no sabes el tempo, usa "Detección automática" al elegir una canción para encontrar el tempo y sus cambios, o usa "Medir el tempo" en el menú y toca al ritmo de la canción.</li>
+  <li>Si no sabes el tempo, usa "Detección automática" al elegir una canción para encontrar el tempo y sus cambios, o usa "Medir el tempo" en el menú y toca al ritmo de la canción. La "Intensidad de la detección" va de 1 a 5: 1 solo coloca cambios donde el tempo cambia claramente, los números más altos corrigen incluso desfases pequeños con los pulsos de la canción y 5 coloca un cambio de tempo en cada pulso (para canciones cuyo tempo oscila, como grabaciones en directo).</li>
   <li>"Posición de inicio de la música" en el menú: escribe los segundos o usa "Alinear el inicio de la canción con el pulso 0".</li>
   <li>"Exportar solo audio" en el menú convierte tu remix en un archivo solo de audio (WAV).</li>
   <li>"Exportar vídeo" en el menú convierte el remix, del pulso 0 al final, en un mp4 con el aspecto del modo presentación. Espera 2 segundos antes de empezar (puedes elegir el tamaño y la fluidez). En "Opciones" puedes, viendo una vista previa, empezar desde la bandera de inicio de reproducción, acercar o alejar, cambiar la espera antes de reproducir y elegir qué se muestra (juego actual, tempo, etc., subtítulos, nombres de los bloques).</li>

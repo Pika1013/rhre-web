@@ -619,6 +619,12 @@ export default {
     "Set to {n} ms": "已設為 {n}ms",
     "Chat": "聊天",
     "Use common sense!": "請遵守常識！",
+    "Auto-detect strength": "自動偵測強度",
+    "Places tempo changes only where the tempo clearly changes (the original way)": "只在速度明顯改變的地方放置（原本的方式）",
+    "Fixes the tempo where the beats start to drift far from the song": "在快要和歌曲節拍大幅錯開的地方修正速度",
+    "Fixes the tempo even for a small drift": "即使只錯開一點，也會修正速度",
+    "Fixes the tempo for tiny drifts too": "連細微的錯開也會修正速度",
+    "Places a tempo change on every beat": "每一拍都放置速度變化",
     "Message (up to 120 characters)": "訊息（最多 120 字）",
     "Please slow down (up to 5 messages every 10 seconds)": "請慢一點傳送（每 10 秒最多 5 則）",
     "No messages yet": "還沒有訊息",
@@ -838,7 +844,7 @@ export default {
 <p><b>音樂與匯出</b></p>
 <ul>
   <li>選單的「選擇音樂」：用「+ 新增歌曲」把裝置裡的歌加入清單，再用「使用這首歌」選擇（歌曲只會存在這台裝置裡）</li>
-  <li>不知道速度時，可以在選歌時用「自動偵測」自動找出速度和它的變化，或用選單的「測量速度」跟著歌曲點擊來測量</li>
+  <li>不知道速度時，可以在選歌時用「自動偵測」自動找出速度和它的變化，或用選單的「測量速度」跟著歌曲點擊來測量。「自動偵測強度」為 1〜5：1 只在速度明顯改變的地方放置，數字越大，和歌曲節拍的小小錯開也會修正，5 則每一拍都放置速度變化（適合現場演奏等速度會晃動的歌曲）</li>
   <li>選單的「音樂開始位置」：輸入秒數，或用「將歌曲開頭對齊第 0 拍」</li>
   <li>選單的「僅匯出音訊」：把混音存成只有聲音的檔案（WAV）</li>
   <li>選單的「匯出影片」：把第 0 拍到最後做成和展示模式同樣畫面的 mp4。會先等 2 秒再開始播放（可以選擇大小和流暢度）。在「選項」中可以一邊看預覽，一邊設定從播放開始的旗子開始、畫面放大／縮小、開始前等待的時間，以及畫面上顯示的內容（目前的遊戲、速度等、字幕、方塊的名稱）</li>

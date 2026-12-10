@@ -1,13 +1,13 @@
 import { loadRemix, loadRemixJSON, emptyRemixJSON, cleanName, isMulti, DEFAULT_DB_COMMIT, TempoMap, subtitleKind } from './remix.js?v=26';
-import { analyzeTempo } from './tempo.js?v=2';
+import { analyzeTempo, tempoPlan, placeExactPlan } from './tempo.js?v=3';
 import { AudioEngine, Player, Previewer, renderWav, renderMix, mixEndSec, detectOnset, rhreMusicLeadIn, stretchedBuffer } from './audio.js?v=31';
 import { customRegistry, gameFromJSON, parseLenientJSON } from './db.js?v=13';
-import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=73';
+import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=74';
 import { EditorView, fmtTime, LABELS, applyTheme, FONT, setCanvasFont, loadIcon } from './view.js?v=50';
 import { makeZip, readZip } from './zip.js?v=6';
 import { PLAYALONG_GAME_ID, PlayalongJudge, WINDOW } from './playalong.js?v=4';
 import { canRenderFast, canRecord, renderVideoFast, recordVideoRealtime, makeVideoPreview } from './video.js?v=12';
-import { CHANGELOG } from './changelog.js?v=64';
+import { CHANGELOG } from './changelog.js?v=65';
 import { GAME_NAMES_JA } from './gamenames.js?v=2';
 import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=9';
 import { SongShare, songHash, canShareSongs } from './songshare.js?v=1';
@@ -17,7 +17,7 @@ import { DISPLAY_GAME_ID, DISPLAY_TYPE, DISPLAY_KEY, displayOf } from './gamedis
 // みんなで編集のリンク（?room=合言葉）で開いたときの合言葉。iPhone の「ホーム画面に追加」の案内にも出す
 const LINK_ROOM = (() => { const c = cleanRoomCode(new URLSearchParams(location.search).get('room')); return isRoomCode(c) ? c : ''; })();
 
-const VERSION = '1.25.1';
+const VERSION = '1.26.0';
 const t2 = t; // ループの変数名 t と重ならないように
 const CUSTOM_GAME_ID = 'custom_web';
 const $ = (id) => document.getElementById(id);
@@ -4999,13 +4999,15 @@ async function loadMusicBytes(bytes, filename, opts = {}) {
 // ---------------------------------------------------------------- 曲のテンポを聞く ／ タップでテンポを測る
 
 let tempoAskSong = null;
-let tempoDetect = null; // 自動検出の結果 { base（見つけた最初のテンポ）, changes: [{ time, bpm, width }], downbeat, firstBeat, onset }
+let tempoDetect = null; // 自動検出の結果 { base（見つけた最初のテンポ）, changes: [{ time, bpm, width }], plan（強さごとの置き方）, beats（拍の時刻）, downbeat, firstBeat, onset }
 function askTempo(songMetaItem) {
   tempoAskSong = songMetaItem || null;
   tempoDetect = null;
   $('tempoAskScale').hidden = true;
   // チュートリアルでは、自分でテンポを入れてもらうので出さない
   $('tempoAskAuto').hidden = guide.on || !musicBuf;
+  $('tempoAskStrBox').hidden = $('tempoAskAuto').hidden;
+  renderTempoStrength();
   const known = songMetaItem?.bpm;
   $('tempoAskInput').value = known ? String(known) : (guide.on ? '' : String(+remix.tempo.tempoAt(0).toFixed(2)));
   $('tempoAskInfo').textContent = guide.on
@@ -5045,6 +5047,8 @@ function planTempoChanges(bpm) {
   if (!tempoDetect || !musicBuf) return [];
   const f = bpm / tempoDetect.base; // 倍・半分などに直したときは、変化も同じ割合で
   const musicStart = planPickup(bpm)?.start ?? remix.musicStartSec;
+  // 強さ 2〜5：曲の拍とのずれを直すように置く（tempo.js の placeExactPlan）
+  if (tempoDetect.plan?.exact) return placeExactPlan(tempoDetect.plan, bpm, musicStart + (musicBuf.rhreLeadIn || 0));
   const trackers = [{ beat: 0, bpm, width: 0 }];
   const out = [];
   for (const c of tempoDetect.changes) {
@@ -5093,11 +5097,52 @@ $('tempoAskAuto').addEventListener('click', () => {
       $('tempoAskInfo').textContent = t('テンポを見つけられませんでした。「テンポがわからない」で、曲に合わせてタップして測ってください。');
       return;
     }
-    tempoDetect = { base: r.bpm, changes: r.changes, downbeat: r.downbeat, firstBeat: r.beats[0] ?? 0, onset: detectOnset(musicBuf) };
-    $('tempoAskInput').value = String(r.bpm);
+    tempoDetect = { base: r.bpm, changes: r.changes, plan: null, beats: r.beats, downbeat: r.downbeat, firstBeat: r.beats[0] ?? 0, onset: detectOnset(musicBuf) };
+    applyTempoStrength(false);
     $('tempoAskScale').hidden = false;
-    $('tempoAskInfo').textContent = tempoDetectInfo();
   }, 30);
+});
+
+// 自動検出の強さ（1〜5、settings.tempoStrength、はじめは 1）。1：テンポがはっきり変わる所だけ（今までの置き方）、
+// 2〜4：曲の拍とのずれが 40・20・10 ミリ秒を越えそうな所でテンポを置き直す、5：1 拍ごとにテンポを置く
+const TEMPO_STRENGTH_NOTES = {
+  1: 'テンポがはっきり変わる所だけ置きます（今までの置き方）',
+  2: '曲の拍と大きくずれそうな所で、テンポを直します',
+  3: '少しのずれでも、テンポを直します',
+  4: '細かいずれも、テンポを直します',
+  5: '1 拍ごとにテンポを置きます',
+};
+const tempoStrength = () => Math.max(1, Math.min(5, Math.round(Number(settings.tempoStrength)) || 1));
+function renderTempoStrength() {
+  const v = tempoStrength();
+  for (const b of $('tempoAskStr').children) {
+    const on = Number(b.dataset.v) === v;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', String(on));
+  }
+  $('tempoAskStrNote').textContent = t(TEMPO_STRENGTH_NOTES[v]);
+}
+// 見つけた拍から、今の強さの置き方を作り直す。keep：入れてあるテンポが見つけたテンポの ×2・÷2 などなら、その割合のまま
+function applyTempoStrength(keep) {
+  if (!tempoDetect) return;
+  const old = tempoDetect.base;
+  const plan = tempoPlan(tempoDetect.beats, tempoStrength()) || tempoPlan(tempoDetect.beats, 1);
+  if (!plan) return;
+  tempoDetect.plan = plan;
+  tempoDetect.base = plan.bpm;
+  tempoDetect.changes = plan.changes;
+  const cur = parseFloat($('tempoAskInput').value);
+  const ratio = keep && cur > 0 && old > 0 ? [1, 2, 0.5, 4, 0.25].find((x) => Math.abs(cur / (old * x) - 1) < 0.003) : 1;
+  if (ratio) $('tempoAskInput').value = String(Math.round(plan.bpm * ratio * 100) / 100);
+  $('tempoAskInfo').textContent = tempoDetectInfo();
+}
+$('tempoAskStr').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-v]');
+  if (!b) return;
+  settings.tempoStrength = Number(b.dataset.v);
+  saveSettings();
+  renderTempoStrength();
+  applyTempoStrength(true);
 });
 $('tempoAskInput').addEventListener('input', () => { if (tempoDetect) $('tempoAskInfo').textContent = tempoDetectInfo(); });
 const scaleTempoInput = (f) => {

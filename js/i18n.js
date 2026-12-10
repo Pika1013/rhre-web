@@ -25,6 +25,12 @@ const EN = {
   'ここをタップでテンポ、拍子、音量を変更できます→': 'Tap here to change tempo, time signature and volume →',
   'アウフタクト（約 {k} 拍）から始まるので、{m} 小節目の頭から本編が始まるように音楽開始を合わせます。': 'It starts with a pickup (about {k} beats), so the music start is set so the song proper begins at measure {m}. ',
   '（アウフタクトなので、{m} 小節目の頭から本編が始まるように合わせました）': ' (it starts with a pickup, so the song proper now begins at measure {m})',
+  // 自動検出の強さ（v1.26.0）
+  "テンポがはっきり変わる所だけ置きます（今までの置き方）": "Places tempo changes only where the tempo clearly changes (the original way)",
+  "曲の拍と大きくずれそうな所で、テンポを直します": "Fixes the tempo where the beats start to drift far from the song",
+  "少しのずれでも、テンポを直します": "Fixes the tempo even for a small drift",
+  "細かいずれも、テンポを直します": "Fixes the tempo for tiny drifts too",
+  "1 拍ごとにテンポを置きます": "Places a tempo change on every beat",
   '自動検出：♩={b}。': 'Detected: ♩={b}. ', 'テンポは最後まで一定です。': 'The tempo stays the same to the end. ',
   '拍 {beat} から {w} 拍かけて ♩={b}': 'from beat {beat} over {w} beats to ♩={b}', '拍 {beat} で ♩={b}': 'at beat {beat} to ♩={b}',
   '途中で {n} 回テンポが変わります（{list}{more}）。決定すると、テンポの変更も置きます（今あるテンポの変更は置き換わります）。': 'The tempo changes {n} times ({list}{more}). OK also places these tempo changes (replacing existing ones). ',
@@ -446,11 +452,11 @@ const EN = {
 export const LANGS = [
   { code: 'ja', name: '日本語' },
   { code: 'en', name: 'English' },
-  { code: 'zh-Hant', name: '繁體中文', v: 26 },
-  { code: 'ko', name: '한국어', v: 26 },
-  { code: 'es', name: 'Español', v: 26 },
-  { code: 'fr', name: 'Français', v: 26 },
-  { code: 'de', name: 'Deutsch', v: 26 },
+  { code: 'zh-Hant', name: '繁體中文', v: 27 },
+  { code: 'ko', name: '한국어', v: 27 },
+  { code: 'es', name: 'Español', v: 27 },
+  { code: 'fr', name: 'Français', v: 27 },
+  { code: 'de', name: 'Deutsch', v: 27 },
 ];
 const CODES = LANGS.map((l) => l.code);
 export const validLang = (l) => (CODES.includes(l) ? l : null);
@@ -616,6 +622,8 @@ const STATIC_EN = {
   // みんなで編集のチャット
   'チャット': 'Chat',
   '常識の範囲内で！': 'Use common sense!',
+  // 自動検出の強さ（v1.26.0）
+  "自動検出の強さ": "Auto-detect strength",
   // ゲームの表示・トラックの後ろのアイコン（v1.24.0）
   "ゲームの表示": "Game display",
   "このブロックがある間だけ、プレゼンテーションと動画の左上の「今のゲーム」と、トラックの後ろのアイコンを変えます。音は鳴りません。ブロックが終わると、ふだんの表示に戻ります。": "While this block lasts, it changes the current game shown at the top left in presentation mode and videos, and the icons behind the tracks. It makes no sound. After the block ends, the usual display comes back.",

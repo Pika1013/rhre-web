@@ -4,6 +4,37 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.26.0', date: '2026-12-10',
+    ja: [
+      "テンポの自動検出に「強さ」（1〜5）を足しました。1 は今までどおり、テンポがはっきり変わる所だけ置きます。数を上げるほど、曲の拍とのずれが小さくてもテンポを直し、5 は 1 拍ごとにテンポを置きます（生演奏など、テンポが揺れる曲に）。曲のテンポの画面の「自動検出」の下で選べます",
+      "強さ 2 以上では、テンポを小数まで見つけます（例：117 ではなく 117.1）。テンポが一定の曲でも、最後まで拍がずれにくくなります",
+    ],
+    en: [
+      "Added \"Strength\" (1–5) to tempo auto-detect. 1 works as before and only places tempo changes where the tempo clearly changes. Higher numbers fix the tempo even for smaller drifts from the song's beats, and 5 places a tempo change on every beat (for songs whose tempo wobbles, such as live recordings). Choose it under \"Auto-detect\" on the song tempo screen.",
+      "From strength 2 up, the tempo is found with decimals (for example 117.1 instead of 117), so even songs with a steady tempo stay on the beat to the end.",
+    ],
+    'zh-Hant': [
+      "為速度的自動偵測加入了「強度」（1〜5）。1 和以前一樣，只在速度明顯改變的地方放置。數字越大，即使和歌曲節拍只錯開一點也會修正速度，5 則每一拍都放置速度變化（適合現場演奏等速度會晃動的歌曲）。可以在歌曲速度畫面的「自動偵測」下方選擇。",
+      "強度 2 以上會把速度找到小數（例如 117.1 而不是 117）。即使是速度固定的歌曲，直到最後節拍也不容易錯開。",
+    ],
+    ko: [
+      "템포 자동 감지에 \"강도\"(1〜5)를 추가했어요. 1은 지금까지처럼 템포가 확실히 바뀌는 곳에만 놓아요. 숫자가 클수록 곡의 박자와 조금만 어긋나도 템포를 고치고, 5는 1박마다 템포 변경을 놓아요 (라이브 연주처럼 템포가 흔들리는 곡에). 곡 템포 화면의 \"자동 감지\" 아래에서 고를 수 있어요.",
+      "강도 2 이상에서는 템포를 소수점까지 찾아요 (예: 117이 아니라 117.1). 템포가 일정한 곡도 끝까지 박자가 잘 어긋나지 않아요.",
+    ],
+    es: [
+      "Se añadió la \"Intensidad\" (1–5) a la detección automática del tempo. 1 funciona como antes y solo coloca cambios donde el tempo cambia claramente. Los números más altos corrigen el tempo incluso con desfases pequeños respecto a los pulsos de la canción, y 5 coloca un cambio de tempo en cada pulso (para canciones cuyo tempo oscila, como grabaciones en directo). Se elige bajo \"Detección automática\" en la pantalla del tempo de la canción.",
+      "Desde la intensidad 2, el tempo se encuentra con decimales (por ejemplo 117.1 en lugar de 117), así que incluso las canciones de tempo constante se mantienen a tiempo hasta el final.",
+    ],
+    fr: [
+      "Ajout d'une « Force » (1 à 5) à la détection automatique du tempo. 1 fonctionne comme avant et ne place des changements que là où le tempo change nettement. Plus le nombre est élevé, plus les petits décalages avec les temps du morceau sont corrigés, et 5 place un changement de tempo à chaque temps (pour les morceaux dont le tempo varie, comme les enregistrements live). Elle se choisit sous « Détection auto » dans l'écran du tempo du morceau.",
+      "À partir de la force 2, le tempo est trouvé avec des décimales (par exemple 117.1 au lieu de 117) : même les morceaux à tempo constant restent calés jusqu'à la fin.",
+    ],
+    de: [
+      "Die automatische Tempoerkennung hat jetzt eine „Stärke“ (1–5). 1 funktioniert wie bisher und setzt Tempowechsel nur dort, wo sich das Tempo deutlich ändert. Höhere Zahlen korrigieren das Tempo schon bei kleineren Abweichungen von den Schlägen des Songs, und 5 setzt auf jeden Schlag einen Tempowechsel (für Songs mit schwankendem Tempo, etwa Live-Aufnahmen). Auswählbar unter „Automatisch erkennen“ im Fenster für das Songtempo.",
+      "Ab Stärke 2 wird das Tempo mit Nachkommastellen gefunden (zum Beispiel 117.1 statt 117), sodass auch Songs mit gleichmäßigem Tempo bis zum Ende im Takt bleiben.",
+    ],
+  },
+  {
     v: '1.25.1', date: '2026-12-09',
     ja: [
       "みんなで編集のチャットで、「チャット」の横に「常識の範囲内で！」と小さく出すようにしました",

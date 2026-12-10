@@ -399,6 +399,170 @@ function segment(times) {
   return { bpm: merged[0].bpm, changes };
 }
 
+// ---------------------------------------------------------------- 強さ 2〜5：曲の拍とのずれを直す
+
+// 強さ 1 は上の segment（テンポがはっきり変わる所だけ、整数のテンポ）。
+// 強さ 2〜4 は、リミックスの拍が曲の拍から STRENGTH_EPS 秒より離れそうになったら、そこでテンポを置き直す（数が大きいほど小さなずれでも直す）。
+// 強さ 5 は 1 拍ごとにテンポを置く。どれも、置いたテンポの所で曲の拍にぴったり合うように、アプリが次の所までのテンポを決め直す（planTempoChanges）
+const STRENGTH_EPS = { 2: 0.04, 3: 0.02, 4: 0.01 };
+
+// 拍の時刻を、前後 2 拍（5 拍）の直線で合わせてならす（拍探しの細かいぶれ、約 ±6ms を小さくする）
+function smoothBeats(t, h = 2) {
+  const n = t.length;
+  return t.map((_, i) => {
+    const a = Math.max(0, i - h), b = Math.min(n - 1, i + h), m = b - a + 1;
+    let sx = 0, sy = 0, sxx = 0, sxy = 0;
+    for (let j = a; j <= b; j++) { const x = j - i; sx += x; sy += t[j]; sxx += x * x; sxy += x * t[j]; }
+    const slope = (m * sxy - sx * sy) / (m * sxx - sx * sx);
+    return (sy - slope * sx) / m;
+  });
+}
+// 拍 a を通る直線で拍 a〜b を合わせたときの、1 拍の秒
+function anchoredSlope(s, a, b) {
+  let sxx = 0, sxy = 0;
+  for (let i = a + 1; i <= b; i++) { sxx += (i - a) ** 2; sxy += (i - a) * (s[i] - s[a]); }
+  return sxx > 0 ? sxy / sxx : 0;
+}
+function anchoredErr(s, a, b) {
+  if (b <= a) return 0;
+  const p = anchoredSlope(s, a, b);
+  let e = 0;
+  for (let i = a + 1; i <= b; i++) { const r = s[i] - s[a] - p * (i - a); e += r * r; }
+  return e;
+}
+// テンポを置き直す拍の番号（最初は 0）。拍 a から 1 つのテンポで合わせていき、最後の 3 拍が続けて同じ向きに eps より離れたら、
+// a〜そこまでを 2 つに分けていちばん合う所で切る（1 拍だけのぶれでは切らない）
+function pieceStarts(s, eps) {
+  const n = s.length, K = 3, MIN = 4;
+  const starts = [0];
+  let a = 0;
+  while (a < n - 1) {
+    let sxx = 0, sxy = 0, b, hit = false;
+    for (b = a + 1; b < n; b++) {
+      sxx += (b - a) ** 2; sxy += (b - a) * (s[b] - s[a]);
+      if (b - a < MIN) continue;
+      const p = sxy / sxx;
+      let pos = 0, neg = 0;
+      for (let i = b - K + 1; i <= b; i++) { const r = s[i] - s[a] - p * (i - a); if (r > eps) pos++; else if (r < -eps) neg++; }
+      if (pos === K || neg === K) { hit = true; break; }
+    }
+    if (!hit) break;
+    let best = Infinity, c = b - K;
+    for (let cc = a + 2; cc <= b - 1; cc++) { const e = anchoredErr(s, a, cc) + anchoredErr(s, cc, b); if (e < best) { best = e; c = cc; } }
+    starts.push(c);
+    a = c;
+  }
+  return starts;
+}
+// テンポの数は、beats 拍のあいだに曲とのずれが tol 秒までなら、丸い数にする（整数 → 小数 1 けた → 2 けた）
+export function roundBpm(exact, beats, tol) {
+  for (const d of [0, 1]) {
+    const v = Math.round(exact * 10 ** d) / 10 ** d;
+    if (v > 0 && Math.abs((beats * 60) / v - (beats * 60) / exact) <= tol) return v;
+  }
+  return Math.round(exact * 100) / 100;
+}
+
+// 強さ（1〜5）ごとのテンポの置き方。結果：{ level, bpm（最初のテンポ）, changes: [{ index, time, bpm, width }] }
+// 強さ 2〜5 は exact: true と、ならした拍の時刻 beats、丸めてよいずれ tol（秒）も返す（アプリが曲の拍に合わせてテンポを決め直すため）
+export function tempoPlan(times, level = 1) {
+  const L = Math.max(1, Math.min(5, Math.round(Number(level)) || 1));
+  const n = times.length;
+  if (L === 1 || n < 8) {
+    const seg = segment(times);
+    if (!seg || !(seg.bpm > 0)) return null;
+    return { level: 1, bpm: seg.bpm, changes: seg.changes.map((c) => ({ ...c, time: times[c.index] })) };
+  }
+  const s = smoothBeats(times);
+  const tol = L === 5 ? 0.003 : STRENGTH_EPS[L] / 2;
+  const starts = L === 5 ? s.slice(0, -1).map((_, i) => i) : pieceStarts(s, STRENGTH_EPS[L]);
+  const endOf = (k) => (k + 1 < starts.length ? starts[k + 1] : n - 1);
+  const e0 = endOf(0);
+  const exact0 = fitBpm(s, 0, e0);
+  if (!(exact0 > 0)) return null;
+  const changes = [];
+  for (let k = 1; k < starts.length; k++) {
+    const i = starts[k], b = fitBpm(s, i, endOf(k));
+    if (b > 0) changes.push({ index: i, time: s[i], bpm: Math.round(b * 100) / 100, width: 0 });
+  }
+  return { level: L, bpm: roundBpm(exact0, e0, tol), changes, beats: s, tol, exact: true };
+}
+
+// 強さ 2〜5 の置き方を、リミックスの拍に直す。bpm：最初のテンポ（倍・半分などに直したときは、変化も同じ割合で）。
+// lead：曲の 0 秒がリミックスの何秒か（音楽開始と mp3 の頭のずれを足したもの）。リミックスの 0 拍目は 0 秒で、そこから bpm。
+// 最初に置く所で、曲の拍とリミックスの拍のずれ（off）を測る（音楽開始の合わせ方はそのまま）。そのあとは、次に置く所で
+// 曲の拍からちょうど off になるようにテンポを決める（決めたテンポを丸めても、ずれは次の所で取り戻す）。
+// 結果：[{ beat（整数の拍）, bpm, width: 0, songSec（置いた拍が曲の何秒か） }]
+const PLAN_RATIOS = [1, 2, 0.5, 4, 0.25, 3, 1 / 3, 1.5, 2 / 3, 0.75, 4 / 3];
+const clampBpm = (v, fit) => Math.round(Math.max(20, Math.min(400, Math.max(fit * 0.7, Math.min(fit * 1.4, v)))) * 100) / 100;
+export function placeExactPlan(plan, bpm, lead) {
+  const f0 = bpm / plan.bpm;
+  const f = PLAN_RATIOS.find((x) => Math.abs(f0 / x - 1) < 0.005);
+  if (!f) {
+    // 見つけたテンポと関係のないテンポにしたとき：曲の拍とリミックスの拍が対応しないので、見つけた変化を同じ割合で置くだけ
+    const out = [];
+    let curBeat = 0, curSec = 0, curBpm = bpm;
+    for (const c of plan.changes) {
+      const beat = Math.round(curBeat + ((c.time + lead - curSec) * curBpm) / 60);
+      if (beat <= curBeat) continue;
+      curSec += ((beat - curBeat) * 60) / curBpm;
+      curBeat = beat;
+      const v = clampBpm(c.bpm * f0, c.bpm * f0);
+      if (v === curBpm) continue;
+      curBpm = v;
+      out.push({ beat, bpm: v, width: 0, songSec: curSec - lead });
+    }
+    return out;
+  }
+  // 置く所は、曲の拍がリミックスの拍に当たる所（÷2 なら 2 拍に 1 つ）。当たらないときは、となりの当たる拍にずらす
+  const S = plan.beats;
+  const pts = [];
+  let b1 = null, i1 = 0;
+  const step = (i) => { const x = (i - i1) * f; return Math.abs(x - Math.round(x)) < 1e-6 ? b1 + Math.round(x) : null; };
+  const snap = (i) => {
+    for (let d = 0; d <= 4; d++) for (const j of [i + d, i - d]) if (j > i1 && j < S.length && step(j) != null) return j;
+    return null;
+  };
+  for (const c of plan.changes) {
+    let beat, sec;
+    if (b1 === null) {
+      sec = c.time + lead;
+      beat = Math.round((sec * bpm) / 60);
+      if (beat <= 0) continue;
+      b1 = beat; i1 = c.index;
+    } else {
+      const j = snap(c.index);
+      if (j == null) continue;
+      beat = step(j); sec = S[j] + lead;
+    }
+    if (pts.length && beat <= pts[pts.length - 1].beat) continue;
+    pts.push({ beat, sec, fit: c.bpm * f0 });
+  }
+  if (!pts.length) return [];
+  // 最後の拍（リミックスの拍に当たる所まで戻る）
+  let endBeat = null, endSec = 0;
+  for (let i = S.length - 1; i > i1; i--) if (step(i) != null) { endBeat = step(i); endSec = S[i]; break; }
+  const off = (pts[0].beat * 60) / bpm - pts[0].sec;
+  const out = [];
+  let curBeat = 0, curSec = 0, curBpm = bpm;
+  for (let k = 0; k < pts.length; k++) {
+    const p = pts[k];
+    curSec += ((p.beat - curBeat) * 60) / curBpm;
+    curBeat = p.beat;
+    const nx = pts[k + 1] || (endBeat != null && endBeat > p.beat ? { beat: endBeat, sec: endSec + lead } : null);
+    let v = p.fit;
+    if (nx) {
+      const want = nx.sec + off - curSec, nb = nx.beat - p.beat;
+      if (want > 0) v = roundBpm((60 * nb) / want, nb, plan.tol);
+    }
+    v = clampBpm(v, p.fit); // 拍探しが外れた所で、極端なテンポにしない
+    if (v === curBpm) continue; // 前と同じテンポなら置かない（強さ 5 で、テンポが変わらない拍）
+    out.push({ beat: p.beat, bpm: v, width: 0, songSec: curSec - lead });
+    curBpm = v;
+  }
+  return out;
+}
+
 // ---------------------------------------------------------------- まとめ
 
 // 結果：{ bpm（最初のテンポ）, beats（拍の時刻・秒、曲の頭から）, changes: [{ time（秒）, index, bpm, width（拍） }] }
