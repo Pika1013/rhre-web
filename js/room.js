@@ -117,6 +117,7 @@ export class RoomClient {
       case 'chatlog': this.h.chatlog?.(Array.isArray(m.list) ? m.list : []); break;
       case 'chatslow': this.h.chatslow?.(); break;
       case 'pb': this.h.pb?.(m); break;
+      case 'g': this.h.g?.(m.g || null); break;
       case 'time': {
         // 時計合わせ：行って帰ってくるのが一番速かったときの値を使う
         const now = Date.now();
@@ -150,6 +151,9 @@ export class RoomClient {
   resend() {
     for (const u of this.unacked) this.send({ t: 'ops', cid: u.cid, ops: u.ops });
   }
+
+  // 部屋の設定（トラックの数・テンポなど）を、サーバーにあるものを送ってもらう（返事は g）
+  askG() { return this.send({ t: 'getg' }); }
 
   // 部屋を作った人が、最初のリミックスを送る
   seed(ops) {

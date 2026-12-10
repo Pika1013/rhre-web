@@ -4,6 +4,37 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.26.2', date: '2026-12-10',
+    ja: [
+      "みんなで編集で、「トラックの数」を変えても部屋のほかの人に届かなかったのを直しました",
+      "部屋に入ったときと、そのあと 2 分ごとに、トラックの数・テンポ・拍子・音楽の開始位置などの設定を部屋と比べ直して、ちがっていたら合わせるようにしました",
+    ],
+    en: [
+      "Fixed changes to \"Number of tracks\" not reaching the other people in an Edit together room.",
+      "When you join a room, and every 2 minutes after that, settings such as the number of tracks, tempo, time signature and music start are checked against the room and fixed if they differ.",
+    ],
+    'zh-Hant': [
+      "修正了在「一起編輯」中變更「音軌數」時，房間裡的其他人收不到的問題。",
+      "進入房間時以及之後每 2 分鐘，會把音軌數、速度、拍號、音樂開始位置等設定和房間比對，不一樣就會對齊。",
+    ],
+    ko: [
+      "함께 편집에서 \"트랙 수\"를 바꿔도 방의 다른 사람에게 전달되지 않던 문제를 고쳤어요.",
+      "방에 들어갈 때와 그 뒤 2분마다 트랙 수·템포·박자·음악 시작 위치 같은 설정을 방과 다시 비교해서, 다르면 맞추도록 했어요.",
+    ],
+    es: [
+      "Se corrigió que los cambios en el \"Número de pistas\" no llegaran a las demás personas de una sala de Editar juntos.",
+      "Al entrar en una sala, y cada 2 minutos después, ajustes como el número de pistas, el tempo, el compás y el inicio de la música se comparan con los de la sala y se corrigen si son distintos.",
+    ],
+    fr: [
+      "Correction : les changements du « Nombre de pistes » n'arrivaient pas aux autres personnes d'un salon Éditer ensemble.",
+      "En entrant dans un salon, puis toutes les 2 minutes, les réglages comme le nombre de pistes, le tempo, la mesure et le début de la musique sont comparés à ceux du salon et corrigés s'ils diffèrent.",
+    ],
+    de: [
+      "Behoben: Änderungen an der „Anzahl der Spuren“ kamen bei den anderen im Raum von „Gemeinsam bearbeiten“ nicht an.",
+      "Beim Betreten eines Raums und danach alle 2 Minuten werden Einstellungen wie Spuranzahl, Tempo, Taktart und Musikstart mit dem Raum verglichen und angeglichen, falls sie abweichen.",
+    ],
+  },
+  {
     v: '1.26.1', date: '2026-12-10',
     ja: [
       "メニューに「テンポの自動検出」を足しました。曲を選んだあとでも（みんなで編集の部屋の曲でも）、テンポを自動で調べ直せます。このときは、音楽の開始位置は動かしません",

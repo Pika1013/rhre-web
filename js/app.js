@@ -1,4 +1,4 @@
-import { loadRemix, loadRemixJSON, emptyRemixJSON, cleanName, isMulti, DEFAULT_DB_COMMIT, TempoMap, subtitleKind } from './remix.js?v=26';
+import { loadRemix, loadRemixJSON, emptyRemixJSON, cleanName, isMulti, DEFAULT_DB_COMMIT, TempoMap, subtitleKind } from './remix.js?v=27';
 import { analyzeTempo, tempoPlan, placeExactPlan } from './tempo.js?v=3';
 import { AudioEngine, Player, Previewer, renderWav, renderMix, mixEndSec, detectOnset, rhreMusicLeadIn, stretchedBuffer } from './audio.js?v=31';
 import { customRegistry, gameFromJSON, parseLenientJSON } from './db.js?v=13';
@@ -7,9 +7,9 @@ import { EditorView, fmtTime, LABELS, applyTheme, FONT, setCanvasFont, loadIcon 
 import { makeZip, readZip } from './zip.js?v=6';
 import { PLAYALONG_GAME_ID, PlayalongJudge, WINDOW } from './playalong.js?v=4';
 import { canRenderFast, canRecord, renderVideoFast, recordVideoRealtime, makeVideoPreview } from './video.js?v=12';
-import { CHANGELOG } from './changelog.js?v=66';
+import { CHANGELOG } from './changelog.js?v=67';
 import { GAME_NAMES_JA } from './gamenames.js?v=2';
-import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=9';
+import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=10';
 import { SongShare, songHash, canShareSongs } from './songshare.js?v=1';
 import { extractMp4Audio } from './mp4audio.js?v=1';
 import { DISPLAY_GAME_ID, DISPLAY_TYPE, DISPLAY_KEY, displayOf } from './gamedisplay.js?v=1';
@@ -17,7 +17,7 @@ import { DISPLAY_GAME_ID, DISPLAY_TYPE, DISPLAY_KEY, displayOf } from './gamedis
 // みんなで編集のリンク（?room=合言葉）で開いたときの合言葉。iPhone の「ホーム画面に追加」の案内にも出す
 const LINK_ROOM = (() => { const c = cleanRoomCode(new URLSearchParams(location.search).get('room')); return isRoomCode(c) ? c : ''; })();
 
-const VERSION = '1.26.1';
+const VERSION = '1.26.2';
 const t2 = t; // ループの変数名 t と重ならないように
 const CUSTOM_GAME_ID = 'custom_web';
 const $ = (id) => document.getElementById(id);
@@ -3874,12 +3874,10 @@ function openTracks() {
 $('tracksOk').addEventListener('click', () => {
   const n = parseInt($('tracksInput').value, 10);
   if (!(n >= 5 && n <= 10)) { toast(t('トラックの数は 5〜10 です'), 2500); return; }
-  const snap = remix.snapshot();
-  if (!remix.setTrackCount(n)) { toast(t('はみ出すブロックがあるので、トラックを減らせません'), 3000); return; }
-  remix.rebuild();
-  undoStack.push(snap);
-  redoStack.length = 0;
-  afterEdit();
+  if (n === remix.trackCount) { $('tracksModal').hidden = true; return; }
+  if (remix.tracksNeeded() > n) { toast(t('はみ出すブロックがあるので、トラックを減らせません'), 3000); return; }
+  // edit を通す（みんなで編集の部屋にも届く。v1.26.2 より前は部屋に届いていなかった）
+  if (!edit(() => remix.setTrackCount(n))) return;
   $('tracksModal').hidden = true;
 });
 $('tracksCancel').addEventListener('click', () => { $('tracksModal').hidden = true; });
@@ -5960,6 +5958,7 @@ const room = {
   pendG: 0,
   parts: new Map(), // cid → { uids, g }
   deferredG: null, // 再生中に届いたテンポなどの変更（止めたら入れる）
+  gTimer: 0, // 部屋の設定を比べ直すのを待つタイマー（roomAskG）
   queue: Promise.resolve(),
   state: null, // 届きかけの部屋のリミックス
   lastSel: '',
@@ -6303,6 +6302,31 @@ function afterRemoteEdit() {
   scheduleAutosave();
 }
 
+// 部屋の設定（トラックの数・テンポ・拍子・音楽の開始位置など）を、サーバーにあるものと比べ直す（v1.26.2）。
+// 入ったとき・つなぎ直したとき・2 分ごとに getg を送り、返ってきた g がこの端末とちがえば合わせる
+const ROOM_G_CHECK_MS = 2 * 60_000;
+const stableJSON = (v) => (Array.isArray(v) ? `[${v.map(stableJSON).join(',')}]`
+  : v && typeof v === 'object' ? `{${Object.keys(v).sort().filter((k) => v[k] !== undefined).map((k) => `${JSON.stringify(k)}:${stableJSON(v[k])}`).join(',')}}`
+    : JSON.stringify(v));
+function roomAskG(delay = 0) {
+  clearTimeout(room.gTimer);
+  room.gTimer = setTimeout(() => { if (room.active && !room.reconnecting) room.client?.askG(); }, delay);
+}
+setInterval(() => roomAskG(), ROOM_G_CHECK_MS);
+function roomCheckG(g) {
+  // 自分の変更がまだサーバーに届いていない間は、自分の変更が勝つので比べない
+  if (!g || typeof g !== 'object' || !room.active || !remix || room.pendG) return;
+  const pick = (x) => Object.fromEntries(ROOM_G_KEYS.filter((k) => x[k] !== undefined).map((k) => [k, x[k]]));
+  const want = pick(g);
+  // トラックの数は、はみ出すブロックがあれば足りる数まで（setRoomGlobals と同じ）
+  if (want.trackCount !== undefined) want.trackCount = Math.max(1, Number(want.trackCount) || 5, remix.tracksNeeded());
+  const have = pick(remix);
+  if (Object.keys(want).every((k) => stableJSON(want[k]) === stableJSON(have[k]))) return;
+  console.info('[room] 部屋の設定を合わせました', Object.keys(want).filter((k) => stableJSON(want[k]) !== stableJSON(have[k])));
+  roomApplyNow([{ k: 'g', v: g }]);
+  afterRemoteEdit();
+}
+
 function roomApplyDeferred() {
   if (!room.deferredG || !remix || mode === 'playing') return;
   remix.setRoomGlobals(room.deferredG);
@@ -6498,6 +6522,7 @@ const roomHandlers = {
     if (mine) { roomAck(m.cid); return; }
     roomJobs(() => roomApplyRemote(m.ops || []));
   },
+  g(g) { roomJobs(() => roomCheckG(g)); },
   sel(id, uids) {
     const p = view.peers?.get(id);
     if (p) { p.uids = new Set(uids); view.dirty = true; }
@@ -6614,6 +6639,7 @@ async function roomRebase(st) {
   room.reconnecting = false;
   afterRemoteEdit();
   renderRoomUi();
+  roomAskG(3000); // 送り直した変更が届いたあとで、部屋の設定を比べ直す
 }
 
 function roomStarted() {
@@ -6630,6 +6656,7 @@ function roomStarted() {
   updateButtons();
   renderRoomUi();
   roomCheckSong();
+  roomAskG(3000); // 入ってすぐに、部屋の設定（トラックの数など）を比べ直す
 }
 
 function leaveRoom(reason) {

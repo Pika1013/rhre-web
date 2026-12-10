@@ -617,12 +617,17 @@ export class Remix {
 
   // トラック数（RHRE fresh は 5〜10）。減らすときは、はみ出すブロックがあればできない
   setTrackCount(n) {
-    for (const e of this.entities) {
-      if (e.type === 'endEntity') { e.height = n; e.track = 0; continue; }
-      if (e.track + e.height > n) return false;
-    }
+    // はみ出すブロックがあるときは、何も変えずに false（前は終わりのブロックの高さだけ先に変わっていた）
+    if (this.entities.some((e) => e.type !== 'endEntity' && e.track + e.height > n)) return false;
+    for (const e of this.entities) if (e.type === 'endEntity') { e.height = n; e.track = 0; }
     this.trackCount = n;
     return true;
+  }
+  // ブロックが入るのに要るトラックの数
+  tracksNeeded() {
+    let need = 1;
+    for (const e of this.entities) if (e.type !== 'endEntity') need = Math.max(need, e.track + e.height);
+    return need;
   }
 
   removeTempo(beat) {
@@ -652,6 +657,10 @@ export class Remix {
 
   setRoomGlobals(g) {
     for (const k of ROOM_GLOBALS) if (g[k] !== undefined) this[k] = JSON.parse(JSON.stringify(g[k]));
+    // トラックの数：はみ出すブロックがあれば足りる数まで増やし、終わりのブロックの高さも合わせる
+    // （v1.26.2。前は「トラックの数」の画面の変更が部屋に届かず、人によって数が違うことがあった）
+    this.trackCount = Math.max(1, Number(this.trackCount) || 5, this.tracksNeeded());
+    for (const e of this.entities) if (e.type === 'endEntity') { e.height = this.trackCount; e.track = 0; }
   }
 
   restore(str) {

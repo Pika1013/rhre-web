@@ -31,6 +31,8 @@
 //  送る： hello（あなたの番号と色・部屋の様子・部屋の曲の情報）／ waiting（返事待ち）／ knock（入りたい人。部屋を作った人へ）／ room（部屋の様子）
 //        ask（お願い。部屋を作った人へ）／ grant（お願いへの返事。お願いした人へ）／ remix（だれかがリミックスを入れ替えた。このあと state が届く）
 //        state（部屋のリミックス。ents は { uid, e } の並び。何回かに分ける）／ seeded ／ ops ／ sel ／ members（いる人）／ song ／ sig ／ time ／ play ／ stop ／ err（入れない理由）
+//  部屋の設定の比べ直し（v1.26.2）：getg が届いたら、部屋に置いている g（テンポ・拍子・トラックの数など）を { t: 'g', g } で返す。
+//    アプリは入ったとき・つなぎ直したとき・2 分ごとに送り、ちがっていれば合わせる。getg では見回りの「使っている」にしない
 //  ops の中身：{ k: 'put', uid, e }（ブロックを置く・変える）／ { k: 'del', uid }（消す）／ { k: 'g', v }（テンポ・拍子などをまとめて）
 import { DurableObject } from 'cloudflare:workers';
 import { sendPush } from './push.js';
@@ -424,9 +426,11 @@ export class Room extends DurableObject {
     if (a.waiting) return; // 返事待ちの人からは受け取らない
     const meta = await this.ctx.storage.get('meta');
     if (!meta) return;
-    if (m.t !== 'time') this.touch();
+    if (m.t !== 'time' && m.t !== 'getg') this.touch(); // 見回りの getg では、使っているとみなさない（開いたままの画面で部屋が閉じなくなるため）
 
     if (m.t === 'time') { this.send(ws, { t: 'time', c: m.c, s: Date.now() }); return; }
+    // 部屋の設定（トラックの数・テンポなど）を送る。アプリが入ったとき・2 分ごとに比べ直すため（v1.26.2）
+    if (m.t === 'getg') { if (!meta.seeding) this.send(ws, { t: 'g', g: (await this.ctx.storage.get('g')) || null }); return; }
     // 部屋を作った人か、その操作を許可されている（2 分以内）か
     const granted = (...kinds) => a.host || kinds.some((k) => (a.grants?.[k] || 0) > Date.now());
 
