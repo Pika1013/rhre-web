@@ -25,6 +25,7 @@ const EN = {
   'ここをタップでテンポ、拍子、音量を変更できます→': 'Tap here to change tempo, time signature and volume →',
   'アウフタクト（約 {k} 拍）から始まるので、{m} 小節目の頭から本編が始まるように音楽開始を合わせます。': 'It starts with a pickup (about {k} beats), so the music start is set so the song proper begins at measure {m}. ',
   '（アウフタクトなので、{m} 小節目の頭から本編が始まるように合わせました）': ' (it starts with a pickup, so the song proper now begins at measure {m})',
+  "音楽の開始位置はそのままです。": "The music start stays where it is. ",
   // 自動検出の強さ（v1.26.0）
   "テンポがはっきり変わる所だけ置きます（今までの置き方）": "Places tempo changes only where the tempo clearly changes (the original way)",
   "曲の拍と大きくずれそうな所で、テンポを直します": "Fixes the tempo where the beats start to drift far from the song",
@@ -452,11 +453,11 @@ const EN = {
 export const LANGS = [
   { code: 'ja', name: '日本語' },
   { code: 'en', name: 'English' },
-  { code: 'zh-Hant', name: '繁體中文', v: 27 },
-  { code: 'ko', name: '한국어', v: 27 },
-  { code: 'es', name: 'Español', v: 27 },
-  { code: 'fr', name: 'Français', v: 27 },
-  { code: 'de', name: 'Deutsch', v: 27 },
+  { code: 'zh-Hant', name: '繁體中文', v: 28 },
+  { code: 'ko', name: '한국어', v: 28 },
+  { code: 'es', name: 'Español', v: 28 },
+  { code: 'fr', name: 'Français', v: 28 },
+  { code: 'de', name: 'Deutsch', v: 28 },
 ];
 const CODES = LANGS.map((l) => l.code);
 export const validLang = (l) => (CODES.includes(l) ? l : null);
@@ -624,6 +625,7 @@ const STATIC_EN = {
   '常識の範囲内で！': 'Use common sense!',
   // 自動検出の強さ（v1.26.0）
   "自動検出の強さ": "Auto-detect strength",
+  "テンポの自動検出": "Auto-detect tempo",
   // ゲームの表示・トラックの後ろのアイコン（v1.24.0）
   "ゲームの表示": "Game display",
   "このブロックがある間だけ、プレゼンテーションと動画の左上の「今のゲーム」と、トラックの後ろのアイコンを変えます。音は鳴りません。ブロックが終わると、ふだんの表示に戻ります。": "While this block lasts, it changes the current game shown at the top left in presentation mode and videos, and the icons behind the tracks. It makes no sound. After the block ends, the usual display comes back.",

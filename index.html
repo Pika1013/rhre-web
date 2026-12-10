@@ -1293,6 +1293,7 @@
       <button class="btn" data-act="music">音楽を選ぶ</button>
       <button class="btn" data-act="musicStart">音楽の開始位置</button>
       <button class="btn" data-act="tapTempo">テンポを測る</button>
+      <button class="btn" data-act="autoTempo">テンポの自動検出</button>
       <button class="btn" data-act="musicRemove">音楽を外す</button>
       <hr>
       <button class="btn" data-act="tracks">トラックの数</button>
@@ -1708,7 +1709,7 @@
     <p><b>音楽と書き出し</b></p>
     <ul>
       <li>メニューの「音楽を選ぶ」：「＋ 曲を追加」で端末の曲を一覧に入れ、「この曲を使う」で選びます（曲は端末の中にだけ保存されます）</li>
-      <li>テンポがわからないときは、曲を選んだときの「自動検出」でテンポとその変化を自動で見つけるか、メニューの「テンポを測る」で曲に合わせてタップして測れます。「自動検出の強さ」は 1〜5 で、1 はテンポがはっきり変わる所だけ、数を上げるほど曲の拍との小さなずれでもテンポを直し、5 は 1 拍ごとにテンポを置きます（生演奏など、テンポが揺れる曲に）</li>
+      <li>テンポがわからないときは、曲を選んだときの「自動検出」でテンポとその変化を自動で見つけるか、メニューの「テンポを測る」で曲に合わせてタップして測れます。「自動検出の強さ」は 1〜5 で、1 はテンポがはっきり変わる所だけ、数を上げるほど曲の拍との小さなずれでもテンポを直し、5 は 1 拍ごとにテンポを置きます（生演奏など、テンポが揺れる曲に）。曲を選んだあとでも、メニューの「テンポの自動検出」で調べ直せます（音楽の開始位置は動かしません。みんなで編集の部屋の曲でも使えます）</li>
       <li>メニューの「音楽の開始位置」：秒の数字を入れるか、「曲の始まりを 0 拍目に合わせる」</li>
       <li>メニューの「音声のみ書き出す」：リミックスを音だけのファイル（WAV）にします</li>
       <li>メニューの「動画で書き出す」：0 拍目から最後までを、プレゼンテーションモードと同じ見た目の mp4 にします。最初に 2 秒待ってから再生します（大きさとなめらかさを選べます）。「オプション」では、見本を見ながら、再生開始の旗から始める・画面の拡大・縮小・最初に待つ時間・画面に出すもの（今のゲーム・テンポなど・字幕・ブロックの名前）を変えられます</li>
@@ -1779,7 +1780,7 @@
     <p><b>Music and export</b></p>
     <ul>
       <li>"Choose music" in the menu: add songs from this device with "+ Add songs", then pick one with "Use this song" (songs are stored only on this device).</li>
-      <li>If you don't know the tempo, use "Auto-detect" when choosing a song to find the tempo and its changes automatically, or use "Measure tempo" in the menu and tap along with the song. "Auto-detect strength" goes from 1 to 5: 1 only places changes where the tempo clearly changes, higher numbers fix even small drifts from the song's beats, and 5 places a tempo change on every beat (for songs whose tempo wobbles, such as live recordings).</li>
+      <li>If you don't know the tempo, use "Auto-detect" when choosing a song to find the tempo and its changes automatically, or use "Measure tempo" in the menu and tap along with the song. "Auto-detect strength" goes from 1 to 5: 1 only places changes where the tempo clearly changes, higher numbers fix even small drifts from the song's beats, and 5 places a tempo change on every beat (for songs whose tempo wobbles, such as live recordings). After choosing a song, you can also detect it again with "Auto-detect tempo" in the menu (it doesn't move the music start, and it also works with a room's song in Edit together).</li>
       <li>"Music start position" in the menu: type the seconds, or use "Align song start to beat 0".</li>
       <li>"Export audio only" in the menu turns your remix into an audio-only file (WAV).</li>
       <li>"Export video" in the menu turns the remix, from beat 0 to the end, into an mp4 that looks like presentation mode. It waits 2 seconds before playback starts (you can choose the size and smoothness). In "Options" you can, while watching a preview, start from the playback start flag, zoom in or out, change the wait before playback, and choose what is shown (current game, tempo and so on, subtitles, block names).</li>
@@ -1826,7 +1827,7 @@
 <input type="file" id="customInput" accept="audio/*,.mp3,.ogg,.wav,.m4a,.aac,.flac" multiple hidden>
 <input type="file" id="customZipInput" accept=".zip,application/zip" multiple hidden>
 <input type="file" id="customDirInput" webkitdirectory hidden>
-<script type="module" src="js/app.js?v=160"></script>
+<script type="module" src="js/app.js?v=161"></script>
 <!-- アクセス数（GoatCounter：Cookie なし・個人を特定する情報は集めない）。
      更新したときの ?u=… などで別のページに分かれないように、ページ名は場所だけにする -->
 <script>window.goatcounter = { path: function () { return location.pathname || '/'; } };</script>

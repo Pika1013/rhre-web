@@ -619,6 +619,8 @@ export default {
     "Set to {n} ms": "Auf {n} ms eingestellt",
     "Chat": "Chat",
     "Use common sense!": "Bitte mit Vernunft!",
+    "Auto-detect tempo": "Tempo automatisch erkennen",
+    "The music start stays where it is. ": "Der Musikstart bleibt, wo er ist. ",
     "Auto-detect strength": "Stärke der Erkennung",
     "Places tempo changes only where the tempo clearly changes (the original way)": "Setzt Tempowechsel nur dort, wo sich das Tempo deutlich ändert (wie bisher)",
     "Fixes the tempo where the beats start to drift far from the song": "Korrigiert das Tempo, wo die Schläge stark vom Song abweichen",
@@ -844,7 +846,7 @@ export default {
 <p><b>Musik und Export</b></p>
 <ul>
   <li>„Musik wählen“ im Menü: füge mit „+ Lieder hinzufügen“ Lieder von diesem Gerät hinzu und wähle eins mit „Dieses Lied verwenden“ (Lieder werden nur auf diesem Gerät gespeichert).</li>
-  <li>Wenn du das Tempo nicht kennst, nutze beim Wählen eines Lieds „Automatisch erkennen“, um Tempo und Tempowechsel automatisch zu finden, oder „Tempo messen“ im Menü und tippe im Takt mit. Die „Stärke der Erkennung“ geht von 1 bis 5: 1 setzt Tempowechsel nur dort, wo sich das Tempo deutlich ändert, höhere Zahlen korrigieren schon kleine Abweichungen von den Schlägen des Songs, und 5 setzt auf jeden Schlag einen Tempowechsel (für Songs mit schwankendem Tempo, etwa Live-Aufnahmen).</li>
+  <li>Wenn du das Tempo nicht kennst, nutze beim Wählen eines Lieds „Automatisch erkennen“, um Tempo und Tempowechsel automatisch zu finden, oder „Tempo messen“ im Menü und tippe im Takt mit. Die „Stärke der Erkennung“ geht von 1 bis 5: 1 setzt Tempowechsel nur dort, wo sich das Tempo deutlich ändert, höhere Zahlen korrigieren schon kleine Abweichungen von den Schlägen des Songs, und 5 setzt auf jeden Schlag einen Tempowechsel (für Songs mit schwankendem Tempo, etwa Live-Aufnahmen). Auch nach der Liedwahl kannst du es im Menü mit „Tempo automatisch erkennen“ erneut erkennen (der Musikstart bleibt, wo er ist; das geht auch mit dem Lied eines Raums in „Gemeinsam bearbeiten“).</li>
   <li>„Musikstartposition“ im Menü: gib die Sekunden ein oder nutze „Liedanfang auf Schlag 0 setzen“.</li>
   <li>„Nur Audio exportieren“ im Menü macht aus deinem Remix eine reine Audiodatei (WAV).</li>
   <li>„Video exportieren“ im Menü macht aus dem Remix von Schlag 0 bis zum Ende ein mp4 im Stil des Präsentationsmodus. Die Wiedergabe startet nach 2 Sekunden (Größe und Flüssigkeit sind wählbar). Unter „Optionen“ kannst du mit Vorschau ab der Wiedergabestart-Flagge beginnen, zoomen, die Wartezeit vor der Wiedergabe ändern und auswählen, was angezeigt wird (aktuelles Spiel, Tempo usw., Untertitel, Blocknamen).</li>

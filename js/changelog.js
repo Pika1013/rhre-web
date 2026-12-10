@@ -4,6 +4,30 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.26.1', date: '2026-12-10',
+    ja: [
+      "メニューに「テンポの自動検出」を足しました。曲を選んだあとでも（みんなで編集の部屋の曲でも）、テンポを自動で調べ直せます。このときは、音楽の開始位置は動かしません",
+    ],
+    en: [
+      "Added \"Auto-detect tempo\" to the menu. You can detect the tempo again after choosing a song (also with a room's song in Edit together). This doesn't move the music start.",
+    ],
+    'zh-Hant': [
+      "在選單加入了「自動偵測速度」。選歌之後（「一起編輯」房間的歌曲也可以），也能重新自動偵測速度。這時不會移動音樂的開始位置。",
+    ],
+    ko: [
+      "메뉴에 \"템포 자동 감지\"를 추가했어요. 곡을 고른 뒤에도 (함께 편집 방의 곡도) 템포를 다시 자동으로 찾을 수 있어요. 이때는 음악 시작 위치를 움직이지 않아요.",
+    ],
+    es: [
+      "Se añadió \"Detectar el tempo\" al menú. Puedes volver a detectar el tempo después de elegir la canción (también con la canción de una sala de Editar juntos). No mueve el inicio de la música.",
+    ],
+    fr: [
+      "Ajout de « Détecter le tempo » dans le menu. Vous pouvez relancer la détection du tempo après avoir choisi le morceau (aussi avec le morceau d'un salon Éditer ensemble). Le début de la musique ne bouge pas.",
+    ],
+    de: [
+      "Im Menü gibt es jetzt „Tempo automatisch erkennen“. Damit lässt sich das Tempo auch nach der Liedwahl erneut erkennen (auch mit dem Lied eines Raums in „Gemeinsam bearbeiten“). Der Musikstart bleibt dabei, wo er ist.",
+    ],
+  },
+  {
     v: '1.26.0', date: '2026-12-10',
     ja: [
       "テンポの自動検出に「強さ」（1〜5）を足しました。1 は今までどおり、テンポがはっきり変わる所だけ置きます。数を上げるほど、曲の拍とのずれが小さくてもテンポを直し、5 は 1 拍ごとにテンポを置きます（生演奏など、テンポが揺れる曲に）。曲のテンポの画面の「自動検出」の下で選べます",

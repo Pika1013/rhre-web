@@ -2,12 +2,12 @@ import { loadRemix, loadRemixJSON, emptyRemixJSON, cleanName, isMulti, DEFAULT_D
 import { analyzeTempo, tempoPlan, placeExactPlan } from './tempo.js?v=3';
 import { AudioEngine, Player, Previewer, renderWav, renderMix, mixEndSec, detectOnset, rhreMusicLeadIn, stretchedBuffer } from './audio.js?v=31';
 import { customRegistry, gameFromJSON, parseLenientJSON } from './db.js?v=13';
-import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=74';
+import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=75';
 import { EditorView, fmtTime, LABELS, applyTheme, FONT, setCanvasFont, loadIcon } from './view.js?v=50';
 import { makeZip, readZip } from './zip.js?v=6';
 import { PLAYALONG_GAME_ID, PlayalongJudge, WINDOW } from './playalong.js?v=4';
 import { canRenderFast, canRecord, renderVideoFast, recordVideoRealtime, makeVideoPreview } from './video.js?v=12';
-import { CHANGELOG } from './changelog.js?v=65';
+import { CHANGELOG } from './changelog.js?v=66';
 import { GAME_NAMES_JA } from './gamenames.js?v=2';
 import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=9';
 import { SongShare, songHash, canShareSongs } from './songshare.js?v=1';
@@ -17,7 +17,7 @@ import { DISPLAY_GAME_ID, DISPLAY_TYPE, DISPLAY_KEY, displayOf } from './gamedis
 // みんなで編集のリンク（?room=合言葉）で開いたときの合言葉。iPhone の「ホーム画面に追加」の案内にも出す
 const LINK_ROOM = (() => { const c = cleanRoomCode(new URLSearchParams(location.search).get('room')); return isRoomCode(c) ? c : ''; })();
 
-const VERSION = '1.26.0';
+const VERSION = '1.26.1';
 const t2 = t; // ループの変数名 t と重ならないように
 const CUSTOM_GAME_ID = 'custom_web';
 const $ = (id) => document.getElementById(id);
@@ -1903,6 +1903,12 @@ function doAction(act) {
     case 'video': openVideoExport(); break;
     case 'music': openSongPicker(); break;
     case 'tapTempo': openTapTempo('menu'); break;
+    case 'autoTempo':
+      // 曲を選んだあとで（部屋の曲でも）、テンポを自動検出する。音楽の開始位置は動かさない
+      if (!musicBuf) { toast(t('音楽は選ばれていません'), 2000, 'info'); break; }
+      askTempo(null, { later: true });
+      $('tempoAskAuto').click();
+      break;
     case 'guide': startGuide(); break;
     case 'musicStart': openMusicStart(); break;
     case 'editKeys': openEditKeys(); break;
@@ -4999,9 +5005,11 @@ async function loadMusicBytes(bytes, filename, opts = {}) {
 // ---------------------------------------------------------------- 曲のテンポを聞く ／ タップでテンポを測る
 
 let tempoAskSong = null;
+let tempoAskLater = false; // メニューの「テンポの自動検出」から（曲を選んだあとで）開いたとき。音楽の開始位置は動かさない
 let tempoDetect = null; // 自動検出の結果 { base（見つけた最初のテンポ）, changes: [{ time, bpm, width }], plan（強さごとの置き方）, beats（拍の時刻）, downbeat, firstBeat, onset }
-function askTempo(songMetaItem) {
+function askTempo(songMetaItem, opts = {}) {
   tempoAskSong = songMetaItem || null;
+  tempoAskLater = !!opts.later;
   tempoDetect = null;
   $('tempoAskScale').hidden = true;
   // チュートリアルでは、自分でテンポを入れてもらうので出さない
@@ -5026,6 +5034,7 @@ function measureBeatsAt0() {
 // アウフタクト（小節の頭より前から鳴り始める）なら、2 小節目の頭から本編が始まるように音楽開始を決める。
 // 小節の頭がはっきりしないとき・アウフタクトがないときは null（今の音楽開始のまま＝曲の始まりが 0 拍目）
 function planPickup(bpm) {
+  if (tempoAskLater) return null; // あとから自動検出したときは、音楽の開始位置を動かさない
   const d = tempoDetect?.downbeat;
   if (!d || d.margin < 0.5 || !musicBuf) return null;
   // 拍の時刻は、音の始まりより少し早めに出るので、最初の拍と最初の音のずれで直す（最初の拍が最初の音のときだけ）
@@ -5071,6 +5080,7 @@ function tempoDetectInfo() {
   let s = t('自動検出：♩={b}。', { b: tempoDetect.base });
   const pk = planPickup(bpm);
   if (pk) s += t('アウフタクト（約 {k} 拍）から始まるので、{m} 小節目の頭から本編が始まるように音楽開始を合わせます。', { k: pk.beats, m: pk.measure });
+  if (tempoAskLater) s += t('音楽の開始位置はそのままです。');
   if (!plan.length) s += t('テンポは最後まで一定です。');
   else {
     const list = plan.slice(0, 3).map((c) => (c.width > 0
@@ -5163,12 +5173,12 @@ $('tempoAskOk').addEventListener('click', () => {
   if (guide.on && guide.step === 'song') { guide.bpm = bpm; guideGo('tempo'); return; }
   const plan = planTempoChanges(bpm);
   const pickup = planPickup(bpm);
+  const detected = !!tempoDetect;
   edit(() => {
     if (pickup) remix.musicStartSec = pickup.start;
-    if (plan.length) {
-      // 見つけたテンポの変化を置く（今ある 0 拍目より後のテンポの変更は置き換える）
-      for (const tk of [...remix.tempoTrackers]) if (tk.beat > 1e-6) remix.removeTempo(tk.beat);
-    }
+    // 見つけたテンポの変化を置く（今ある 0 拍目より後のテンポの変更は置き換える）。
+    // テンポが一定だったときも、前に自動検出で置いたテンポの変更は外す（調べ直したときに古いものが残らないように）
+    for (const tk of [...remix.tempoTrackers]) if (tk.beat > 1e-6 && (plan.length || (detected && tk.auto))) remix.removeTempo(tk.beat);
     remix.setTempo(0, bpm);
     for (const c of plan) {
       remix.setTempo(c.beat, c.bpm, { width: c.width });
