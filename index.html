@@ -168,6 +168,8 @@
   #roomBody .room-join { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
   #roomBody .room-join label { flex-basis: 100%; }
   #roomBody .room-members .chip { margin-left: auto; }
+  #roomBody .room-members .room-acts { margin-left: auto; display: flex; gap: 6px; }
+  #roomBody .room-members .room-acts .chip { margin-left: 0; }
   #roomBody .room-title { margin: 0 0 2px; font-size: 20px; word-break: break-word; }
   #roomBody .room-title-row { display: flex; gap: 8px; margin: 6px 0 4px; }
   #roomBody .room-title-row .room-input { flex: 1; min-width: 0; font-size: 15px; padding: 8px 10px; }
@@ -1727,13 +1729,15 @@
     <ul>
       <li>メニューの「みんなで編集」で、友だちなどと同じリミックスを一緒に編集できます（10 人まで）。名前を決めて、「部屋を作る」か「部屋に入る」を選びます</li>
       <li>友だちだけの部屋：6 文字の合言葉を知っている人だけが入れます。「合言葉を送る」で LINE などに送れます</li>
-      <li>公開の部屋：だれでも一覧から「入りたい」を送れて、部屋を作った人が「入れる」を押した人だけが入れます</li>
-      <li>公開の部屋で、部屋を作った人が「許可なしで入れる」をオンにすると、入りたい人はだれでもすぐ入れます（一覧のボタンが「入る」になります）</li>
-      <li>部屋の曲は、部屋の人の端末どうしで直接届きます。届いた曲は部屋を抜けると消え、保存する .rhref にも入りません。届かないときは、同じ曲を自分で選んでください</li>
+      <li>公開の部屋：だれでも一覧から「入りたい」を送れて、管理者が「入れる」を押した人だけが入れます</li>
+      <li>公開の部屋で、管理者が「許可なしで入れる」をオンにすると、入りたい人はだれでもすぐ入れます（一覧のボタンが「入る」になります）</li>
+      <li>部屋の曲は、部屋の人の端末どうしで直接届きます。届いた曲は部屋を抜けると消え、保存する .rhref にも入りません。届かないときは、同じ曲を自分で選んでください。部屋の曲と別のファイルでも、曲の始まりは部屋の曲に合わせます</li>
       <li>ほかの人が選んでいるブロックには、その人の色の点線と名前が出ます。元に戻すで戻るのは自分の操作だけです。画像のブロックの絵とカスタム効果音は送られません</li>
       <li>ほかの人が再生している間は、その人の色の再生バーが名前と一緒に動きます（止めると消えます）</li>
-      <li>部屋を作った人は、部屋の名前を付ける（一覧にも出ます）、「みんなで再生」（全員の端末で同時に再生）、人を外す、締める（新しい人を入れない）ができます</li>
-      <li>開く・サンプル・新規作成（部屋のリミックスが全員の分入れ替わります）、部屋の曲を決める、トラックの数・上下反転は、部屋を作った人だけができます。ほかの人が押すと、部屋を作った人に許可をお願いできます</li>
+      <li>管理者（はじめは部屋を作った人）は、部屋の名前を付ける（一覧にも出ます）、「みんなで再生」（全員の端末で同時に再生）、人を外す、締める（新しい人を入れない）ができます。外した人は「外した人」の一覧から「戻す」で、また入れるようになります。「音楽の開始位置は管理者だけ」をオンにすると、ほかの人は音楽の開始位置（赤い旗）を動かせません（テンポの自動検出でも動きません）</li>
+      <li>「部屋にいる人」の「管理者にする」で、ほかの人に管理者を渡せます。管理者が抜けると、いちばん前からいる人が管理者になり、部屋を作った人（渡したときは渡された人）が戻ってくると、その人が管理者に戻ります</li>
+      <li>「部屋を巻き戻す」：部屋の中身は、編集があると 3 分ごとに部屋のサーバーに取っておかれます（新しい 10 個まで）。管理者は、その中から選んで、部屋の中身を全員の分戻せます。戻す前の中身も取っておくので、またあとで戻せます</li>
+      <li>開く・サンプル・新規作成（部屋のリミックスが全員の分入れ替わります）、部屋の曲を決める、トラックの数・上下反転は、管理者だけができます。ほかの人が押すと、管理者に許可をお願いできます</li>
       <li>チャット：部屋に入っている間、編集画面の右下に出ます。部屋の人どうしで短いメッセージを送り合えます（120 文字まで、10 秒に 5 回まで）。「チャット」を押すと畳んだり開いたりできます。部屋にいる人にだけ見え、部屋がなくなると消えます</li>
       <li>全員が抜けると 2 分で、だれも何もしない時間が 2 時間続くと、部屋はなくなります</li>
     </ul>
@@ -1800,10 +1804,12 @@
       <li>Friends-only room: only people who know the 6-character room code can join. Use "Send the room code" to share it.</li>
       <li>Public room: anyone can "Ask to join" from the list, and only the people the host lets in can join.</li>
       <li>In a public room, if the host turns on "Let people in without permission", anyone can join right away (the button in the list becomes "Join").</li>
-      <li>The room's song goes directly between the devices in the room. A song you receive disappears when you leave the room and is not included in .rhref files you save. If it doesn't arrive, choose the same song yourself.</li>
+      <li>The room's song goes directly between the devices in the room. A song you receive disappears when you leave the room and is not included in .rhref files you save. If it doesn't arrive, choose the same song yourself. Even if your file is different from the room's song, its start is lined up with the room's song.</li>
       <li>Blocks others have selected show a dotted outline in their color with their name. Undo only undoes your own changes. Image block pictures and custom sounds are not sent.</li>
       <li>While someone else is playing, a playback bar in their color moves along with their name (it disappears when they stop).</li>
-      <li>The host can name the room (the name also shows in the list), use "Play together" (starts playback on everyone's device at the same time), remove people, and close the room to new people.</li>
+      <li>The host (at first, the person who made the room) can name the room (the name also shows in the list), use "Play together" (starts playback on everyone's device at the same time), remove people, and close the room to new people. Removed people can be let back in with "Restore" under "Removed people". With "Only the host moves the music start" on, other people can't move the music start (red flag), and tempo auto-detect won't move it either.</li>
+      <li>"Make host" in "People in the room" hands the host role to someone else. When the host leaves, the person who has been there longest becomes the host, and when the person who made the room (or the person it was handed to) comes back, they become the host again.</li>
+      <li>"Rewind the room": while people edit, the room is saved on the room server every 3 minutes (the newest 10 are kept). The host can pick one and take the room back to it for everyone. What it was before is saved too, so you can go back again later.</li>
       <li>Chat: while you are in a room, it appears at the bottom right of the editor. People in the room can send each other short messages (up to 120 characters, 5 every 10 seconds). Tap "Chat" to fold or open it. Only people in the room see them, and they disappear with the room.</li>
       <li>Open, open sample and new (these replace the room's remix for everyone), choosing the room's song, the number of tracks and flipping tracks can only be done by the host. If someone else tries, they can ask the host for permission.</li>
       <li>A room disappears 2 minutes after everyone leaves, or after 2 hours with no activity.</li>
@@ -1828,7 +1834,7 @@
 <input type="file" id="customInput" accept="audio/*,.mp3,.ogg,.wav,.m4a,.aac,.flac" multiple hidden>
 <input type="file" id="customZipInput" accept=".zip,application/zip" multiple hidden>
 <input type="file" id="customDirInput" webkitdirectory hidden>
-<script type="module" src="js/app.js?v=164"></script>
+<script type="module" src="js/app.js?v=166"></script>
 <!-- アクセス数（GoatCounter：Cookie なし・個人を特定する情報は集めない）。
      更新したときの ?u=… などで別のページに分かれないように、ページ名は場所だけにする -->
 <script>window.goatcounter = { path: function () { return location.pathname || '/'; } };</script>

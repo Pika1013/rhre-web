@@ -301,7 +301,33 @@ export default {
     "Public room #{num} · {n}": "Öffentlicher Raum #{num} · {n}",
     "Public room #{num}": "Öffentlicher Raum #{num}",
     "Play together": "Gemeinsam abspielen",
-    "Remove {name} from the room? That device won't be able to join this room again.": "{name} aus dem Raum entfernen? Dieses Gerät kann dem Raum nicht mehr beitreten.",
+    "Remove {name} from the room? That device won't be able to join this room until you let them back in from \"Removed people\".": "{name} aus dem Raum entfernen? Dieses Gerät kann dem Raum erst wieder beitreten, wenn du es unter „Entfernte Personen“ wieder zulässt.",
+    "Make host": "Zum Gastgeber machen",
+    "Make {name} the host? You will no longer be the host (even if you leave and come back).": "{name} zum Gastgeber machen? Du bist dann nicht mehr Gastgeber (auch nicht, wenn du gehst und zurückkommst).",
+    "You are now the host": "Du bist jetzt der Gastgeber",
+    "{name} is now the host": "{name} ist jetzt der Gastgeber",
+    "Rewind the room": "Raum zurücksetzen",
+    "Cancel rewind": "Zurücksetzen abbrechen",
+    "Nothing saved yet. Once people start editing, the room is saved every 3 minutes.": "Noch nichts gespeichert. Sobald bearbeitet wird, wird der Raum alle 3 Minuten gespeichert.",
+    "Which point do you want to go back to? The room (blocks, tempo and so on) goes back for everyone. What it was before is saved too, so you can go back again later.": "Zu welchem Zeitpunkt zurück? Der Raum (Blöcke, Tempo usw.) wird für alle zurückgesetzt. Der vorherige Stand wird auch gespeichert, du kannst also später wieder zurück.",
+    "{m} min ago": "vor {m} Min.",
+    "less than a minute ago": "vor weniger als 1 Min.",
+    "{n} blocks": "{n} Blöcke",
+    "Restore": "Wiederherstellen",
+    "Take the room back to how it was {when} for everyone?": "Den Raum für alle auf „{when}“ zurücksetzen?",
+    "Took the room back to how it was {when}": "Raum auf den Stand {when} zurückgesetzt",
+    "{name} took the room back to how it was {when}": "{name} hat den Raum auf den Stand {when} zurückgesetzt",
+    "Only the host moves the music start": "Nur der Gastgeber verschiebt den Musikstart",
+    "When on, other people can't move the music start (red flag). Tempo auto-detect won't move it either.": "Wenn an, können andere den Musikstart (rote Flagge) nicht verschieben. Auch die automatische Tempoerkennung verschiebt ihn nicht.",
+    "Now only the host can move the music start": "Jetzt kann nur der Gastgeber den Musikstart verschieben",
+    "Now anyone can move the music start": "Jetzt kann jeder den Musikstart verschieben",
+    "The host made the music start unmovable for others": "Der Gastgeber hat den Musikstart für andere gesperrt",
+    "You can move the music start again": "Du kannst den Musikstart wieder verschieben",
+    "Only the host can move the music start (host setting)": "Nur der Gastgeber kann den Musikstart verschieben (Gastgeber-Einstellung)",
+    "Your file is different from the room's song, so its start was lined up with the room's song ({s} s)": "Deine Datei ist eine andere als das Lied des Raums, daher wurde ihr Anfang an das Lied des Raums angepasst ({s} s)",
+    "Using a different file from the room's song (its start is lined up with the room's song)": "Du nutzt eine andere Datei als das Lied des Raums (ihr Anfang ist an das Lied des Raums angepasst)",
+    "Removed people": "Entfernte Personen",
+    "Let {name} back in (they can join again)": "{name} wieder zugelassen (kann wieder beitreten)",
     "Close (no new people)": "Schließen (keine Neuen)",
     "Open again": "Wieder öffnen",
     "Playing together has started. Tap the screen to join in.": "Das gemeinsame Abspielen hat begonnen. Tippe auf den Bildschirm, um einzusteigen.",
@@ -872,10 +898,12 @@ export default {
   <li>Raum nur für Freunde: nur wer den 6-stelligen Raumcode kennt, kann beitreten. Teile ihn mit „Raumcode senden“.</li>
   <li>Öffentlicher Raum: jeder kann in der Liste „Beitritt anfragen“, und nur wen der Gastgeber hereinlässt, kann beitreten.</li>
   <li>Wenn der Gastgeber in einem öffentlichen Raum „Ohne Erlaubnis hereinlassen“ einschaltet, kann jeder sofort beitreten (der Knopf in der Liste wird zu „Beitreten“).</li>
-  <li>Das Lied des Raums wird direkt zwischen den Geräten im Raum gesendet. Ein empfangenes Lied verschwindet, wenn du den Raum verlässt, und wird nicht in gespeicherte .rhref-Dateien aufgenommen. Wenn es nicht ankommt, wähle selbst dasselbe Lied.</li>
+  <li>Das Lied des Raums wird direkt zwischen den Geräten im Raum gesendet. Ein empfangenes Lied verschwindet, wenn du den Raum verlässt, und wird nicht in gespeicherte .rhref-Dateien aufgenommen. Wenn es nicht ankommt, wähle selbst dasselbe Lied. Auch wenn deine Datei eine andere als das Lied des Raums ist, wird ihr Anfang an das Lied des Raums angepasst.</li>
   <li>Blöcke, die andere ausgewählt haben, zeigen eine gepunktete Umrandung in ihrer Farbe mit ihrem Namen. Rückgängig macht nur deine eigenen Änderungen rückgängig. Bilder von Bildblöcken und eigene Sounds werden nicht gesendet.</li>
   <li>Während jemand anderes abspielt, bewegt sich eine Wiedergabeleiste in seiner Farbe mit seinem Namen (sie verschwindet, wenn gestoppt wird).</li>
-  <li>Der Gastgeber kann dem Raum einen Namen geben (er erscheint auch in der Liste), „Gemeinsam abspielen“ (startet die Wiedergabe auf allen Geräten gleichzeitig) nutzen, Leute entfernen und den Raum für Neue schließen.</li>
+  <li>Der Gastgeber kann dem Raum einen Namen geben (er erscheint auch in der Liste), „Gemeinsam abspielen“ (startet die Wiedergabe auf allen Geräten gleichzeitig) nutzen, Leute entfernen und den Raum für Neue schließen. Entfernte Personen können unter „Entfernte Personen“ mit „Wiederherstellen“ wieder zugelassen werden. Ist „Nur der Gastgeber verschiebt den Musikstart“ an, können andere den Musikstart (rote Flagge) nicht verschieben, auch nicht per automatischer Tempoerkennung.</li>
+  <li>Mit „Zum Gastgeber machen“ unter „Personen im Raum“ gibst du die Gastgeber-Rolle weiter. Wenn der Gastgeber geht, wird die Person Gastgeber, die am längsten da ist; kommt die Person zurück, die den Raum erstellt hat (oder der die Rolle übergeben wurde), wird sie wieder Gastgeber.</li>
+  <li>„Raum zurücksetzen“: Während bearbeitet wird, speichert der Raumserver den Raum alle 3 Minuten (die neuesten 10 bleiben). Der Gastgeber kann einen Stand wählen und den Raum für alle darauf zurücksetzen. Der vorherige Stand wird auch gespeichert, du kannst also später wieder zurück.</li>
   <li>Chat: Solange du in einem Raum bist, erscheint er unten rechts im Editor. Die Leute im Raum können sich kurze Nachrichten schicken (bis zu 120 Zeichen, 5 alle 10 Sekunden). Tippe auf „Chat“, um ihn ein- oder auszuklappen. Nur Leute im Raum sehen sie, und sie verschwinden mit dem Raum.</li>
   <li>Öffnen, Beispiel öffnen und Neu (ersetzen den Remix des Raums für alle), das Lied des Raums wählen, die Anzahl der Spuren und das Umdrehen der Spuren kann nur der Gastgeber. Wenn jemand anderes es versucht, kann er den Gastgeber um Erlaubnis bitten.</li>
   <li>Ein Raum verschwindet 2 Minuten, nachdem alle gegangen sind, oder nach 2 Stunden ohne Aktivität.</li>

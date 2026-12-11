@@ -301,7 +301,33 @@ export default {
     "Public room #{num} · {n}": "Salon public #{num} · {n}",
     "Public room #{num}": "Salon public #{num}",
     "Play together": "Lire ensemble",
-    "Remove {name} from the room? That device won't be able to join this room again.": "Retirer {name} du salon ? Cet appareil ne pourra plus rejoindre ce salon.",
+    "Remove {name} from the room? That device won't be able to join this room until you let them back in from \"Removed people\".": "Retirer {name} du salon ? Cet appareil ne pourra plus rejoindre ce salon tant que vous ne l'aurez pas réadmis dans « Personnes retirées ».",
+    "Make host": "Nommer hôte",
+    "Make {name} the host? You will no longer be the host (even if you leave and come back).": "Nommer {name} hôte ? Vous ne serez plus l'hôte (même si vous partez et revenez).",
+    "You are now the host": "Vous êtes maintenant l'hôte",
+    "{name} is now the host": "{name} est maintenant l'hôte",
+    "Rewind the room": "Revenir en arrière",
+    "Cancel rewind": "Annuler le retour en arrière",
+    "Nothing saved yet. Once people start editing, the room is saved every 3 minutes.": "Rien d'enregistré pour l'instant. Dès que l'édition commence, le salon est enregistré toutes les 3 minutes.",
+    "Which point do you want to go back to? The room (blocks, tempo and so on) goes back for everyone. What it was before is saved too, so you can go back again later.": "À quel moment revenir ? Le salon (blocs, tempo, etc.) revient en arrière pour tout le monde. L'état précédent est aussi enregistré, vous pourrez donc y revenir plus tard.",
+    "{m} min ago": "il y a {m} min",
+    "less than a minute ago": "il y a moins d’1 min",
+    "{n} blocks": "{n} blocs",
+    "Restore": "Restaurer",
+    "Take the room back to how it was {when} for everyone?": "Remettre le salon à « {when} » pour tout le monde ?",
+    "Took the room back to how it was {when}": "Salon remis tel qu’il était {when}",
+    "{name} took the room back to how it was {when}": "{name} a remis le salon tel qu’il était {when}",
+    "Only the host moves the music start": "Seul l'hôte déplace le début de la musique",
+    "When on, other people can't move the music start (red flag). Tempo auto-detect won't move it either.": "Si activé, les autres ne peuvent pas déplacer le début de la musique (drapeau rouge). La détection auto du tempo ne le déplace pas non plus.",
+    "Now only the host can move the music start": "Désormais, seul l'hôte peut déplacer le début de la musique",
+    "Now anyone can move the music start": "Désormais, tout le monde peut déplacer le début de la musique",
+    "The host made the music start unmovable for others": "L'hôte a bloqué le début de la musique pour les autres",
+    "You can move the music start again": "Vous pouvez de nouveau déplacer le début de la musique",
+    "Only the host can move the music start (host setting)": "Seul l'hôte peut déplacer le début de la musique (réglage de l'hôte)",
+    "Your file is different from the room's song, so its start was lined up with the room's song ({s} s)": "Votre fichier est différent du morceau du salon : son début a été aligné sur celui du salon ({s} s)",
+    "Using a different file from the room's song (its start is lined up with the room's song)": "Vous utilisez un fichier différent du morceau du salon (son début est aligné sur celui du salon)",
+    "Removed people": "Personnes retirées",
+    "Let {name} back in (they can join again)": "{name} réadmis (peut revenir)",
     "Close (no new people)": "Fermer (plus de nouveaux)",
     "Open again": "Rouvrir",
     "Playing together has started. Tap the screen to join in.": "La lecture ensemble a commencé. Touchez l'écran pour vous joindre.",
@@ -872,10 +898,12 @@ export default {
   <li>Salon entre amis : seules les personnes qui connaissent le code à 6 caractères peuvent entrer. Partagez-le avec « Envoyer le code du salon ».</li>
   <li>Salon public : tout le monde peut « Demander à entrer » depuis la liste, et seules les personnes que l'hôte laisse entrer peuvent le rejoindre.</li>
   <li>Dans un salon public, si l'hôte active « Laisser entrer sans autorisation », tout le monde peut entrer tout de suite (le bouton de la liste devient « Entrer »).</li>
-  <li>La chanson du salon est envoyée directement entre les appareils du salon. Une chanson reçue disparaît quand vous quittez le salon et n'est pas incluse dans les .rhref que vous enregistrez. Si elle n'arrive pas, choisissez vous-même la même chanson.</li>
+  <li>La chanson du salon est envoyée directement entre les appareils du salon. Une chanson reçue disparaît quand vous quittez le salon et n'est pas incluse dans les .rhref que vous enregistrez. Si elle n'arrive pas, choisissez vous-même la même chanson. Même si votre fichier est différent du morceau du salon, son début est aligné sur celui du salon.</li>
   <li>Les blocs sélectionnés par les autres affichent un contour pointillé de leur couleur avec leur nom. Annuler n'annule que vos propres modifications. Les images des blocs d'image et les sons personnalisés ne sont pas envoyés.</li>
   <li>Pendant qu'une autre personne lit le remix, une barre de lecture de sa couleur se déplace avec son nom (elle disparaît quand elle s'arrête).</li>
-  <li>L'hôte peut nommer le salon (le nom apparaît aussi dans la liste), utiliser « Lire ensemble » (lance la lecture sur tous les appareils en même temps), retirer des personnes et fermer le salon aux nouveaux.</li>
+  <li>L'hôte peut nommer le salon (le nom apparaît aussi dans la liste), utiliser « Lire ensemble » (lance la lecture sur tous les appareils en même temps), retirer des personnes et fermer le salon aux nouveaux. Les personnes retirées peuvent être réadmises avec « Restaurer » dans « Personnes retirées ». Avec « Seul l'hôte déplace le début de la musique » activé, les autres ne peuvent pas déplacer le début de la musique (drapeau rouge), même avec la détection auto du tempo.</li>
+  <li>« Nommer hôte » dans la liste des personnes du salon confie le rôle d'hôte à quelqu'un d'autre. Quand l'hôte part, la personne présente depuis le plus longtemps devient hôte, et quand la personne qui a créé le salon (ou à qui le rôle a été confié) revient, elle redevient hôte.</li>
+  <li>« Revenir en arrière » : pendant l'édition, le serveur enregistre le salon toutes les 3 minutes (les 10 plus récents sont gardés). L'hôte peut en choisir un et remettre le salon dans cet état pour tout le monde. L'état précédent est aussi enregistré, on peut donc y revenir plus tard.</li>
   <li>Chat : quand vous êtes dans un salon, il apparaît en bas à droite de l'éditeur. Les personnes du salon peuvent s'envoyer de courts messages (120 caractères maximum, 5 toutes les 10 secondes). Touchez « Chat » pour le replier ou l'ouvrir. Seules les personnes du salon les voient, et ils disparaissent avec le salon.</li>
   <li>Ouvrir, ouvrir l'exemple et nouveau (ils remplacent le remix du salon pour tout le monde), choisir la chanson du salon, le nombre de pistes et inverser les pistes : seul l'hôte peut le faire. Si quelqu'un d'autre essaie, il peut demander l'autorisation à l'hôte.</li>
   <li>Un salon disparaît 2 minutes après le départ de tout le monde, ou après 2 heures sans activité.</li>

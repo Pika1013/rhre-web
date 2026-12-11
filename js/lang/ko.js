@@ -301,7 +301,33 @@ export default {
     "Public room #{num} · {n}": "공개 방 #{num}・{n}명",
     "Public room #{num}": "공개 방 #{num}",
     "Play together": "함께 재생",
-    "Remove {name} from the room? That device won't be able to join this room again.": "{name} 님을 방에서 내보낼까요? 그 기기로는 이 방에 다시 들어올 수 없어요.",
+    "Remove {name} from the room? That device won't be able to join this room until you let them back in from \"Removed people\".": "{name} 님을 방에서 내보낼까요? 「내보낸 사람」 목록에서 되돌리기 전까지 그 기기로는 이 방에 들어올 수 없어요.",
+    "Make host": "방장으로",
+    "Make {name} the host? You will no longer be the host (even if you leave and come back).": "{name} 님을 방장으로 할까요? 당신은 방장이 아니게 돼요(방을 나갔다 돌아와도 방장으로 돌아가지 않아요).",
+    "You are now the host": "당신이 방장이 되었어요",
+    "{name} is now the host": "{name} 님이 방장이 되었어요",
+    "Rewind the room": "방 되감기",
+    "Cancel rewind": "되감기 그만두기",
+    "Nothing saved yet. Once people start editing, the room is saved every 3 minutes.": "아직 저장된 내용이 없어요. 편집이 시작되면 3분마다 저장해요.",
+    "Which point do you want to go back to? The room (blocks, tempo and so on) goes back for everyone. What it was before is saved too, so you can go back again later.": "언제로 되돌릴까요? 방의 내용(블록・템포 등)이 모두에게 되돌아가요. 되돌리기 전의 내용도 저장하니까 나중에 다시 되돌릴 수 있어요.",
+    "{m} min ago": "{m}분 전",
+    "less than a minute ago": "1분 이내",
+    "{n} blocks": "블록 {n}개",
+    "Restore": "되돌리기",
+    "Take the room back to how it was {when} for everyone?": "방의 내용을 모두에게 \"{when}\"(으)로 되돌릴까요?",
+    "Took the room back to how it was {when}": "방을 {when} 내용으로 되돌렸어요",
+    "{name} took the room back to how it was {when}": "{name} 님이 방을 {when} 내용으로 되돌렸어요",
+    "Only the host moves the music start": "음악 시작은 방장만",
+    "When on, other people can't move the music start (red flag). Tempo auto-detect won't move it either.": "켜면 다른 사람은 음악 시작(빨간 깃발)을 움직일 수 없어요. 템포 자동 감지로도 움직이지 않아요.",
+    "Now only the host can move the music start": "이제 방장만 음악 시작을 움직일 수 있어요",
+    "Now anyone can move the music start": "이제 누구나 음악 시작을 움직일 수 있어요",
+    "The host made the music start unmovable for others": "방장이 음악 시작을 움직일 수 없게 했어요",
+    "You can move the music start again": "다시 음악 시작을 움직일 수 있어요",
+    "Only the host can move the music start (host setting)": "음악 시작은 방장만 움직일 수 있어요(방장의 설정)",
+    "Your file is different from the room's song, so its start was lined up with the room's song ({s} s)": "방의 곡과 다른 파일이라서, 곡의 시작을 방의 곡에 맞췄어요({s}초)",
+    "Using a different file from the room's song (its start is lined up with the room's song)": "방의 곡과 다른 파일을 쓰고 있어요(곡의 시작은 방의 곡에 맞추고 있어요)",
+    "Removed people": "내보낸 사람",
+    "Let {name} back in (they can join again)": "{name} 님을 되돌렸어요(다시 들어올 수 있어요)",
     "Close (no new people)": "닫기(새로운 사람 받지 않기)",
     "Open again": "다시 열기",
     "Playing together has started. Tap the screen to join in.": "함께 재생이 시작됐어요. 화면을 탭하면 중간부터 함께해요.",
@@ -872,10 +898,12 @@ export default {
   <li>친구 전용 방: 6자리 방 코드를 아는 사람만 들어올 수 있어요. "방 코드 보내기"로 보낼 수 있어요</li>
   <li>공개 방: 누구나 목록에서 "참가 요청"을 보낼 수 있고, 방장이 "들여보내기"를 누른 사람만 들어와요</li>
   <li>공개 방에서 방장이 "허락 없이 들어오기"를 켜면, 누구나 바로 들어올 수 있어요(목록의 버튼이 "들어가기"로 바뀌어요)</li>
-  <li>방의 곡은 방에 있는 사람들의 기기끼리 직접 보내요. 받은 곡은 방에서 나가면 사라지고, 저장하는 .rhref에도 들어가지 않아요. 도착하지 않으면 같은 곡을 직접 골라 주세요</li>
+  <li>방의 곡은 방에 있는 사람들의 기기끼리 직접 보내요. 받은 곡은 방에서 나가면 사라지고, 저장하는 .rhref에도 들어가지 않아요. 도착하지 않으면 같은 곡을 직접 골라 주세요. 방의 곡과 다른 파일이어도, 곡의 시작은 방의 곡에 맞춰요</li>
   <li>다른 사람이 선택한 블록에는 그 사람 색의 점선과 이름이 나와요. 실행 취소는 내 조작만 되돌려요. 이미지 블록의 그림과 커스텀 효과음은 보내지 않아요</li>
   <li>다른 사람이 재생하는 동안에는 그 사람 색의 재생 바가 이름과 함께 움직여요(멈추면 사라져요)</li>
-  <li>방장은 방 이름 붙이기(목록에도 나와요), "함께 재생"(모든 기기에서 동시에 재생), 사람 내보내기, 닫기(새로운 사람 받지 않기)를 할 수 있어요</li>
+  <li>방장은 방 이름 붙이기(목록에도 나와요), "함께 재생"(모든 기기에서 동시에 재생), 사람 내보내기, 닫기(새로운 사람 받지 않기)를 할 수 있어요. 내보낸 사람은 「내보낸 사람」 목록의 「되돌리기」로 다시 들어올 수 있게 돼요. 「음악 시작은 방장만」을 켜면 다른 사람은 음악 시작(빨간 깃발)을 움직일 수 없어요(템포 자동 감지로도 움직이지 않아요)</li>
+  <li>「방에 있는 사람」의 「방장으로」로 다른 사람에게 방장을 넘길 수 있어요. 방장이 나가면 가장 오래 있던 사람이 방장이 되고, 방을 만든 사람(넘겼을 때는 넘겨받은 사람)이 돌아오면 그 사람이 다시 방장이 돼요</li>
+  <li>「방 되감기」: 편집하는 동안 방의 서버가 3분마다 방의 내용을 저장해요(새로운 10개까지). 방장은 그중에서 골라 모두의 방을 되돌릴 수 있어요. 되돌리기 전의 내용도 저장하니까 나중에 다시 되돌릴 수 있어요</li>
   <li>채팅: 방에 있는 동안 편집 화면 오른쪽 아래에 나와요. 방 사람들끼리 짧은 메시지를 주고받을 수 있어요(120자까지, 10초에 5번까지). "채팅"을 누르면 접거나 펼 수 있어요. 방에 있는 사람에게만 보이고, 방이 없어지면 사라져요</li>
   <li>열기·샘플 열기·새로 만들기(모두의 방 리믹스가 바뀌어요), 방의 곡 정하기, 트랙 수·위아래 뒤집기는 방장만 할 수 있어요. 다른 사람이 누르면 방장에게 허락을 요청할 수 있어요</li>
   <li>모두 나가면 2분 뒤에, 아무도 아무것도 하지 않는 시간이 2시간 이어지면 방이 없어져요</li>

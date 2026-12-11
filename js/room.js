@@ -112,7 +112,9 @@ export class RoomClient {
       case 'stop': this.h.stop?.(); break;
       case 'ask': this.h.ask?.(m.id, m.nick || '', m.kind); break;
       case 'grant': this.h.grant?.(m.kind, !!m.ok); break;
-      case 'remix': this.h.remix?.(m.id, m.nick || ''); break;
+      case 'remix': this.h.remix?.(m.id, m.nick || '', m.rollback ? { at: m.rollback, now: m.now || Date.now() } : null); break;
+      case 'kicked': this.h.kicked?.(Array.isArray(m.list) ? m.list : []); break;
+      case 'snaps': this.h.snaps?.(Array.isArray(m.list) ? m.list : [], m.now || Date.now()); break;
       case 'chat': this.h.chat?.(m); break;
       case 'chatlog': this.h.chatlog?.(Array.isArray(m.list) ? m.list : []); break;
       case 'chatslow': this.h.chatslow?.(); break;
@@ -173,8 +175,14 @@ export class RoomClient {
   admit(id) { this.send({ t: 'admit', id }); }
   deny(id) { this.send({ t: 'deny', id }); }
   kick(id) { this.send({ t: 'kick', id }); }
+  // 管理者まわり（v1.27.0）
+  makeHost(id) { this.send({ t: 'host', id }); } // 管理者を渡す
+  unban(k) { this.send({ t: 'unban', k }); } // 外した人を戻す
+  askSnaps() { this.send({ t: 'snaps' }); } // 取っておいた中身の一覧（返事は snaps）
+  rollback(id) { this.send({ t: 'rollback', id }); } // その中身に戻す
   lock(on) { this.send({ t: 'lock', on: !!on }); }
   free(on) { this.send({ t: 'free', on: !!on }); } // 公開の部屋：許可なしで入れる
+  lockStart(on) { this.send({ t: 'lockstart', on: !!on }); } // 音楽の開始位置は管理者だけ（v1.27.0）
   info(icons) { this.send({ t: 'info', icons }); }
   title(title) { this.send({ t: 'title', title }); }
   grant(id, kind, ok) { this.send({ t: 'grant', id, kind, ok: !!ok }); }

@@ -301,7 +301,33 @@ export default {
     "Public room #{num} · {n}": "公開房間 #{num}・{n} 人",
     "Public room #{num}": "公開房間 #{num}",
     "Play together": "一起播放",
-    "Remove {name} from the room? That device won't be able to join this room again.": "要把 {name} 移出房間嗎？那台裝置將無法再進入這個房間。",
+    "Remove {name} from the room? That device won't be able to join this room until you let them back in from \"Removed people\".": "要將{name}移出房間嗎？在你從「已移出的人」中恢復之前，那台裝置將無法進入這個房間。",
+    "Make host": "設為房主",
+    "Make {name} the host? You will no longer be the host (even if you leave and come back).": "要將{name}設為房主嗎？你將不再是房主（即使離開後再回來也不會恢復）。",
+    "You are now the host": "你成為房主了",
+    "{name} is now the host": "{name}成為房主了",
+    "Rewind the room": "倒回房間",
+    "Cancel rewind": "取消倒回",
+    "Nothing saved yet. Once people start editing, the room is saved every 3 minutes.": "目前還沒有保存的內容。開始編輯後，每 3 分鐘保存一次。",
+    "Which point do you want to go back to? The room (blocks, tempo and so on) goes back for everyone. What it was before is saved too, so you can go back again later.": "要倒回到哪個時間點？房間的內容（方塊、速度等）會為所有人倒回。倒回前的內容也會保存，之後還能再倒回。",
+    "{m} min ago": "{m} 分鐘前",
+    "less than a minute ago": "1 分鐘內",
+    "{n} blocks": "{n} 個方塊",
+    "Restore": "恢復",
+    "Take the room back to how it was {when} for everyone?": "要為所有人將房間倒回到「{when}」嗎？",
+    "Took the room back to how it was {when}": "已將房間倒回到{when}",
+    "{name} took the room back to how it was {when}": "{name}將房間倒回到{when}",
+    "Only the host moves the music start": "音樂開始位置只限房主",
+    "When on, other people can't move the music start (red flag). Tempo auto-detect won't move it either.": "開啟後，其他人無法移動音樂開始位置（紅旗）。自動偵測速度也不會移動它。",
+    "Now only the host can move the music start": "現在只有房主能移動音樂開始位置",
+    "Now anyone can move the music start": "現在任何人都能移動音樂開始位置",
+    "The host made the music start unmovable for others": "房主已讓其他人無法移動音樂開始位置",
+    "You can move the music start again": "你又可以移動音樂開始位置了",
+    "Only the host can move the music start (host setting)": "只有房主能移動音樂開始位置（房主的設定）",
+    "Your file is different from the room's song, so its start was lined up with the room's song ({s} s)": "你的檔案和房間的歌曲不同，已把歌曲的開頭對齊房間的歌曲（{s} 秒）",
+    "Using a different file from the room's song (its start is lined up with the room's song)": "正在使用和房間的歌曲不同的檔案（歌曲的開頭已對齊房間的歌曲）",
+    "Removed people": "已移出的人",
+    "Let {name} back in (they can join again)": "已恢復{name}（可以再次進入）",
     "Close (no new people)": "關閉（不再讓新的人加入）",
     "Open again": "重新開放",
     "Playing together has started. Tap the screen to join in.": "一起播放開始了。點一下畫面就能中途加入。",
@@ -872,10 +898,12 @@ export default {
   <li>好友限定房間：只有知道 6 個字元房間代碼的人能進來。可以用「傳送房間代碼」傳給朋友</li>
   <li>公開房間：任何人都能從清單「申請加入」，只有房主按下「允許加入」的人才能進來</li>
   <li>在公開房間中，房主開啟「不需許可就能加入」後，任何人都能馬上加入（清單裡的按鈕會變成「加入」）</li>
-  <li>房間的歌曲會在房間裡的人的裝置之間直接傳送。收到的歌曲在離開房間後會消失，也不會放進儲存的 .rhref。沒有送達時，請自己選擇同一首歌</li>
+  <li>房間的歌曲會在房間裡的人的裝置之間直接傳送。收到的歌曲在離開房間後會消失，也不會放進儲存的 .rhref。沒有送達時，請自己選擇同一首歌。即使檔案和房間的歌曲不同，歌曲的開頭也會對齊房間的歌曲</li>
   <li>其他人選取的方塊會顯示那個人顏色的虛線框和名字。「復原」只會復原自己的操作。圖片方塊的圖和自訂音效不會傳送</li>
   <li>其他人播放時，會有那個人顏色的播放列帶著名字移動（停止後就會消失）</li>
-  <li>房主可以為房間取名（清單中也會顯示）、使用「一起播放」（所有人的裝置同時播放）、移出別人、關閉（不再讓新的人加入）</li>
+  <li>房主可以為房間取名（清單中也會顯示）、使用「一起播放」（所有人的裝置同時播放）、移出別人、關閉（不再讓新的人加入）。已移出的人可以在「已移出的人」中按「恢復」，讓他們能再次進入。開啟「音樂開始位置只限房主」後，其他人無法移動音樂開始位置（紅旗），自動偵測速度也不會移動它</li>
+  <li>在「房間裡的人」按「設為房主」，可以把房主交給別人。房主離開時，待最久的人會成為房主；建立房間的人（交出時則是接手的人）回來時，會再成為房主</li>
+  <li>「倒回房間」：編輯期間，房間的伺服器每 3 分鐘保存一次房間的內容（保留最新的 10 個）。房主可以從中選擇，為所有人倒回房間。倒回前的內容也會保存，之後還能再倒回</li>
   <li>聊天：在房間裡時，會顯示在編輯畫面的右下角。房間裡的人可以互傳簡短訊息（最多 120 字，每 10 秒最多 5 則）。按「聊天」可以收合或展開。只有房間裡的人看得到，房間消失時也會一起消失</li>
   <li>開啟、開啟範例、新建（會替所有人替換房間的混音）、決定房間的歌曲、音軌數量、上下翻轉音軌，只有房主能做。其他人按下時，可以向房主請求許可</li>
   <li>所有人都離開 2 分鐘後，或 2 小時沒有任何操作時，房間就會消失</li>

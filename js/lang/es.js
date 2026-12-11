@@ -301,7 +301,33 @@ export default {
     "Public room #{num} · {n}": "Sala pública #{num} · {n}",
     "Public room #{num}": "Sala pública #{num}",
     "Play together": "Reproducir juntos",
-    "Remove {name} from the room? That device won't be able to join this room again.": "¿Sacar a {name} de la sala? Ese dispositivo no podrá volver a entrar en esta sala.",
+    "Remove {name} from the room? That device won't be able to join this room until you let them back in from \"Removed people\".": "¿Sacar a {name} de la sala? Ese dispositivo no podrá volver a entrar hasta que lo readmitas en «Personas expulsadas».",
+    "Make host": "Hacer anfitrión",
+    "Make {name} the host? You will no longer be the host (even if you leave and come back).": "¿Hacer anfitrión a {name}? Dejarás de ser el anfitrión (aunque salgas y vuelvas).",
+    "You are now the host": "Ahora eres el anfitrión",
+    "{name} is now the host": "{name} es ahora el anfitrión",
+    "Rewind the room": "Rebobinar la sala",
+    "Cancel rewind": "Cancelar rebobinado",
+    "Nothing saved yet. Once people start editing, the room is saved every 3 minutes.": "Aún no hay nada guardado. Cuando empiecen a editar, la sala se guarda cada 3 minutos.",
+    "Which point do you want to go back to? The room (blocks, tempo and so on) goes back for everyone. What it was before is saved too, so you can go back again later.": "¿A qué momento quieres volver? La sala (bloques, tempo, etc.) vuelve atrás para todos. Lo que había antes también se guarda, así que puedes volver otra vez más tarde.",
+    "{m} min ago": "hace {m} min",
+    "less than a minute ago": "hace menos de 1 min",
+    "{n} blocks": "{n} bloques",
+    "Restore": "Restaurar",
+    "Take the room back to how it was {when} for everyone?": "¿Volver la sala a «{when}» para todos?",
+    "Took the room back to how it was {when}": "La sala volvió a como estaba {when}",
+    "{name} took the room back to how it was {when}": "{name} volvió la sala a como estaba {when}",
+    "Only the host moves the music start": "Solo el anfitrión mueve el inicio de la música",
+    "When on, other people can't move the music start (red flag). Tempo auto-detect won't move it either.": "Si está activado, los demás no pueden mover el inicio de la música (bandera roja). La detección automática del tempo tampoco lo mueve.",
+    "Now only the host can move the music start": "Ahora solo el anfitrión puede mover el inicio de la música",
+    "Now anyone can move the music start": "Ahora cualquiera puede mover el inicio de la música",
+    "The host made the music start unmovable for others": "El anfitrión bloqueó el inicio de la música para los demás",
+    "You can move the music start again": "Ya puedes mover el inicio de la música otra vez",
+    "Only the host can move the music start (host setting)": "Solo el anfitrión puede mover el inicio de la música (ajuste del anfitrión)",
+    "Your file is different from the room's song, so its start was lined up with the room's song ({s} s)": "Tu archivo es distinto de la canción de la sala, así que su inicio se alineó con la canción de la sala ({s} s)",
+    "Using a different file from the room's song (its start is lined up with the room's song)": "Usas un archivo distinto de la canción de la sala (su inicio está alineado con la canción de la sala)",
+    "Removed people": "Personas expulsadas",
+    "Let {name} back in (they can join again)": "{name} readmitido (puede volver a entrar)",
     "Close (no new people)": "Cerrar (sin gente nueva)",
     "Open again": "Abrir de nuevo",
     "Playing together has started. Tap the screen to join in.": "Empezó la reproducción conjunta. Toca la pantalla para unirte.",
@@ -872,10 +898,12 @@ export default {
   <li>Sala solo para amigos: solo pueden entrar quienes conozcan el código de sala de 6 caracteres. Compártelo con "Enviar el código de sala".</li>
   <li>Sala pública: cualquiera puede "Pedir entrar" desde la lista, y solo entran las personas que el anfitrión deje pasar.</li>
   <li>En una sala pública, si el anfitrión activa "Dejar entrar sin permiso", cualquiera puede entrar enseguida (el botón de la lista pasa a ser "Entrar").</li>
-  <li>La canción de la sala se envía directamente entre los dispositivos de la sala. La canción recibida desaparece al salir de la sala y no se incluye en los .rhref que guardes. Si no llega, elige tú la misma canción.</li>
+  <li>La canción de la sala se envía directamente entre los dispositivos de la sala. La canción recibida desaparece al salir de la sala y no se incluye en los .rhref que guardes. Si no llega, elige tú la misma canción. Aunque tu archivo sea distinto de la canción de la sala, su inicio se alinea con la canción de la sala.</li>
   <li>Los bloques que otros tienen seleccionados muestran un contorno punteado de su color con su nombre. Deshacer solo deshace tus propios cambios. No se envían las imágenes de los bloques de imagen ni los sonidos personalizados.</li>
   <li>Mientras otra persona reproduce, una barra de reproducción de su color se mueve con su nombre (desaparece cuando se detiene).</li>
-  <li>El anfitrión puede poner nombre a la sala (también aparece en la lista), usar "Reproducir juntos" (reproduce en todos los dispositivos a la vez), sacar a gente y cerrar la sala a gente nueva.</li>
+  <li>El anfitrión puede poner nombre a la sala (también aparece en la lista), usar "Reproducir juntos" (reproduce en todos los dispositivos a la vez), sacar a gente y cerrar la sala a gente nueva. A las personas expulsadas se les puede dejar volver con «Restaurar» en «Personas expulsadas». Con «Solo el anfitrión mueve el inicio de la música» activado, los demás no pueden mover el inicio de la música (bandera roja), ni con la detección automática del tempo.</li>
+  <li>Con «Hacer anfitrión» en la lista de personas de la sala, pasas el papel de anfitrión a otra persona. Si el anfitrión sale, pasa a serlo quien lleva más tiempo; y cuando vuelve quien creó la sala (o a quien se le pasó), vuelve a ser el anfitrión.</li>
+  <li>«Rebobinar la sala»: mientras se edita, el servidor guarda la sala cada 3 minutos (se guardan las 10 más nuevas). El anfitrión puede elegir una y volver la sala a ese momento para todos. Lo que había antes también se guarda, así que se puede volver otra vez más tarde.</li>
   <li>Chat: mientras estás en una sala, aparece abajo a la derecha del editor. Las personas de la sala pueden enviarse mensajes cortos (hasta 120 caracteres, 5 cada 10 segundos). Toca «Chat» para plegarlo o abrirlo. Solo los ven las personas de la sala y desaparecen con la sala.</li>
   <li>Abrir, abrir el ejemplo y nuevo (reemplazan el remix de la sala para todos), elegir la canción de la sala, el número de pistas e invertir pistas solo los puede hacer el anfitrión. Si otra persona lo intenta, puede pedirle permiso al anfitrión.</li>
   <li>Una sala desaparece 2 minutos después de que todos salgan, o tras 2 horas sin actividad.</li>

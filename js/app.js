@@ -2,14 +2,14 @@ import { loadRemix, loadRemixJSON, emptyRemixJSON, cleanName, isMulti, DEFAULT_D
 import { analyzeTempo, tempoPlan, placeExactPlan, placeFromPosition } from './tempo.js?v=4';
 import { AudioEngine, Player, Previewer, renderWav, renderMix, mixEndSec, detectOnset, rhreMusicLeadIn, stretchedBuffer } from './audio.js?v=31';
 import { customRegistry, gameFromJSON, parseLenientJSON } from './db.js?v=13';
-import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=77';
+import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=79';
 import { EditorView, fmtTime, LABELS, applyTheme, FONT, setCanvasFont, loadIcon } from './view.js?v=50';
 import { makeZip, readZip } from './zip.js?v=6';
 import { PLAYALONG_GAME_ID, PlayalongJudge, WINDOW } from './playalong.js?v=4';
 import { canRenderFast, canRecord, renderVideoFast, recordVideoRealtime, makeVideoPreview } from './video.js?v=12';
-import { CHANGELOG } from './changelog.js?v=69';
+import { CHANGELOG } from './changelog.js?v=71';
 import { GAME_NAMES_JA } from './gamenames.js?v=2';
-import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=10';
+import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=12';
 import { SongShare, songHash, canShareSongs } from './songshare.js?v=1';
 import { extractMp4Audio } from './mp4audio.js?v=1';
 import { DISPLAY_GAME_ID, DISPLAY_TYPE, DISPLAY_KEY, displayOf } from './gamedisplay.js?v=1';
@@ -17,7 +17,7 @@ import { DISPLAY_GAME_ID, DISPLAY_TYPE, DISPLAY_KEY, displayOf } from './gamedis
 // みんなで編集のリンク（?room=合言葉）で開いたときの合言葉。iPhone の「ホーム画面に追加」の案内にも出す
 const LINK_ROOM = (() => { const c = cleanRoomCode(new URLSearchParams(location.search).get('room')); return isRoomCode(c) ? c : ''; })();
 
-const VERSION = '1.26.4';
+const VERSION = '1.27.0';
 const t2 = t; // ループの変数名 t と重ならないように
 const CUSTOM_GAME_ID = 'custom_web';
 const $ = (id) => document.getElementById(id);
@@ -185,6 +185,7 @@ const view = new EditorView($('view'), {
   displayLabel: (ent) => displayLabelOf(ent),
   onSetMusicStart: (beat) => {
     if (!remix || playMode) return;
+    if (roomStartLocked()) { roomStartLockedToast(); view.dirty = true; return; }
     // 秒を丸めると目盛りから少しずれるので、そのままの値で持つ
     const sec = remix.tempo.b2s(beat);
     // 自動検出で置いたテンポの変更も、曲と一緒に動かす（手で置いたテンポは動かさない）
@@ -406,8 +407,11 @@ function edit(fn) {
   // 部屋に入る途中（つないでいる間）は、変更がほかの人に届かないので待ってもらう
   if (room.client && !room.active) { toast(t('つないでいます…'), 2000, 'info'); return false; }
   const snap = remix.snapshot();
+  const ms0 = remix.musicStartSec;
   const r = fn();
   if (r === false) return false;
+  // 管理者が「音楽の開始位置は管理者だけ」にしているときは、音楽の開始位置は動かさない（念のため）
+  if (remix.musicStartSec !== ms0 && roomStartLocked()) { remix.musicStartSec = ms0; roomStartLockedToast(); }
   remix.rebuild();
   if (room.active) roomLocalEdit(snap);
   else undoStack.push(snap);
@@ -1655,6 +1659,7 @@ $('markerCancel').addEventListener('click', () => { $('markerModal').hidden = tr
 
 function openMusicStart() {
   if (!remix) return;
+  if (roomStartLocked()) { roomStartLockedToast(); return; }
   $('musicStartInput').value = String(+remix.musicStartSec.toFixed(3));
   $('musicAuto').hidden = guide.on && guide.step === 'start';
   $('musicInfo').textContent = musicFile
@@ -4981,7 +4986,7 @@ async function loadMusicBytes(bytes, filename, opts = {}) {
     saveMusicToStore();
     if (mode !== 'stopped') stopPlayback();
     if (room.active) roomCheckSong();
-    if (room.active && room.song) {
+    if ((room.active && room.song) || roomStartLocked()) {
       toast(t('音楽を読み込みました：{f}', { f: filename }), 3000, 'info');
     } else if (opts.manualStart) {
       edit(() => { remix.musicStartSec = 0; });
@@ -5055,6 +5060,7 @@ function planPickup(bpm) {
 // 動かさないときは null
 function planMusicStart(bpm) {
   if (tempoFromPos()) return null; // 再生位置から合わせるときは、音楽の開始位置を動かさない
+  if (roomStartLocked()) return null; // 管理者が「音楽の開始位置は管理者だけ」にしているとき
   const pk = planPickup(bpm);
   if (pk) return { start: pk.start, pickup: pk };
   if (!tempoAskLater || !tempoDetect || !musicBuf) return null;
@@ -6030,6 +6036,8 @@ const room = {
   parts: new Map(), // cid → { uids, g }
   deferredG: null, // 再生中に届いたテンポなどの変更（止めたら入れる）
   gTimer: 0, // 部屋の設定を比べ直すのを待つタイマー（roomAskG）
+  kicked: [], // 外した人（管理者だけに届く。{ k, nick, at }）
+  snaps: null, // 巻き戻せる中身の一覧（管理者が「部屋を巻き戻す」を押したとき。{ list, now }）
   queue: Promise.resolve(),
   state: null, // 届きかけの部屋のリミックス
   lastSel: '',
@@ -6047,7 +6055,7 @@ const room = {
   shareAsked: false,
   uiAt: 0,
   // 第 3 段階：公開の部屋・入りたい人・みんなで再生
-  info: { public: false, num: 0, locked: false, title: '' },
+  info: { public: false, num: 0, locked: false, title: '', free: false, lockStart: false },
   asks: [], // 部屋を作った人だけができることのお願い（部屋を作った人の画面に出す）[{ id, nick, kind, at }]
   grants: {}, // 許可されたこと（種類 → 期限）
   pendingRun: null, // 許可されたら続ける操作 { kind, go, gesture }
@@ -6124,7 +6132,9 @@ function roomUndo(isRedo) {
   const step = from.pop();
   if (!step?.room) return;
   to.push(step);
-  const ops = isRedo ? step.fwd : step.inv;
+  let ops = isRedo ? step.fwd : step.inv;
+  // 管理者が「音楽の開始位置は管理者だけ」にしているときは、音楽の開始位置は今のまま
+  if (roomStartLocked()) ops = ops.map((op) => (op.k === 'g' && op.v ? { ...op, v: { ...op.v, musicStartSec: remix.musicStartSec } } : op));
   roomApplyNow(ops);
   roomSend(ops);
   view.selection.clear();
@@ -6232,10 +6242,10 @@ function roomNeedHost(kind, run, { gesture = false } = {}) {
   if (room.you?.host) { go(); return; }
   // 許可されていれば 1 回だけできる
   if ((room.grants[kind] || 0) > Date.now()) { delete room.grants[kind]; go(); return; }
-  confirmBox(t('部屋を作った人の許可が要ります'), t('「{action}」は、部屋を作った人だけができます。部屋を作った人に許可をお願いしますか？', { action: t(ASK_LABEL[kind]) }), t('お願いする'), () => {
+  confirmBox(t('管理者の許可が要ります'), t('「{action}」は、管理者だけができます。管理者に許可をお願いしますか？', { action: t(ASK_LABEL[kind]) }), t('お願いする'), () => {
     room.pendingRun = { kind, go, gesture };
     room.client?.ask(kind);
-    toast(t('部屋を作った人に許可をお願いしました'), 3000, 'info');
+    toast(t('管理者に許可をお願いしました'), 3000, 'info');
   });
 }
 // 部屋にいても、このあと 2 分はファイルを開ける（部屋を作った人・許可された人）
@@ -6482,7 +6492,7 @@ const roomHandlers = {
   hello(you, back, song, info) {
     room.you = you;
     room.state = null;
-    room.info = { public: !!info.public, num: info.num || 0, locked: !!info.locked, title: info.title || '', free: !!info.free };
+    room.info = roomInfoOf(info);
     room.waiting = false;
     clearTimeout(room.waitTimer);
     room.sentHave = ''; // つなぎ直すとサーバーは「持っている」を忘れるので、もう一度知らせる
@@ -6522,7 +6532,12 @@ const roomHandlers = {
   },
   room(info) {
     const before = room.info.title || '';
-    room.info = { public: !!info.public, num: info.num || 0, locked: !!info.locked, title: info.title || '', free: !!info.free };
+    const lockBefore = !!room.info.lockStart;
+    room.info = roomInfoOf(info);
+    if (room.active && room.info.lockStart !== lockBefore) {
+      if (room.you?.host) toast(room.info.lockStart ? t('音楽の開始位置を、管理者だけが動かせるようにしました') : t('音楽の開始位置を、だれでも動かせるようにしました'), 2500, 'info');
+      else toast(room.info.lockStart ? t('管理者が、音楽の開始位置を動かせないようにしました') : t('音楽の開始位置を、また動かせるようになりました'), 3500, 'info');
+    }
     // 部屋の名前が変わったら知らせる（変えた本人には「変えました」）
     if (room.active && room.info.title !== before) {
       if (room.you?.host) { room.titleDraft = null; toast(t('部屋の名前を変えました'), 2000, 'info'); }
@@ -6543,7 +6558,7 @@ const roomHandlers = {
     const p = room.pendingRun?.kind === kind ? room.pendingRun : null;
     if (!ok) {
       if (p) room.pendingRun = null;
-      toast(t('部屋を作った人にことわられました'), 3000, 'info');
+      toast(t('管理者にことわられました'), 3000, 'info');
       return;
     }
     room.grants[kind] = Date.now() + 110000;
@@ -6554,15 +6569,27 @@ const roomHandlers = {
     else { delete room.grants[kind]; toast(t('許可されました'), 2000, 'info'); p.go(); }
   },
   // だれかが部屋のリミックスを入れ替えた（このあと新しい中身が届く）
-  remix(id, nick) {
+  remix(id, nick, rb) {
     room.client.unacked = [];
     room.pend.clear();
     room.parts.clear();
     room.pendG = 0;
     undoStack.length = 0;
     redoStack.length = 0;
+    if (rb) {
+      // 管理者が部屋を巻き戻した（v1.27.0）
+      room.snaps = null;
+      const when = roomAgo(rb.now - rb.at);
+      toast(id === room.you?.id
+        ? t('部屋を「{when}」の中身に戻しました', { when })
+        : t('{name}が部屋を「{when}」の中身に戻しました', { name: nick || t('名前なし'), when }), 3500, 'info');
+      renderRoomUi();
+      return;
+    }
     toast(t('{name}がリミックスを入れ替えました', { name: nick || t('名前なし') }), 3000, 'info');
   },
+  kicked(list) { room.kicked = list; renderRoomUi(); },
+  snaps(list, now) { room.snaps = { list, now }; renderRoomUi(); },
   stop() {
     if (room.together && mode === 'playing') stopPlayback();
     room.together = false;
@@ -6604,6 +6631,7 @@ const roomHandlers = {
   },
   members(list) {
     const before = new Map(room.members.map((m) => [m.id, m]));
+    const hostBefore = room.members.find((m) => m.host)?.id;
     room.members = list;
     room.you = list.find((m) => m.id === room.you?.id) || room.you;
     if (room.active && !room.reconnecting) {
@@ -6613,6 +6641,13 @@ const roomHandlers = {
       const same = (a, b) => a.color === b.color && a.nick === b.nick;
       for (const m of joined) if (!left.some((x) => same(x, m))) toast(t('{name}が入りました', { name: roomWho(m) }), 2500, 'info');
       for (const m of left) if (!joined.some((x) => same(x, m))) toast(t('{name}が抜けました', { name: roomWho(m) }), 2500, 'info');
+    }
+    // 管理者が変わった（渡した・持ち主が戻った・前の管理者が抜けた）。入った・抜けたより後に出す（こちらを見せたい）
+    const hostNow = list.find((m) => m.host);
+    if (room.active && !room.reconnecting && hostBefore && hostNow && hostNow.id !== hostBefore) {
+      if (hostNow.id === room.you?.id) toast(t('あなたが管理者になりました'), 3000, 'info');
+      else toast(t('{name}が管理者になりました', { name: roomWho(hostNow) }), 3000, 'info');
+      if (hostNow.id !== room.you?.id) { room.kicked = []; room.snaps = null; room.knocks = []; renderKnocks(); }
     }
     roomUpdatePeers();
     renderRoomUi();
@@ -6625,7 +6660,7 @@ const roomHandlers = {
       noroom: room.active ? t('部屋がなくなりました') : t('その合言葉の部屋は見つかりませんでした'),
       full: t('部屋がいっぱいです（10 人まで）'),
       locked: t('この部屋は締め切られています'),
-      denied: t('入れませんでした（部屋を作った人がことわりました）'),
+      denied: t('入れませんでした（管理者がことわりました）'),
       kicked: t('部屋から外されました'),
       replaced: t('ほかの画面からこの部屋に入り直したので、こちらは部屋を抜けました'),
       expired: t('しばらくだれも使わなかったので、部屋を閉じました'),
@@ -6758,11 +6793,14 @@ function leaveRoom(reason) {
   room.knocks = [];
   room.asks = [];
   room.grants = {};
+  room.kicked = [];
+  room.snaps = null;
+  roomAlignSong(); // 曲の始まりを、部屋の曲に合わせる前に戻す
   room.pendingRun = null;
   room.allowLoad = 0;
   room.together = false;
   room.iconsSig = '';
-  room.info = { public: false, num: 0, locked: false, title: '', free: false };
+  room.info = roomInfoOf({});
   room.titleDraft = null;
   room.titleFocus = false;
   renderKnocks();
@@ -6911,6 +6949,39 @@ async function ensureSongHash(mf) {
   return mf.hash;
 }
 
+// 部屋の情報（公開・番号・締める・名前・許可なしで入れる・音楽の開始位置は管理者だけ）
+function roomInfoOf(info) {
+  return { public: !!info.public, num: info.num || 0, locked: !!info.locked, title: info.title || '', free: !!info.free, lockStart: !!info.lockStart };
+}
+// 管理者が「音楽の開始位置は管理者だけ」にしていて、自分は管理者ではない（v1.27.0）
+const roomStartLocked = () => !!(room.active && room.info.lockStart && !room.you?.host);
+const roomStartLockedToast = () => toast(t('音楽の開始位置は、管理者だけが動かせます（管理者の設定）'), 3500, 'info');
+
+// 部屋の曲と別のファイル（同じ曲を自分で選んだときなど）を使うときは、曲の始まりを部屋の曲に合わせる（この端末だけ。v1.27.0）。
+// 部屋の曲の情報には、送った人の端末での曲の始まり（on：音の始まり＋mp3 の遅れ、秒）が入っている。
+// 同じファイルなら、iPhone の Safari と PC の Chrome でも曲の始まりは同じ（試しで 0.1ms までいっしょ）
+function songOnsetSec(buf) {
+  if (buf.rhreOnsetSec == null) buf.rhreOnsetSec = detectOnset(buf) + (buf.rhreLeadRaw ?? buf.rhreLeadIn ?? 0);
+  return buf.rhreOnsetSec;
+}
+function roomAlignSong() {
+  if (!musicBuf) return;
+  if (musicBuf.rhreLeadRaw == null) musicBuf.rhreLeadRaw = musicBuf.rhreLeadIn || 0;
+  const raw = musicBuf.rhreLeadRaw;
+  const s = room.active ? room.song : null;
+  let lead = raw;
+  if (s && musicFile && !musicFile.fromRoom && musicFile.hash !== s.hash && Number.isFinite(s.on)) {
+    const d = s.on - songOnsetSec(musicBuf);
+    // 長さが大きくちがう（別の曲らしい）ときと、3 秒より大きくずれるときは合わせない
+    const sameLen = !Number.isFinite(s.dur) || Math.abs(musicBuf.duration - s.dur) <= 5 + Math.abs(d);
+    if (Math.abs(d) >= 0.003 && Math.abs(d) <= 3 && sameLen) lead = raw + d;
+  }
+  if (lead === musicBuf.rhreLeadIn) return;
+  musicBuf.rhreLeadIn = lead;
+  view.dirty = true;
+  if (lead !== raw) toast(t('部屋の曲と別のファイルなので、曲の始まりを部屋の曲に合わせました（{s} 秒）', { s: `${lead > raw ? '+' : ''}${(lead - raw).toFixed(3)}` }), 4000, 'info');
+}
+
 function roomSetSong(song) {
   if ((song?.hash || '') !== (room.song?.hash || '')) room.get = { busy: false, pct: 0, failed: false, tried: new Set() };
   room.song = song || null;
@@ -6928,13 +6999,14 @@ async function roomCheckSong() {
   if (!s || !room.active || !room.client || room.get.busy) return;
   if (songNeedsHash(musicFile)) await ensureSongHash(musicFile).catch(() => '');
   if (room.song !== s) return;
+  roomAlignSong();
   if (musicFile?.hash === s.hash) {
     if (room.sentHave !== s.hash) { room.client.send({ t: 'have', hash: s.hash }); room.sentHave = s.hash; }
     room.get.failed = false;
     renderRoomUi();
     return;
   }
-  // 自分で選んだ別の曲を使っているときは、勝手に替えない（「部屋の曲を受け取る」を押したときだけ）
+  // 自分で選んだ別の曲を使っているときは、勝手に替えない（「部屋の曲を受け取る」を押したときだけ）。曲の始まりは部屋の曲に合わせる
   if (musicFile && !musicFile.fromRoom && !room.get.want) { renderRoomUi(); return; }
   if (!room.share) { roomSongFailed(); return; }
   const holders = room.members.filter((m) => m.has === s.hash && m.id !== room.you?.id && !room.get.tried.has(m.id));
@@ -6993,7 +7065,7 @@ async function roomShareSong(ok) {
   await ensureSongHash(musicFile);
   // 送る形（動画なら音声だけの .m4a）の名前・大きさで知らせる
   const form = songShareForm(musicFile);
-  room.client?.send({ t: 'song', song: { hash: musicFile.hash, name: form.name, ext: form.ext, size: form.bytes.byteLength } });
+  room.client?.send({ t: 'song', song: { hash: musicFile.hash, name: form.name, ext: form.ext, size: form.bytes.byteLength, on: musicBuf ? songOnsetSec(musicBuf) : undefined, dur: musicBuf?.duration } });
   room.sentHave = musicFile.hash;
 }
 
@@ -7003,7 +7075,7 @@ function roomSongStatus() {
   const s = room.song;
   if (!s) return '';
   if (musicFile?.hash === s.hash) return t('この端末にあります');
-  if (musicFile && !musicFile.fromRoom && !room.get.want) return t('部屋の曲とちがう曲を使っています');
+  if (musicFile && !musicFile.fromRoom && !room.get.want) return musicBuf && musicBuf.rhreLeadIn !== (musicBuf.rhreLeadRaw ?? musicBuf.rhreLeadIn) ? t('部屋の曲と別のファイルを使っています（曲の始まりは部屋の曲に合わせています）') : t('部屋の曲とちがう曲を使っています');
   if (room.get.busy) return t('受け取っています {p}%', { p: Math.floor(room.get.pct * 100) });
   if (room.get.failed) return t('届きませんでした。メニューの「音楽を選ぶ」で、同じ曲を選んでください');
   return t('受け取る準備をしています…');
@@ -7081,7 +7153,7 @@ function renderRoomUi() {
   if (!room.client && room.lobby) { renderLobby(body, el); return; }
   if (!room.client) { renderRoomSteps(body, el); return; }
   if (room.waiting) {
-    body.append(el('p', null, t('部屋を作った人の返事を待っています…')));
+    body.append(el('p', null, t('管理者の返事を待っています…')));
     const stop = el('button', 'btn', t('やめる'));
     stop.addEventListener('click', () => leaveRoom());
     const row = el('div', 'row');
@@ -7175,19 +7247,23 @@ function renderRoomUi() {
     d.style.background = PEER_COLORS[m.color % PEER_COLORS.length];
     li.append(d, roomWho(m));
     if (m.id === room.you?.id) li.append(el('small', null, t('（あなた）')));
-    if (m.host) li.append(el('small', null, t('部屋を作った人')));
-    // 部屋を作った人は、ほかの人を外せる
+    if (m.host) li.append(el('small', null, t('管理者')));
+    // 管理者は、ほかの人に管理者を渡せる・外せる
     if (room.you?.host && m.id !== room.you.id) {
+      const acts = el('span', 'room-acts');
+      const hb = el('button', 'chip', t('管理者にする'));
+      hb.addEventListener('click', () => confirmBox(t('管理者にする'), t('{name}を管理者にしますか？あなたは管理者ではなくなります（部屋を抜けて戻っても、管理者には戻りません）。', { name: roomWho(m) }), t('管理者にする'), () => room.client?.makeHost(m.id)));
       const kb = el('button', 'chip', t('外す'));
-      kb.addEventListener('click', () => confirmBox(t('外す'), t('{name}を部屋から外しますか？この端末からは、もうこの部屋に入れなくなります。', { name: roomWho(m) }), t('外す'), () => room.client?.kick(m.id)));
-      li.append(kb);
+      kb.addEventListener('click', () => confirmBox(t('外す'), t('{name}を部屋から外しますか？「外した人」の一覧から戻すまで、この端末からはこの部屋に入れなくなります。', { name: roomWho(m) }), t('外す'), () => room.client?.kick(m.id)));
+      acts.append(hb, kb);
+      li.append(acts);
     }
     ul.append(li);
   }
   body.append(ul);
   // 部屋を作った人だけの操作
   if (room.you?.host) {
-    body.append(el('h3', 'room-h', t('部屋を作った人の操作')));
+    body.append(el('h3', 'room-h', t('管理者の操作')));
     const rl = el('div', 'row');
     const tog = el('button', 'btn', t('みんなで再生'));
     tog.addEventListener('click', roomPlayTogether);
@@ -7212,6 +7288,64 @@ function renderRoomUi() {
       });
       body.append(fr, el('p', 'note', t('オンにすると、入りたい人を待たせずに、だれでもすぐ入れます（外した人は入れません）。次に作る公開の部屋も同じになります。')));
     }
+    // 音楽の開始位置は管理者だけ（v1.27.0）
+    {
+      const lr = el('label', 'room-free');
+      const sw = el('span', 'switch');
+      const cb = el('input');
+      cb.type = 'checkbox';
+      cb.setAttribute('role', 'switch');
+      cb.checked = !!room.info.lockStart;
+      sw.append(cb, el('span'));
+      lr.append(el('span', null, t('音楽の開始位置は管理者だけ')), sw);
+      cb.addEventListener('change', () => room.client?.lockStart(cb.checked));
+      body.append(lr, el('p', 'note', t('オンにすると、ほかの人は音楽の開始位置（赤い旗）を動かせません。テンポの自動検出でも動きません。')));
+    }
+    // 部屋の巻き戻し（v1.27.0）：部屋のサーバーが数分ごとに取っておいた中身に、全員の分戻す
+    const rbRow = el('div', 'row');
+    const rbBtn = el('button', 'btn', room.snaps ? t('巻き戻すのをやめる') : t('部屋を巻き戻す'));
+    rbBtn.addEventListener('click', () => {
+      if (room.snaps) { room.snaps = null; renderRoomUi(); return; }
+      room.client?.askSnaps();
+    });
+    rbRow.append(rbBtn);
+    body.append(rbRow);
+    if (room.snaps) {
+      const { list, now } = room.snaps;
+      if (!list.length) body.append(el('p', 'note', t('まだ取っておいた中身がありません。編集が始まると、3 分ごとに取っておきます。')));
+      else {
+        body.append(el('p', 'note', t('どのときに戻しますか？部屋の中身（ブロック・テンポなど）が、全員の分戻ります。戻す前の中身も取っておくので、あとでまた戻せます。')));
+        const ul2 = el('ul', 'room-members room-snaps');
+        for (const sn of list) {
+          const when = roomAgo(now - sn.at);
+          const li = el('li');
+          li.append(el('span', null, when), el('small', null, t('ブロック {n} 個', { n: sn.n })));
+          const b = el('button', 'chip', t('戻す'));
+          b.addEventListener('click', () => confirmBox(t('部屋を巻き戻す'), t('部屋の中身を、全員の分「{when}」に戻しますか？', { when }), t('戻す'), () => room.client?.rollback(sn.id)));
+          const acts = el('span', 'room-acts');
+          acts.append(b);
+          li.append(acts);
+          ul2.append(li);
+        }
+        body.append(ul2);
+      }
+    }
+    // 外した人（v1.27.0）：戻すと、もう一度入れるようになる
+    if (room.kicked.length) {
+      body.append(el('h3', 'room-h', t('外した人')));
+      const ul3 = el('ul', 'room-members');
+      for (const k of room.kicked) {
+        const li = el('li');
+        li.append(el('span', null, k.nick || t('名前なし')));
+        const b = el('button', 'chip', t('戻す'));
+        b.addEventListener('click', () => { room.client?.unban(k.k); toast(t('{name}を戻しました（また入れるようになります）', { name: k.nick || t('名前なし') }), 2500, 'info'); });
+        const acts = el('span', 'room-acts');
+        acts.append(b);
+        li.append(acts);
+        ul3.append(li);
+      }
+      body.append(ul3);
+    }
   }
   const leave = el('button', 'btn danger', t('部屋を抜ける'));
   leave.addEventListener('click', () => { $('roomModal').hidden = true; leaveRoom(); });
@@ -7219,6 +7353,9 @@ function renderRoomUi() {
   row2.append(leave);
   body.append(row2);
 }
+
+// 部屋の巻き戻し：取っておいたのがどれくらい前か（1 分より前は「1 分以内」）
+const roomAgo = (ms) => (ms < 60000 ? t('1 分以内') : t('{m} 分前', { m: Math.round(ms / 60000) }));
 
 // 部屋の外の画面を、1 つずつ聞く段階に分ける：名前 → 作る／入る → どんな部屋か／どの部屋か
 function renderRoomSteps(body, el) {
@@ -7484,7 +7621,7 @@ if ((new URLSearchParams(location.search).get('demo') || window.RHRE_DEMO) === '
 }
 
 // 動作確認用（URL に ?debug を付けたときだけ）
-if (/[?&]debug\b/.test(location.search)) window.__rhre = { view, engine, player, get remix() { return remix; }, get judge() { return judge; }, get musicBuf() { return musicBuf; }, get videoBlob() { return videoBlob; }, get videoDiag() { return videoDiag; }, room, loadMusic: (bytes, name) => loadMusicBytes(bytes, name), askTempo: () => askTempo(null), addTexture: (hash, bytes) => addTextureImage(hash, bytes), edit: (fn) => edit(fn), undo: () => undo(), redo: () => redo() };
+if (/[?&]debug\b/.test(location.search)) window.__rhre = { view, engine, player, get remix() { return remix; }, get judge() { return judge; }, get musicBuf() { return musicBuf; }, get videoBlob() { return videoBlob; }, get videoDiag() { return videoDiag; }, room, loadMusic: (bytes, name) => loadMusicBytes(bytes, name), askTempo: () => askTempo(null), addTexture: (hash, bytes) => addTextureImage(hash, bytes), edit: (fn) => edit(fn), undo: () => undo(), redo: () => redo(), createRoom: (pub) => createRoom(pub, true), joinRoom: (code) => joinRoom(code), leaveRoom: () => leaveRoom() };
 
 applySettings();
 setStatus(t('読み込み中…')); // index.html の最初の文字は日本語なので、画面の言語で出し直す
