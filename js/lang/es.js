@@ -326,6 +326,7 @@ export default {
     "Only the host can move the music start (host setting)": "Solo el anfitrión puede mover el inicio de la música (ajuste del anfitrión)",
     "Your file is different from the room's song, so its start was lined up with the room's song ({s} s)": "Tu archivo es distinto de la canción de la sala, así que su inicio se alineó con la canción de la sala ({s} s)",
     "Using a different file from the room's song (its start is lined up with the room's song)": "Usas un archivo distinto de la canción de la sala (su inicio está alineado con la canción de la sala)",
+    "Chat and everything else in \"Edit together\" are at your own risk between users. The author doesn't see chat messages and can't take responsibility for trouble between users. Don't write anything that identifies you, such as your name, address or contact details. If someone causes trouble, leave the room or have the host remove them.": "El chat y todo lo demás en \"Editar juntos\" es responsabilidad de cada usuario. El autor no ve los mensajes del chat y no puede hacerse responsable de los problemas entre usuarios. No escribas nada que te identifique, como tu nombre, dirección o datos de contacto. Si alguien causa problemas, sal de la sala o pide al anfitrión que lo saque.",
     "Removed people": "Personas expulsadas",
     "Let {name} back in (they can join again)": "{name} readmitido (puede volver a entrar)",
     "Close (no new people)": "Cerrar (sin gente nueva)",
@@ -907,6 +908,7 @@ export default {
   <li>Chat: mientras estás en una sala, aparece abajo a la derecha del editor. Las personas de la sala pueden enviarse mensajes cortos (hasta 120 caracteres, 5 cada 10 segundos). Toca «Chat» para plegarlo o abrirlo. Solo los ven las personas de la sala y desaparecen con la sala.</li>
   <li>Abrir, abrir el ejemplo y nuevo (reemplazan el remix de la sala para todos), elegir la canción de la sala, el número de pistas e invertir pistas solo los puede hacer el anfitrión. Si otra persona lo intenta, puede pedirle permiso al anfitrión.</li>
   <li>Una sala desaparece 2 minutos después de que todos salgan, o tras 2 horas sin actividad.</li>
+  <li>El chat y todo lo demás en "Editar juntos" es responsabilidad de cada usuario. El autor no ve los mensajes del chat y no puede hacerse responsable de los problemas entre usuarios. No escribas nada que te identifique, como tu nombre, dirección o datos de contacto. Si alguien causa problemas, sal de la sala o pide al anfitrión que lo saque.</li>
 </ul>
 <p><b>Configuración (engranaje)</b>: elige una sección en el menú de la izquierda: Idioma (idioma de la interfaz, nombres de juegos, idioma de los minijuegos), Apariencia (colores del tema, fuente, imagen de fondo), Editor (Play-Yan con el metrónomo, colocar patrones guardados como grupo, retraso de pantalla) y Playalong (ajustes de tiempo). El número de pistas, el tutorial y "Hacer un remix" están en el menú (≡).</p>
 <p>Todavía no disponible: pitch bend, cinta métrica (los remixes que los contienen se abren, pero no tienen efecto), exportar a MP3 y otros formatos, importar MIDI.</p>

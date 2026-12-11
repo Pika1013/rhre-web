@@ -2,12 +2,12 @@ import { loadRemix, loadRemixJSON, emptyRemixJSON, cleanName, isMulti, DEFAULT_D
 import { analyzeTempo, tempoPlan, placeExactPlan, placeFromPosition } from './tempo.js?v=4';
 import { AudioEngine, Player, Previewer, renderWav, renderMix, mixEndSec, detectOnset, rhreMusicLeadIn, stretchedBuffer } from './audio.js?v=31';
 import { customRegistry, gameFromJSON, parseLenientJSON } from './db.js?v=13';
-import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=79';
+import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=80';
 import { EditorView, fmtTime, LABELS, applyTheme, FONT, setCanvasFont, loadIcon } from './view.js?v=50';
 import { makeZip, readZip } from './zip.js?v=6';
 import { PLAYALONG_GAME_ID, PlayalongJudge, WINDOW } from './playalong.js?v=4';
 import { canRenderFast, canRecord, renderVideoFast, recordVideoRealtime, makeVideoPreview } from './video.js?v=12';
-import { CHANGELOG } from './changelog.js?v=71';
+import { CHANGELOG } from './changelog.js?v=72';
 import { GAME_NAMES_JA } from './gamenames.js?v=2';
 import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=12';
 import { SongShare, songHash, canShareSongs } from './songshare.js?v=1';
@@ -17,7 +17,7 @@ import { DISPLAY_GAME_ID, DISPLAY_TYPE, DISPLAY_KEY, displayOf } from './gamedis
 // みんなで編集のリンク（?room=合言葉）で開いたときの合言葉。iPhone の「ホーム画面に追加」の案内にも出す
 const LINK_ROOM = (() => { const c = cleanRoomCode(new URLSearchParams(location.search).get('room')); return isRoomCode(c) ? c : ''; })();
 
-const VERSION = '1.27.0';
+const VERSION = '1.27.1';
 const t2 = t; // ループの変数名 t と重ならないように
 const CUSTOM_GAME_ID = 'custom_web';
 const $ = (id) => document.getElementById(id);
@@ -7398,6 +7398,7 @@ function renderRoomSteps(body, el) {
     body.append(
       choice(t('部屋を作る'), t('今のリミックスで部屋を作って、みんなを呼びます'), () => { room.step = 'create'; renderRoomUi(); }, true),
       choice(t('部屋に入る'), t('友だちの部屋や、公開の部屋に入ります'), () => { room.step = 'join'; renderRoomUi(); }),
+      el('p', 'note', t('チャットやみんなで編集でのやりとりは、使う人どうしの自己責任でお願いします。作者はチャットの中身を見ておらず、やりとりで起きたトラブルの責任は負えません。名前・住所・連絡先など、自分のことが分かる情報は書かないでください。困った人がいたら、部屋を抜けるか、管理者が外してください。')),
       back('name'),
     );
     return;

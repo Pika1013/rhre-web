@@ -4,6 +4,30 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.27.1', date: '2026-12-11',
+    ja: [
+      "みんなで編集の「どうしますか？」の画面と使い方に、チャットなどのやりとりは使う人どうしの自己責任でお願いすることと、自分のことが分かる情報は書かないことを書きました。",
+    ],
+    en: [
+      "Added a note to the \"What would you like to do?\" screen of \"Edit together\" and to the help: chat and other exchanges are at your own risk between users, and don't write anything that identifies you.",
+    ],
+    'zh-Hant': [
+      "在「一起編輯」的「要做什麼呢？」畫面和使用說明中寫上：聊天等往來請使用者自行負責，也請不要寫下能認出自己的資訊。",
+    ],
+    ko: [
+      "\"함께 편집\"의 \"무엇을 할까요?\" 화면과 사용법에, 채팅 등의 주고받음은 사용하는 사람들 각자의 책임으로 부탁한다는 것과 자신을 알 수 있는 정보는 쓰지 말라는 것을 적었어요.",
+    ],
+    es: [
+      "Se añadió una nota en la pantalla \"¿Qué quieres hacer?\" de \"Editar juntos\" y en la ayuda: el chat y demás intercambios son responsabilidad de cada usuario, y no escribas nada que te identifique.",
+    ],
+    fr: [
+      "Ajout d'une note dans l'écran « Que voulez-vous faire ? » d'« Éditer ensemble » et dans l'aide : le chat et les autres échanges se font sous la responsabilité de chaque utilisateur, et n'écrivez rien qui permette de vous identifier.",
+    ],
+    de: [
+      "Im Bildschirm „Was möchtest du tun?“ von „Gemeinsam bearbeiten“ und in der Hilfe steht jetzt: Chat und andere Austausche geschehen auf eigene Verantwortung der Nutzer, und schreib nichts, woran man dich erkennen kann.",
+    ],
+  },
+  {
     v: '1.27.0', date: '2026-12-11',
     ja: [
       "みんなで編集の部屋の「部屋を作った人」を「管理者」にしました。「部屋にいる人」の「管理者にする」で、ほかの人に管理者を渡せます。",

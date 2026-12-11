@@ -315,6 +315,8 @@ const EN = {
   '入れませんでした（管理者がことわりました）': "You couldn't join (the host declined)", '部屋から外されました': 'You were removed from the room',
   '公開の部屋 #{num}・{n} 人': 'Public room #{num} · {n}', '公開の部屋 #{num}': 'Public room #{num}',
   'みんなで再生': 'Play together',
+  // 自己責任のお願い（v1.27.1）
+  "チャットやみんなで編集でのやりとりは、使う人どうしの自己責任でお願いします。作者はチャットの中身を見ておらず、やりとりで起きたトラブルの責任は負えません。名前・住所・連絡先など、自分のことが分かる情報は書かないでください。困った人がいたら、部屋を抜けるか、管理者が外してください。": "Chat and everything else in \"Edit together\" are at your own risk between users. The author doesn't see chat messages and can't take responsibility for trouble between users. Don't write anything that identifies you, such as your name, address or contact details. If someone causes trouble, leave the room or have the host remove them.",
   // 管理者まわり（v1.27.0）
   "音楽の開始位置は管理者だけ": "Only the host moves the music start", "オンにすると、ほかの人は音楽の開始位置（赤い旗）を動かせません。テンポの自動検出でも動きません。": "When on, other people can't move the music start (red flag). Tempo auto-detect won't move it either.", "音楽の開始位置を、管理者だけが動かせるようにしました": "Now only the host can move the music start", "音楽の開始位置を、だれでも動かせるようにしました": "Now anyone can move the music start", "管理者が、音楽の開始位置を動かせないようにしました": "The host made the music start unmovable for others", "音楽の開始位置を、また動かせるようになりました": "You can move the music start again", "音楽の開始位置は、管理者だけが動かせます（管理者の設定）": "Only the host can move the music start (host setting)", "部屋の曲と別のファイルなので、曲の始まりを部屋の曲に合わせました（{s} 秒）": "Your file is different from the room's song, so its start was lined up with the room's song ({s} s)", "部屋の曲と別のファイルを使っています（曲の始まりは部屋の曲に合わせています）": "Using a different file from the room's song (its start is lined up with the room's song)",
   "管理者にする": "Make host", "{name}を管理者にしますか？あなたは管理者ではなくなります（部屋を抜けて戻っても、管理者には戻りません）。": "Make {name} the host? You will no longer be the host (even if you leave and come back).", "あなたが管理者になりました": "You are now the host", "{name}が管理者になりました": "{name} is now the host", "部屋を巻き戻す": "Rewind the room", "巻き戻すのをやめる": "Cancel rewind", "まだ取っておいた中身がありません。編集が始まると、3 分ごとに取っておきます。": "Nothing saved yet. Once people start editing, the room is saved every 3 minutes.", "どのときに戻しますか？部屋の中身（ブロック・テンポなど）が、全員の分戻ります。戻す前の中身も取っておくので、あとでまた戻せます。": "Which point do you want to go back to? The room (blocks, tempo and so on) goes back for everyone. What it was before is saved too, so you can go back again later.", "{m} 分前": "{m} min ago", "1 分以内": "less than a minute ago", "ブロック {n} 個": "{n} blocks", "戻す": "Restore", "部屋の中身を、全員の分「{when}」に戻しますか？": "Take the room back to how it was {when} for everyone?", "部屋を「{when}」の中身に戻しました": "Took the room back to how it was {when}", "{name}が部屋を「{when}」の中身に戻しました": "{name} took the room back to how it was {when}", "外した人": "Removed people", "{name}を戻しました（また入れるようになります）": "Let {name} back in (they can join again)",
@@ -461,11 +463,11 @@ const EN = {
 export const LANGS = [
   { code: 'ja', name: '日本語' },
   { code: 'en', name: 'English' },
-  { code: 'zh-Hant', name: '繁體中文', v: 32 },
-  { code: 'ko', name: '한국어', v: 32 },
-  { code: 'es', name: 'Español', v: 32 },
-  { code: 'fr', name: 'Français', v: 32 },
-  { code: 'de', name: 'Deutsch', v: 32 },
+  { code: 'zh-Hant', name: '繁體中文', v: 33 },
+  { code: 'ko', name: '한국어', v: 33 },
+  { code: 'es', name: 'Español', v: 33 },
+  { code: 'fr', name: 'Français', v: 33 },
+  { code: 'de', name: 'Deutsch', v: 33 },
 ];
 const CODES = LANGS.map((l) => l.code);
 export const validLang = (l) => (CODES.includes(l) ? l : null);

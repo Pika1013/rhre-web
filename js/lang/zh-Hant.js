@@ -326,6 +326,7 @@ export default {
     "Only the host can move the music start (host setting)": "只有房主能移動音樂開始位置（房主的設定）",
     "Your file is different from the room's song, so its start was lined up with the room's song ({s} s)": "你的檔案和房間的歌曲不同，已把歌曲的開頭對齊房間的歌曲（{s} 秒）",
     "Using a different file from the room's song (its start is lined up with the room's song)": "正在使用和房間的歌曲不同的檔案（歌曲的開頭已對齊房間的歌曲）",
+    "Chat and everything else in \"Edit together\" are at your own risk between users. The author doesn't see chat messages and can't take responsibility for trouble between users. Don't write anything that identifies you, such as your name, address or contact details. If someone causes trouble, leave the room or have the host remove them.": "聊天和「一起編輯」中的往來，請使用者自行負責。作者不會看聊天內容，也無法為使用者之間發生的問題負責。請不要寫下名字、住址、聯絡方式等能認出你的資訊。遇到造成困擾的人時，請離開房間，或請房主將對方移出。",
     "Removed people": "已移出的人",
     "Let {name} back in (they can join again)": "已恢復{name}（可以再次進入）",
     "Close (no new people)": "關閉（不再讓新的人加入）",
@@ -907,6 +908,7 @@ export default {
   <li>聊天：在房間裡時，會顯示在編輯畫面的右下角。房間裡的人可以互傳簡短訊息（最多 120 字，每 10 秒最多 5 則）。按「聊天」可以收合或展開。只有房間裡的人看得到，房間消失時也會一起消失</li>
   <li>開啟、開啟範例、新建（會替所有人替換房間的混音）、決定房間的歌曲、音軌數量、上下翻轉音軌，只有房主能做。其他人按下時，可以向房主請求許可</li>
   <li>所有人都離開 2 分鐘後，或 2 小時沒有任何操作時，房間就會消失</li>
+  <li>聊天和「一起編輯」中的往來，請使用者自行負責。作者不會看聊天內容，也無法為使用者之間發生的問題負責。請不要寫下名字、住址、聯絡方式等能認出你的資訊。遇到造成困擾的人時，請離開房間，或請房主將對方移出。</li>
 </ul>
 <p><b>設定（齒輪）</b>：在左邊的選單選擇項目：「語言」（介面語言、遊戲名稱、小遊戲語言）、「外觀」（主題顏色、字型、背景圖片）、「編輯畫面」（節拍器的 Play-Yan、將儲存的片段整組放置、畫面延遲）、「Playalong」（時機調整）。音軌數、教學、「動手做混音」在選單（≡）裡。</p>
 <p>目前還不支援：Pitch Bend、量尺（含有這些的混音可以開啟，但沒有效果）、MP3 等格式的匯出、MIDI 匯入。</p>

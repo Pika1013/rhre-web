@@ -326,6 +326,7 @@ export default {
     "Only the host can move the music start (host setting)": "음악 시작은 방장만 움직일 수 있어요(방장의 설정)",
     "Your file is different from the room's song, so its start was lined up with the room's song ({s} s)": "방의 곡과 다른 파일이라서, 곡의 시작을 방의 곡에 맞췄어요({s}초)",
     "Using a different file from the room's song (its start is lined up with the room's song)": "방의 곡과 다른 파일을 쓰고 있어요(곡의 시작은 방의 곡에 맞추고 있어요)",
+    "Chat and everything else in \"Edit together\" are at your own risk between users. The author doesn't see chat messages and can't take responsibility for trouble between users. Don't write anything that identifies you, such as your name, address or contact details. If someone causes trouble, leave the room or have the host remove them.": "채팅과 \"함께 편집\"에서의 주고받음은 사용하는 사람들 각자의 책임으로 부탁해요. 만든 사람은 채팅 내용을 보지 않으며, 주고받다 생긴 문제에 책임을 질 수 없어요. 이름・주소・연락처 등 자신을 알 수 있는 정보는 쓰지 마세요. 곤란한 사람이 있으면 방을 나가거나, 방장이 내보내 주세요.",
     "Removed people": "내보낸 사람",
     "Let {name} back in (they can join again)": "{name} 님을 되돌렸어요(다시 들어올 수 있어요)",
     "Close (no new people)": "닫기(새로운 사람 받지 않기)",
@@ -907,6 +908,7 @@ export default {
   <li>채팅: 방에 있는 동안 편집 화면 오른쪽 아래에 나와요. 방 사람들끼리 짧은 메시지를 주고받을 수 있어요(120자까지, 10초에 5번까지). "채팅"을 누르면 접거나 펼 수 있어요. 방에 있는 사람에게만 보이고, 방이 없어지면 사라져요</li>
   <li>열기·샘플 열기·새로 만들기(모두의 방 리믹스가 바뀌어요), 방의 곡 정하기, 트랙 수·위아래 뒤집기는 방장만 할 수 있어요. 다른 사람이 누르면 방장에게 허락을 요청할 수 있어요</li>
   <li>모두 나가면 2분 뒤에, 아무도 아무것도 하지 않는 시간이 2시간 이어지면 방이 없어져요</li>
+  <li>채팅과 "함께 편집"에서의 주고받음은 사용하는 사람들 각자의 책임으로 부탁해요. 만든 사람은 채팅 내용을 보지 않으며, 주고받다 생긴 문제에 책임을 질 수 없어요. 이름・주소・연락처 등 자신을 알 수 있는 정보는 쓰지 마세요. 곤란한 사람이 있으면 방을 나가거나, 방장이 내보내 주세요.</li>
 </ul>
 <p><b>설정(톱니바퀴)</b>: 왼쪽 메뉴에서 항목을 골라요. "언어"(화면 언어·게임 이름·미니게임 언어), "외관"(테마 색·글꼴·배경 이미지), "편집 화면"(메트로놈의 Play-Yan·저장한 패턴을 묶어서 놓기·화면 지연), "플레이얼롱"(타이밍 조정). 트랙 수·튜토리얼·"리믹스 만들어 보기"는 메뉴(≡)에 있어요.</p>
 <p>아직 안 되는 것: 피치 벤드, 줄자(이것이 들어간 리믹스는 열리지만 효과는 없어요), MP3 등으로 내보내기, MIDI 불러오기.</p>
