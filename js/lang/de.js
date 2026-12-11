@@ -621,6 +621,12 @@ export default {
     "Use common sense!": "Bitte mit Vernunft!",
     "Auto-detect tempo": "Tempo automatisch erkennen",
     "The music start will also be set so the song begins at beat 0. ": "Der Musikstart wird auch so gesetzt, dass das Lied auf Schlag 0 beginnt. ",
+    "Align from": "Ausrichten ab",
+    "The start": "Anfang",
+    "From the playback start (beat {p}) on, the tempo follows the song's beats. Tempos before it and the music start stay as they are. ": "Ab dem Wiedergabestart (Schlag {p}) folgt das Tempo den Schlägen des Lieds. Tempi davor und der Musikstart bleiben, wie sie sind. ",
+    "No song beats were found after the playback start. ": "Nach dem Wiedergabestart wurden keine Schläge des Lieds gefunden. ",
+    "Places {n} tempo changes ({list}{more}). On OK, tempo changes after the playback start are replaced. ": "Setzt {n} Tempowechsel ({list}{more}). Mit OK werden Tempowechsel nach dem Wiedergabestart ersetzt. ",
+    "Placed {n} tempo changes from the playback start (beat {p})": "{n} Tempowechsel ab dem Wiedergabestart (Schlag {p}) gesetzt",
     " (the music start was also set so the song begins at beat 0)": " (der Musikstart wurde auch so gesetzt, dass das Lied auf Schlag 0 beginnt)",
     "Auto-detect strength": "Stärke der Erkennung",
     "Places tempo changes only where the tempo clearly changes (the original way)": "Setzt Tempowechsel nur dort, wo sich das Tempo deutlich ändert (wie bisher)",
@@ -847,7 +853,7 @@ export default {
 <p><b>Musik und Export</b></p>
 <ul>
   <li>„Musik wählen“ im Menü: füge mit „+ Lieder hinzufügen“ Lieder von diesem Gerät hinzu und wähle eins mit „Dieses Lied verwenden“ (Lieder werden nur auf diesem Gerät gespeichert).</li>
-  <li>Wenn du das Tempo nicht kennst, nutze beim Wählen eines Lieds „Automatisch erkennen“, um Tempo und Tempowechsel automatisch zu finden, oder „Tempo messen“ im Menü und tippe im Takt mit. Die „Stärke der Erkennung“ geht von 1 bis 5: 1 setzt Tempowechsel nur dort, wo sich das Tempo deutlich ändert, höhere Zahlen korrigieren schon kleine Abweichungen von den Schlägen des Songs, und 5 setzt auf jeden Schlag einen Tempowechsel (für Songs mit schwankendem Tempo, etwa Live-Aufnahmen). Auch nach der Liedwahl kannst du es im Menü mit „Tempo automatisch erkennen“ erneut erkennen (der Musikstart wird wie bei der Liedwahl automatisch angepasst; das geht auch mit dem Lied eines Raums in „Gemeinsam bearbeiten“).</li>
+  <li>Wenn du das Tempo nicht kennst, nutze beim Wählen eines Lieds „Automatisch erkennen“, um Tempo und Tempowechsel automatisch zu finden, oder „Tempo messen“ im Menü und tippe im Takt mit. Die „Stärke der Erkennung“ geht von 1 bis 5: 1 setzt Tempowechsel nur dort, wo sich das Tempo deutlich ändert, höhere Zahlen korrigieren schon kleine Abweichungen von den Schlägen des Songs, und 5 setzt auf jeden Schlag einen Tempowechsel (für Songs mit schwankendem Tempo, etwa Live-Aufnahmen). Auch nach der Liedwahl kannst du es im Menü mit „Tempo automatisch erkennen“ erneut erkennen (der Musikstart wird wie bei der Liedwahl automatisch angepasst; das geht auch mit dem Lied eines Raums in „Gemeinsam bearbeiten“. Mit „Ausrichten ab“ auf Wiedergabestart wird nur ab dort ausgerichtet; Tempi davor und der Musikstart bleiben, wie sie sind).</li>
   <li>„Musikstartposition“ im Menü: gib die Sekunden ein oder nutze „Liedanfang auf Schlag 0 setzen“.</li>
   <li>„Nur Audio exportieren“ im Menü macht aus deinem Remix eine reine Audiodatei (WAV).</li>
   <li>„Video exportieren“ im Menü macht aus dem Remix von Schlag 0 bis zum Ende ein mp4 im Stil des Präsentationsmodus. Die Wiedergabe startet nach 2 Sekunden (Größe und Flüssigkeit sind wählbar). Unter „Optionen“ kannst du mit Vorschau ab der Wiedergabestart-Flagge beginnen, zoomen, die Wartezeit vor der Wiedergabe ändern und auswählen, was angezeigt wird (aktuelles Spiel, Tempo usw., Untertitel, Blocknamen).</li>

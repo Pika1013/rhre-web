@@ -563,6 +563,68 @@ export function placeExactPlan(plan, bpm, lead) {
   return out;
 }
 
+// 再生位置から合わせる（v1.26.4。メニューの「テンポの自動検出」で「再生位置から」を選んだとき）。
+// リミックスの拍 P（秒 sP。P より前のテンポはそのまま）から先を、曲の拍に合わせて置く。音楽の開始位置は動かさない。
+// times：拍の時刻（曲の秒）。plan：tempoPlan の結果（置く所＝plan.changes の index）。f：リミックスの拍 ÷ 曲の拍（×2 なら 2）。
+// lead：曲の 0 秒がリミックスの何秒か。prevBpm：P でのテンポ（P より前から続くもの）。tol：テンポを丸めてよいずれ（秒）。
+// P は曲の拍に乗っているとは限らないので、P に近い曲の拍のずれは、すぐ先の拍（リミックスの 2 拍くらい）までで取り戻す。
+// 結果：[{ beat, bpm, width: 0, songSec }]（P に置くものも入る。P と同じテンポなら置かない）
+export function placeFromPosition(times, plan, f, P, sP, lead, prevBpm, tol = 0.02) {
+  const S = plan.beats || smoothBeats(times);
+  const n = S.length;
+  if (n < 4 || !(f > 0)) return [];
+  const diffs = [];
+  for (let i = 1; i < n; i++) diffs.push(S[i] - S[i - 1]);
+  diffs.sort((a, b) => a - b);
+  const period = diffs[diffs.length >> 1];
+  if (!(period > 0)) return [];
+  // 曲の拍は、リミックスの整数の拍に合わせる（P が半端な拍でも）。Pi：P のあとの最初の整数の拍（P のテンポのまま進んだときの秒 sPi）
+  const Pi = Math.ceil(P - 1e-6);
+  const uPi = sP + ((Pi - P) * 60) / prevBpm - lead; // Pi が曲の何秒か
+  // Pi のあとで最初の曲の拍（Pi より半拍までは前でもよい）と、それがリミックスの何拍目か
+  let j0 = -1;
+  for (let i = 0; i < n; i++) if (S[i] >= uPi - period / 2) { j0 = i; break; }
+  if (j0 < 0 || j0 >= n - 2) return [];
+  const bA = Pi + Math.max(0, Math.round(((S[j0] - uPi) / period) * f));
+  const step = (j) => { const x = (j - j0) * f; return Math.abs(x - Math.round(x)) < 1e-6 ? bA + Math.round(x) : null; };
+  const usable = (i, min) => {
+    for (let d = 0; d <= 4; d++) for (const j of [i + d, i - d]) if (j > min && j < n && step(j) != null) return j;
+    return null;
+  };
+  // 置く所（曲の拍の番号）：P のすぐ先で拍を合わせる所、plan の変わる所、最後
+  const idx = [];
+  // P から 1 拍以上あれば、そこでずれを取り戻す。近すぎるときは、もう少し先（リミックスの 2 拍くらい）で
+  const near = bA - P < 1;
+  if (!near) idx.push(j0);
+  else { const j = usable(j0 + Math.max(1, Math.round(2 / f)), j0); if (j != null) idx.push(j); }
+  for (const c of plan.changes || []) {
+    if (c.index <= (idx.length ? idx[idx.length - 1] : j0)) continue;
+    const j = usable(c.index, idx.length ? idx[idx.length - 1] : j0);
+    if (j != null && j > (idx.length ? idx[idx.length - 1] : j0)) idx.push(j);
+  }
+  let last = null;
+  for (let i = n - 1; i > j0; i--) if (step(i) != null) { last = i; break; }
+  if (last != null && (!idx.length || last > idx[idx.length - 1])) idx.push(last);
+  if (!idx.length) return [];
+  const out = [];
+  let curBeat = P, curSec = sP, curBpm = prevBpm, prevJ = near ? j0 : null;
+  for (const j of idx) {
+    const beat = step(j), nb = beat - curBeat;
+    if (!(nb > 0)) continue;
+    const want = S[j] + lead - curSec;
+    if (!(want > 0)) continue;
+    // その区間の曲のテンポ（ずれを取り戻すときも、ここから大きく離れないように）。P から曲の最初の拍までは決めない
+    const fit = prevJ != null && j > prevJ ? (60 * f * (j - prevJ)) / (S[j] - S[prevJ]) : (60 * nb) / want;
+    prevJ = j;
+    let v = roundBpm((60 * nb) / want, nb, tol);
+    v = Math.round(Math.max(20, Math.min(400, Math.max(fit * 0.7, Math.min(fit * 1.4, v)))) * 100) / 100;
+    if (v !== curBpm) { out.push({ beat: curBeat, bpm: v, width: 0, songSec: curSec - lead }); curBpm = v; }
+    curSec += (nb * 60) / curBpm;
+    curBeat = beat;
+  }
+  return out;
+}
+
 // ---------------------------------------------------------------- まとめ
 
 // 結果：{ bpm（最初のテンポ）, beats（拍の時刻・秒、曲の頭から）, changes: [{ time（秒）, index, bpm, width（拍） }] }

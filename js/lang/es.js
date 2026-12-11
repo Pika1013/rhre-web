@@ -621,6 +621,12 @@ export default {
     "Use common sense!": "¡Con sentido común!",
     "Auto-detect tempo": "Detectar el tempo",
     "The music start will also be set so the song begins at beat 0. ": "El inicio de la música también se ajustará para que la canción empiece en el pulso 0. ",
+    "Align from": "Alinear desde",
+    "The start": "El inicio",
+    "From the playback start (beat {p}) on, the tempo follows the song's beats. Tempos before it and the music start stay as they are. ": "Desde el inicio de reproducción (pulso {p}), el tempo sigue los pulsos de la canción. Los tempos anteriores y el inicio de la música no cambian. ",
+    "No song beats were found after the playback start. ": "No se encontraron pulsos de la canción después del inicio de reproducción. ",
+    "Places {n} tempo changes ({list}{more}). On OK, tempo changes after the playback start are replaced. ": "Coloca {n} cambios de tempo ({list}{more}). Al aceptar, se reemplazan los cambios de tempo posteriores al inicio de reproducción. ",
+    "Placed {n} tempo changes from the playback start (beat {p})": "Se colocaron {n} cambios de tempo desde el inicio de reproducción (pulso {p})",
     " (the music start was also set so the song begins at beat 0)": " (el inicio de la música también se ajustó para que la canción empiece en el pulso 0)",
     "Auto-detect strength": "Intensidad de la detección",
     "Places tempo changes only where the tempo clearly changes (the original way)": "Solo coloca cambios donde el tempo cambia claramente (como antes)",
@@ -847,7 +853,7 @@ export default {
 <p><b>Música y exportación</b></p>
 <ul>
   <li>"Elegir música" en el menú: añade canciones de este dispositivo con "+ Añadir canciones" y elige una con "Usar esta canción" (las canciones solo se guardan en este dispositivo).</li>
-  <li>Si no sabes el tempo, usa "Detección automática" al elegir una canción para encontrar el tempo y sus cambios, o usa "Medir el tempo" en el menú y toca al ritmo de la canción. La "Intensidad de la detección" va de 1 a 5: 1 solo coloca cambios donde el tempo cambia claramente, los números más altos corrigen incluso desfases pequeños con los pulsos de la canción y 5 coloca un cambio de tempo en cada pulso (para canciones cuyo tempo oscila, como grabaciones en directo). Después de elegir la canción, también puedes volver a detectarlo con "Detectar el tempo" en el menú (el inicio de la música también se ajusta como al elegir la canción, y también sirve con la canción de una sala de Editar juntos).</li>
+  <li>Si no sabes el tempo, usa "Detección automática" al elegir una canción para encontrar el tempo y sus cambios, o usa "Medir el tempo" en el menú y toca al ritmo de la canción. La "Intensidad de la detección" va de 1 a 5: 1 solo coloca cambios donde el tempo cambia claramente, los números más altos corrigen incluso desfases pequeños con los pulsos de la canción y 5 coloca un cambio de tempo en cada pulso (para canciones cuyo tempo oscila, como grabaciones en directo). Después de elegir la canción, también puedes volver a detectarlo con "Detectar el tempo" en el menú (el inicio de la música también se ajusta como al elegir la canción, y también sirve con la canción de una sala de Editar juntos; con "Alinear desde" en el inicio de reproducción, solo se alinea desde ahí y los tempos anteriores y el inicio de la música no cambian).</li>
   <li>"Posición de inicio de la música" en el menú: escribe los segundos o usa "Alinear el inicio de la canción con el pulso 0".</li>
   <li>"Exportar solo audio" en el menú convierte tu remix en un archivo solo de audio (WAV).</li>
   <li>"Exportar vídeo" en el menú convierte el remix, del pulso 0 al final, en un mp4 con el aspecto del modo presentación. Espera 2 segundos antes de empezar (puedes elegir el tamaño y la fluidez). En "Opciones" puedes, viendo una vista previa, empezar desde la bandera de inicio de reproducción, acercar o alejar, cambiar la espera antes de reproducir y elegir qué se muestra (juego actual, tempo, etc., subtítulos, nombres de los bloques).</li>

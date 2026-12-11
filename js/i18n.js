@@ -25,6 +25,10 @@ const EN = {
   'ここをタップでテンポ、拍子、音量を変更できます→': 'Tap here to change tempo, time signature and volume →',
   'アウフタクト（約 {k} 拍）から始まるので、{m} 小節目の頭から本編が始まるように音楽開始を合わせます。': 'It starts with a pickup (about {k} beats), so the music start is set so the song proper begins at measure {m}. ',
   '（アウフタクトなので、{m} 小節目の頭から本編が始まるように合わせました）': ' (it starts with a pickup, so the song proper now begins at measure {m})',
+  "再生位置（拍 {p}）から先を、曲の拍に合わせます。それより前のテンポと音楽の開始位置はそのままです。": "From the playback start (beat {p}) on, the tempo follows the song's beats. Tempos before it and the music start stay as they are. ",
+  "再生位置より先に、曲の拍が見つかりません。": "No song beats were found after the playback start. ",
+  "{n} か所にテンポの変更を置きます（{list}{more}）。決定すると、再生位置より後のテンポの変更は置き換わります。": "Places {n} tempo changes ({list}{more}). On OK, tempo changes after the playback start are replaced. ",
+  "再生位置（拍 {p}）から、テンポの変更を {n} か所に置きました": "Placed {n} tempo changes from the playback start (beat {p})",
   "曲の始まりが 0 拍目に来るように、音楽の開始位置も合わせます。": "The music start will also be set so the song begins at beat 0. ",
   "（曲の始まりが 0 拍目に来るように、音楽の開始位置も合わせました）": " (the music start was also set so the song begins at beat 0)",
   // 自動検出の強さ（v1.26.0）
@@ -454,11 +458,11 @@ const EN = {
 export const LANGS = [
   { code: 'ja', name: '日本語' },
   { code: 'en', name: 'English' },
-  { code: 'zh-Hant', name: '繁體中文', v: 29 },
-  { code: 'ko', name: '한국어', v: 29 },
-  { code: 'es', name: 'Español', v: 29 },
-  { code: 'fr', name: 'Français', v: 29 },
-  { code: 'de', name: 'Deutsch', v: 29 },
+  { code: 'zh-Hant', name: '繁體中文', v: 30 },
+  { code: 'ko', name: '한국어', v: 30 },
+  { code: 'es', name: 'Español', v: 30 },
+  { code: 'fr', name: 'Français', v: 30 },
+  { code: 'de', name: 'Deutsch', v: 30 },
 ];
 const CODES = LANGS.map((l) => l.code);
 export const validLang = (l) => (CODES.includes(l) ? l : null);
@@ -626,6 +630,10 @@ const STATIC_EN = {
   '常識の範囲内で！': 'Use common sense!',
   // 自動検出の強さ（v1.26.0）
   "自動検出の強さ": "Auto-detect strength",
+  // 再生位置から合わせる（v1.26.4）
+  "合わせ始める所": "Align from",
+  "最初から": "The start",
+  "再生位置から": "Playback start",
   "テンポの自動検出": "Auto-detect tempo",
   // ゲームの表示・トラックの後ろのアイコン（v1.24.0）
   "ゲームの表示": "Game display",

@@ -4,6 +4,30 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.26.4', date: '2026-12-11',
+    ja: [
+      "メニューの「テンポの自動検出」に「合わせ始める所」を足しました。「再生位置から」にすると、再生位置（緑の旗）から先だけを曲の拍に合わせてテンポを置きます。それより前のテンポと音楽の開始位置はそのままです（途中まで作ったリミックスに）",
+    ],
+    en: [
+      "Added \"Align from\" to \"Auto-detect tempo\" in the menu. With \"Playback start\", tempos are placed to follow the song's beats only from the playback start (green flag) on. Tempos before it and the music start stay as they are (handy for a half-made remix).",
+    ],
+    'zh-Hant': [
+      "在選單的「自動偵測速度」加入了「對齊起點」。選「從播放位置」時，只會從播放位置（綠旗）之後依照歌曲的節拍放置速度。之前的速度和音樂開始位置維持不變（適合做到一半的混音）。",
+    ],
+    ko: [
+      "메뉴의 \"템포 자동 감지\"에 \"맞추기 시작점\"을 추가했어요. \"재생 위치\"로 하면 재생 위치(초록 깃발)부터만 곡의 박자에 맞춰 템포를 놓아요. 그 앞의 템포와 음악 시작 위치는 그대로예요 (중간까지 만든 리믹스에).",
+    ],
+    es: [
+      "Se añadió \"Alinear desde\" a \"Detectar el tempo\" del menú. Con el inicio de reproducción, los tempos siguen los pulsos de la canción solo desde el inicio de reproducción (bandera verde). Los tempos anteriores y el inicio de la música no cambian (útil para un remix a medio hacer).",
+    ],
+    fr: [
+      "Ajout de « Aligner depuis » dans « Détecter le tempo » du menu. Avec le début de lecture, les tempos suivent les temps du morceau seulement à partir du début de lecture (drapeau vert). Les tempos d'avant et le début de la musique ne changent pas (pratique pour un remix à moitié fait).",
+    ],
+    de: [
+      "„Tempo automatisch erkennen“ im Menü hat jetzt „Ausrichten ab“. Mit Wiedergabestart folgen die Tempi den Schlägen des Lieds erst ab dem Wiedergabestart (grüne Flagge). Tempi davor und der Musikstart bleiben, wie sie sind (praktisch für einen halb fertigen Remix).",
+    ],
+  },
+  {
     v: '1.26.3', date: '2026-12-10',
     ja: [
       "メニューの「テンポの自動検出」でも、曲を選んだときと同じように音楽の開始位置を自動で合わせるようにしました（曲の始まりが 0 拍目に来るように。アウフタクトの曲は 2 小節目の頭から本編が始まるように）",
