@@ -4,6 +4,68 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.28.0', date: '2026-12-13',
+    ja: [
+      "プレイアロングのタイミング調整に「音を聞いて合わせる」を足しました（設定の「プレイアロング」）。画面いっぱいのウィンドウで「1・2・3・4」がくり返し鳴るので、4 の音に合わせて押すだけで、ずれを測ってタイミング調整に入れます。ボタンとタッチで別々に合わせられます。",
+      "「音声のみ書き出す」で、書き出す前に「始める所」を選べるようにしました（0 拍目から・再生開始位置から）。選んだ方は次も使われます。",
+      "テンポの変更を複数選べるようにしました。範囲選択の枠を ♩=… の段までなぞるか、「複数選択」中に印をタップします。編集バーの「テンポ N 個」で、スウィングをまとめて変えたり、まとめて削除したりできます（強さ 5 で自動検出したあとにスウィングを付けるときなどに）。",
+    ],
+    en: [
+      "Added \"Calibrate by listening\" to the Playalong timing offsets (Settings > Playalong). A full-screen window plays a repeating \"1, 2, 3, 4\" count; just press along with the 4, and the offset is measured and set for you. Buttons and touch can be calibrated separately.",
+      "\"Export audio only\" now lets you choose where to start before exporting (\"Start from\": beat 0 or the playback start). Your choice is remembered.",
+      "You can now select multiple tempo changes: drag a range selection down into the ♩=… row, or tap markers while \"Multi-select\" is on. The \"Tempo (N)\" button in the edit bar changes their swing or deletes them together (handy for adding swing after auto-detecting at strength 5).",
+    ],
+    'zh-Hant': [
+      "在 Playalong 的時機調整加上了「聽聲音來調整」（設定的「Playalong」）。全螢幕的視窗會反覆響起「1、2、3、4」，只要配合第 4 個聲音按下去，就會測量落差並設定到時機調整。按鍵和觸控可以分別調整。",
+      "「僅匯出音訊」現在可以在匯出前選擇「開始位置」（從第 0 拍・從播放開始位置）。會記住上次的選擇。",
+      "現在可以選擇多個速度變化。把範圍選擇的框拉到 ♩=… 那一欄，或在「多選」開啟時點擊標記。用編輯列的「速度 N 個」，可以一次修改搖擺或一次刪除（例如用強度 5 自動偵測後要加上搖擺時）。",
+    ],
+    ko: [
+      "플레이얼롱의 타이밍 조정에 \"소리를 듣고 맞추기\"를 추가했어요(설정의 \"플레이얼롱\"). 화면 가득한 창에서 \"1, 2, 3, 4\"가 반복해서 울리니, 4번째 소리에 맞춰 누르기만 하면 어긋남을 재서 타이밍 조정에 넣어 줘요. 버튼과 터치를 따로 맞출 수 있어요.",
+      "\"오디오만 내보내기\"에서 내보내기 전에 \"시작 위치\"를 고를 수 있게 했어요(0박부터・재생 시작 위치부터). 고른 쪽은 다음에도 그대로예요.",
+      "템포 변경을 여러 개 선택할 수 있게 했어요. 범위 선택 틀을 ♩=… 줄까지 끌거나, \"여러 개 선택\" 중에 표시를 탭하세요. 편집 바의 \"템포 N개\"로 스윙을 한꺼번에 바꾸거나 한꺼번에 삭제할 수 있어요(강도 5로 자동 검출한 뒤 스윙을 줄 때 등).",
+    ],
+    es: [
+      "Se añadió «Ajustar escuchando» a los ajustes de tiempo de Playalong (Configuración > Playalong). Una ventana a pantalla completa repite «1, 2, 3, 4»; solo tienes que pulsar con el 4.º sonido, y el desajuste se mide y se pone en el ajuste de tiempo. Los botones y el tacto se ajustan por separado.",
+      "«Exportar solo audio» ahora te deja elegir dónde empezar antes de exportar («Empezar desde»: pulso 0 o inicio de reproducción). Se recuerda tu elección.",
+      "Ahora puedes seleccionar varios cambios de tempo: arrastra una selección de rango hasta la fila ♩=…, o toca marcadores con \"Selección múltiple\" activada. El botón \"Tempo (N)\" de la barra de edición cambia su swing o los borra a la vez (útil para añadir swing tras la detección automática con fuerza 5).",
+    ],
+    fr: [
+      "Ajout de « Régler à l'oreille » aux décalages de Playalong (Paramètres > Playalong). Une fenêtre plein écran répète « 1, 2, 3, 4 » : appuyez simplement sur le 4e son, et le décalage est mesuré puis réglé pour vous. Les boutons et le tactile se règlent séparément.",
+      "« Exporter l'audio seul » permet maintenant de choisir où commencer avant d'exporter (« Commencer à » : temps 0 ou début de lecture). Votre choix est mémorisé.",
+      "Vous pouvez maintenant sélectionner plusieurs changements de tempo : étirez une sélection jusqu'à la rangée ♩=…, ou touchez des marqueurs avec « Sélection multiple ». Le bouton « Tempo (N) » de la barre d'édition change leur swing ou les supprime d'un coup (pratique pour ajouter du swing après une détection automatique en force 5).",
+    ],
+    de: [
+      "„Nach Gehör einstellen“ für den Timing-Ausgleich von Playalong hinzugefügt (Einstellungen > Playalong). Ein Vollbildfenster spielt immer wieder „1, 2, 3, 4“; drück einfach beim 4. Ton, und der Ausgleich wird gemessen und eingestellt. Knöpfe und Touch lassen sich getrennt einstellen.",
+      "„Nur Audio exportieren“ lässt dich jetzt vor dem Export wählen, wo es beginnt („Beginnen bei“: Schlag 0 oder Wiedergabestart). Deine Wahl wird gemerkt.",
+      "Du kannst jetzt mehrere Tempowechsel auswählen: Zieh eine Bereichsauswahl bis in die Zeile ♩=…, oder tippe bei „Mehrfachauswahl“ auf Markierungen. Mit „Tempo (N)“ in der Bearbeitungsleiste änderst du ihren Swing oder löschst sie gemeinsam (praktisch, um nach der automatischen Erkennung mit Stärke 5 Swing hinzuzufügen).",
+    ],
+  },
+  {
+    v: '1.27.4', date: '2026-12-13',
+    ja: [
+      "パターンの中にもう 1 つパターンがあるブロック（組み立て (Wii/3DS) の「8 bounces」、カラテ家の「combo」、漫才のランダムのフレーズなど）で、中の音がブロックの外にはみ出して見えていたのを直しました。ブロックの高さを、中の段も数えた高さにします。前に置いたブロックも、開いたときに高くなります（トラックが足りないときは、トラックも増えます）。",
+    ],
+    en: [
+      "Fixed blocks that contain another pattern (such as \"8 bounces\" in Built to Scale (Wii/3DS), \"combo\" in Karate Man, and the random phrases in Manzai) showing their inner sounds sticking out of the block. Blocks are now tall enough to include the rows inside them. Blocks you placed before also get taller when you open the remix (and tracks are added if there aren't enough).",
+    ],
+    'zh-Hant': [
+      "修正了內含另一個模式的方塊（例如 Built to Scale (Wii/3DS) 的「8 bounces」、Karate Man 的「combo」、Manzai 的隨機句子等），裡面的音效看起來超出方塊外的問題。方塊的高度現在會包含裡面的行數。以前放置的方塊在開啟時也會變高（軌道不夠時會增加軌道）。",
+    ],
+    ko: [
+      "다른 패턴이 안에 들어 있는 블록(Built to Scale (Wii/3DS)의 \"8 bounces\", Karate Man의 \"combo\", Manzai의 랜덤 문구 등)에서 안의 소리가 블록 밖으로 튀어나와 보이던 문제를 고쳤어요. 블록의 높이가 안의 줄까지 포함한 높이가 돼요. 전에 놓은 블록도 열 때 높아져요(트랙이 부족하면 트랙도 늘어나요).",
+    ],
+    es: [
+      "Se corrigió que en los bloques que contienen otro patrón (como \"8 bounces\" de Built to Scale (Wii/3DS), \"combo\" de Karate Man y las frases aleatorias de Manzai) los sonidos de dentro se vieran saliendo del bloque. Ahora los bloques tienen la altura suficiente para incluir sus filas internas. Los bloques que colocaste antes también se hacen más altos al abrir el remix (y se añaden pistas si no hay suficientes).",
+    ],
+    fr: [
+      "Correction des blocs contenant un autre motif (comme « 8 bounces » dans Built to Scale (Wii/3DS), « combo » dans Karate Man et les phrases aléatoires de Manzai) dont les sons intérieurs dépassaient du bloc. Les blocs sont maintenant assez hauts pour inclure leurs lignes intérieures. Les blocs placés avant deviennent aussi plus hauts à l'ouverture du remix (et des pistes sont ajoutées s'il n'y en a pas assez).",
+    ],
+    de: [
+      "Bei Blöcken, die ein weiteres Muster enthalten (etwa „8 bounces“ in Built to Scale (Wii/3DS), „combo“ in Karate Man und die zufälligen Sätze in Manzai), ragten die Sounds im Inneren aus dem Block heraus. Das ist behoben: Die Blöcke sind jetzt hoch genug für ihre inneren Zeilen. Früher gesetzte Blöcke werden beim Öffnen des Remix ebenfalls höher (und fehlende Spuren werden ergänzt).",
+    ],
+  },
+  {
     v: '1.27.3', date: '2026-12-12',
     ja: [
       "「みんなで編集」の部屋のサーバーが止まりにくくなるように、部屋の中身の保存の仕方を変えました。「部屋を巻き戻す」で戻せるのは、新しい 5 個までになりました。",

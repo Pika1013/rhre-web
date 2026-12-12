@@ -156,6 +156,8 @@ export class EditorView {
     // プレゼンテーション中に左上に出す今のゲーム { x, cy, maxW, info }（app.js が入れる）。null なら出さない
     this.gameDisplay = null;
     this.selection = new Set();
+    // 選んでいるテンポの変更の拍（v1.28.0。範囲選択の枠をテンポの段まで広げる・複数選択中に印をタップ）
+    this.tempoSel = new Set();
     this.armed = null; // 置こうとしている項目 { width, height, name, color }
     this.drop = null; // 一覧からドラッグ中の置き場所 { beat, track, width, height, valid }
     this.flagDrag = null; // 旗をドラッグ中 { kind: 'music' | 'playback', beat }
@@ -177,6 +179,7 @@ export class EditorView {
   setRemix(remix) {
     this.remix = remix;
     this.selection.clear();
+    this.tempoSel.clear();
     this.ppb = clamp(this.W / 14, 26, 90);
     this.scrollBeat = remix.playbackStart - (this.W * 0.3) / this.ppb;
     this.dirty = true;
@@ -322,7 +325,10 @@ export class EditorView {
         // テンポ・音量の印：指は長押しでつかむ、マウスはそのままドラッグ
         const mark = L && !flag && e.offsetY > L.tracksBottom && e.offsetY <= L.tracksBottom + L.tempoH + 6 && this.h.canEdit?.()
           ? this.markerAt(e.offsetX, e.offsetY, L) : null;
+        // テンポの段（v1.28.0）：複数選択中はなぞると範囲選択（印の上からでも）。マウスは空いている所からのドラッグで範囲選択
+        const inTempoRow = L && !flag && e.offsetY > L.tracksBottom && e.offsetY <= L.tracksBottom + L.tempoH + 6 && this.h.canEdit?.() && !this.armed;
         if (flag && (this.h.canEdit?.() || (flag === 'playback' && this.h.canMovePlayback?.()))) mode = flag;
+        else if (inTempoRow && (this.h.isMultiSelect?.() || (e.pointerType === 'mouse' && !mark))) mode = 'box';
         else if (mark && e.pointerType === 'mouse') mode = 'marker';
         else if (L && e.offsetY >= L.tracksTop && e.offsetY <= L.tracksBottom) {
           edge = this.edgeAt(e.offsetX, e.offsetY, L);
@@ -360,8 +366,8 @@ export class EditorView {
             this.dirty = true;
           }, 420);
         }
-        if (mode === 'scroll' && e.pointerType !== 'mouse' && L && e.offsetY >= L.tracksTop && e.offsetY <= L.tracksBottom && !this.armed
-          && this.h.canEdit?.() && !this.hitTest(e.offsetX, e.offsetY, L)) {
+        if (mode === 'scroll' && e.pointerType !== 'mouse' && L && !this.armed && this.h.canEdit?.()
+          && ((e.offsetY >= L.tracksTop && e.offsetY <= L.tracksBottom && !this.hitTest(e.offsetX, e.offsetY, L)) || (inTempoRow && !mark))) {
           const d = this.drag;
           this.longTimer = setTimeout(() => {
             if (this.drag !== d || d.moved || this.pointers.size !== 1) return;
@@ -507,7 +513,10 @@ export class EditorView {
         const t0 = this.trackAt(Math.max(box.y0, box.y1), L);
         const t1 = this.trackAt(Math.min(box.y0, box.y1), L);
         const hits = this.remix.entities.filter((en) => en.beat < hi && en.beat + Math.max(en.width, 1e-3) > lo && en.track <= t1 && en.track + en.height - 1 >= t0);
-        this.h.onBoxSelect?.(hits, d.shift, { mouse: d.mouse, invert: d.invert });
+        const yTop = Math.min(box.y0, box.y1), yBot = Math.max(box.y0, box.y1);
+        const tempoRow = yBot > L.tracksBottom && yTop <= L.tracksBottom + L.tempoH + 6;
+        const tempos = tempoRow ? this.remix.tempoTrackers.filter((tk) => tk.beat >= lo - 1e-6 && tk.beat <= hi + 1e-6).map((tk) => tk.beat) : [];
+        this.h.onBoxSelect?.(hits, d.shift, { mouse: d.mouse, invert: d.invert, tempos });
         return;
       }
       // マウスで選んでいるブロックを押して、動かさずに離した：選んでいるものはそのまま（RHRE fresh と同じ）
@@ -595,7 +604,7 @@ export class EditorView {
       return;
     }
     if (y > L.tracksBottom) {
-      if (y <= L.tracksBottom + L.tempoH + 6) this.h.onMarkerTap?.(this.beatAt(x), this.snapRound(this.beatAt(x)), 16 / this.ppb);
+      if (y <= L.tracksBottom + L.tempoH + 6) this.h.onMarkerTap?.(this.beatAt(x), this.snapRound(this.beatAt(x)), 16 / this.ppb, additive);
       return;
     }
     const hit = this.hitTest(x, y, L);
@@ -608,6 +617,11 @@ export class EditorView {
       else this.h.onSelect?.(null, additive);
     }
     this.dirty = true;
+  }
+
+  isTempoSelected(beat) {
+    for (const b of this.tempoSel) if (Math.abs(b - beat) < 1e-6) return true;
+    return false;
   }
 
   // つかめるテンポ・音量の印（上半分はテンポ優先、下半分は音量優先）。最初のテンポは動かせない
@@ -783,6 +797,7 @@ export class EditorView {
     g.font = `700 ${Math.min(16, L.tempoH - 8)}px ${FONT}`;
     g.textBaseline = 'top';
     const md = this.markerDrag;
+    const tsel = this.tempoSel;
     for (const t of R.tempo.list) {
       const dragging = md?.kind === 'tempo' && Math.abs(t.beat - md.from) < 1e-6;
       const x = this.x(dragging ? md.beat : t.beat);
@@ -792,11 +807,18 @@ export class EditorView {
         g.fillStyle = 'rgba(83,97,255,0.35)';
         g.fillRect(x, ty + 4, t.width * this.ppb, 6);
       }
-      g.fillStyle = C.tempoTri;
-      g.beginPath(); g.moveTo(x, ty); g.lineTo(x - triH / 2, ty + triH); g.lineTo(x + triH / 2, ty + triH); g.closePath(); g.fill();
-      g.fillStyle = C.tempoText;
       const sw = t.swing.ratio !== 0.5 ? `  ${Math.round(t.swing.ratio * 100)}%` : '';
-      g.fillText(`♩=${t.bpm.toFixed(1)}${sw}`, x + triH / 2 + 2, ty + 3);
+      const label = `♩=${t.bpm.toFixed(1)}${sw}`;
+      const picked = tsel.size && !dragging && this.isTempoSelected(t.beat);
+      // 選んでいるテンポの変更：ブロックの選択と同じ水色（印が詰まっていても重ならないように、三角と文字の色だけ）
+      if (picked) {
+        g.fillStyle = 'rgba(25,240,255,0.22)';
+        g.fillRect(x - 1, L.tracksBottom, 2, L.tempoH);
+      }
+      g.fillStyle = picked ? C.select : C.tempoTri;
+      g.beginPath(); g.moveTo(x, ty); g.lineTo(x - triH / 2, ty + triH); g.lineTo(x + triH / 2, ty + triH); g.closePath(); g.fill();
+      g.fillStyle = picked ? C.select : C.tempoText;
+      g.fillText(label, x + triH / 2 + 2, ty + 3);
     }
     g.font = `700 ${L.tempoH > 30 ? 12 : 10}px ${FONT}`;
     g.textBaseline = 'bottom';

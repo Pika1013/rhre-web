@@ -104,6 +104,16 @@ export default {
     "Touch area to the right": "Zona táctil a la derecha",
     "Button timing offset": "Ajuste de tiempo de los botones",
     "Touch timing offset": "Ajuste de tiempo táctil",
+    "Calibrate by listening": "Ajustar escuchando",
+    "Tap anywhere on the screen (click on a computer).": "Puedes tocar cualquier parte de la pantalla (en el ordenador, haz clic).",
+    "Press the A at the bottom right, or the J key or Space.": "Pulsa la A de abajo a la derecha, o la tecla J o la barra espaciadora.",
+    "Tap the screen right on the 4th sound!": "¡Toca la pantalla justo con el 4.º sonido!",
+    "Press {a} right on the 4th sound!": "¡Pulsa {a} justo con el 4.º sonido!",
+    "Your timing is all over the place… Listen closely to the 4th sound and try again!": "Tus pulsaciones están muy dispersas… ¡Escucha bien el 4.º sonido e inténtalo otra vez!",
+    "Calibration OK!": "¡Ajuste OK!",
+    "{name} is now {v}.": "{name}: ahora es {v}.",
+    "Every pair of earphones and every speaker lags a little differently, so if something feels off, come back and calibrate again!": "Cada auricular y cada altavoz tiene un retraso distinto, así que si algo te parece raro, ¡vuelve a ajustarlo!",
+    "OK, heading back now!": "¡Bueno, volvemos!",
     "Touch area (tap, flick, slide)": "Zona táctil (tocar, deslizar rápido, deslizar)",
     "not present in-game": "no existe en el juego",
     "ex: ": "ej.: ",
@@ -805,6 +815,20 @@ export default {
     "No music is selected": "No hay música seleccionada",
     "Remove \"{f}\"?": "¿Quitar \"{f}\"?",
     "Exporting {len} from the playback start ({from}) to the end…": "Exportando {len} desde el inicio de reproducción ({from}) hasta el final…",
+    "The playback start (green flag) is after the end of the remix. Choose \"Beat 0\" or move the green flag earlier.": "El inicio de reproducción (bandera verde) está después del final del remix. Elige «Pulso 0» o mueve la bandera verde más al principio.",
+    "Exports {len} from beat 0 to the end.": "Se exportarán {len} desde el pulso 0 hasta el final.",
+    "Exports {len} from the playback start ({from}) to the end.": "Se exportarán {len} desde el inicio de reproducción ({from}) hasta el final.",
+    "Exporting {len} from beat 0 to the end…": "Exportando {len} desde el pulso 0 hasta el final…",
+    "{n} blocks and {m} tempo changes selected": "{n} bloques y {m} cambios de tempo seleccionados",
+    "{m} tempo changes selected": "{m} cambios de tempo seleccionados",
+    "Tempo ({n})": "Tempo ({n})",
+    "Selected: 1 tempo change (beat {a})": "Seleccionado: 1 cambio de tempo (pulso {a})",
+    "Selected: {n} tempo changes (beats {a}–{b})": "Seleccionados: {n} cambios de tempo (pulsos {a}–{b})",
+    "Changed the swing of {n} tempo changes (undo to restore)": "Se cambió el swing de {n} cambios de tempo (deshaz para volver)",
+    "Deleted {n} tempo changes (undo to restore)": "Se borraron {n} cambios de tempo (deshaz para volver)",
+    "Edit tempo changes together": "Editar cambios de tempo a la vez",
+    "Keep": "Sin cambios",
+    "Swing applies from each tempo change until the next one. The first tempo can't be deleted.": "El swing se aplica desde cada cambio de tempo hasta el siguiente. El primer tempo no se puede borrar.",
     "Done ({mb} MB). Save it with the button below.": "Listo ({mb} MB). Guárdalo con el botón de abajo.",
     "Export failed: {e}": "Falló la exportación: {e}",
     "Added {n} audio file(s). To open the saved .rhref in RHRE fresh, put the same files in RHRE fresh's custom sounds folder \"web\".": "Se han añadido {n} archivo(s) de audio. Para abrir el .rhref guardado en RHRE fresh, pon los mismos archivos en la carpeta de sonidos personalizados \"web\" de RHRE fresh.",
@@ -870,6 +894,7 @@ export default {
   <li>Cambiar la longitud: los bloques que se pueden estirar muestran asas blancas en los extremos al seleccionarlos.</li>
   <li>Borrar, duplicar, tono, volumen: al seleccionar un bloque, la barra superior se convierte en la barra de edición azul (✕ para volver).</li>
   <li>Tempo, tipo de compás, volumen de la música: toca la fila bajo las pistas (♩=…) y elige el tipo arriba. El tempo puede cambiar poco a poco ("Duración del cambio") y llevar swing. Mantén pulsado un marcador para arrastrarlo, y toca los números grandes del tipo de compás para escribirlos.</li>
+  <li>Editar cambios de tempo a la vez: arrastra una selección de rango hasta la fila ♩=… para seleccionar también los cambios de tempo de ese rango (o mantén pulsado un hueco de la fila y desliza; en el ordenador, arrastra). Con "Selección múltiple" activada, toca un marcador para seleccionarlo o quitarlo (Mayús+clic en el ordenador). El botón "Tempo (N)" de la barra de edición cambia su swing o los borra a la vez.</li>
   <li>Subtítulos, imágenes, temblor de pantalla, Playalong: colócalos desde la pestaña "Especial". Al seleccionar un subtítulo o una imagen aparece "Editar texto" o "Elegir imagen". Las imágenes se dibujan sobre las pistas, con el ancho del bloque. Song Title y Song Artist entran como franjas desde la izquierda y la derecha durante la reproducción. Cuanto más subes el tono del temblor de pantalla, más fuerte tiembla.</li>
   <li>Indicador de juego (solo RHRE Web): colócalo desde el final de la pestaña "Especial". Mientras dura el bloque, cambia el juego actual que aparece arriba a la izquierda en el modo presentación y en los vídeos por un juego que elijas o por tu propio nombre e imagen, o lo oculta (al instante o con fundido). Al seleccionarlo aparece "Cambiar indicador". Si en Configuración está activado "Iconos de juego detrás de las pistas", los iconos de detrás también cambian. RHRE fresh ignora este bloque al abrir el remix.</li>
   <li>Sonidos personalizados: añade tus propios archivos de audio en la pestaña "Personalizado". También puedes añadir carpetas enteras de la carpeta customSounds de RHRE fresh con "+ Añadir una carpeta" (en iPhone hace falta iOS 18.4 o posterior; en Android y otros, comprímela en un .zip y usa "+ Añadir un .zip"). data.json e icon.png también funcionan. En ordenador también puedes soltar una carpeta o un .zip sobre la página.</li>
@@ -882,7 +907,7 @@ export default {
   <li>"Elegir música" en el menú: añade canciones de este dispositivo con "+ Añadir canciones" y elige una con "Usar esta canción" (las canciones solo se guardan en este dispositivo).</li>
   <li>Si no sabes el tempo, usa "Detección automática" al elegir una canción para encontrar el tempo y sus cambios, o usa "Medir el tempo" en el menú y toca al ritmo de la canción. La "Intensidad de la detección" va de 1 a 5: 1 solo coloca cambios donde el tempo cambia claramente, los números más altos corrigen incluso desfases pequeños con los pulsos de la canción y 5 coloca un cambio de tempo en cada pulso (para canciones cuyo tempo oscila, como grabaciones en directo). Después de elegir la canción, también puedes volver a detectarlo con "Detectar el tempo" en el menú (el inicio de la música también se ajusta como al elegir la canción, y también sirve con la canción de una sala de Editar juntos; con "Alinear desde" en el inicio de reproducción, solo se alinea desde ahí y los tempos anteriores y el inicio de la música no cambian).</li>
   <li>"Posición de inicio de la música" en el menú: escribe los segundos o usa "Alinear el inicio de la canción con el pulso 0".</li>
-  <li>"Exportar solo audio" en el menú convierte tu remix en un archivo solo de audio (WAV).</li>
+  <li>"Exportar solo audio" en el menú convierte tu remix en un archivo solo de audio (WAV). En "Empezar desde", elige el pulso 0 o el inicio de reproducción (bandera verde) y pulsa "Exportar".</li>
   <li>"Exportar vídeo" en el menú convierte el remix, del pulso 0 al final, en un mp4 con el aspecto del modo presentación. Espera 2 segundos antes de empezar (puedes elegir el tamaño y la fluidez). En "Opciones" puedes, viendo una vista previa, empezar desde la bandera de inicio de reproducción, acercar o alejar, cambiar la espera antes de reproducir y elegir qué se muestra (juego actual, tempo, etc., subtítulos, nombres de los bloques).</li>
   <li>"Novedades" en el menú muestra qué ha cambiado en cada actualización.</li>
 </ul>
@@ -890,7 +915,7 @@ export default {
 <ul>
   <li>Modo de juego (menú): pulsa al ritmo de las cues de Playalong. Pulsa ▶ para empezar. Las cues de tocar y deslizar rápido usan la zona verde de abajo ("Zona táctil a la izquierda/derecha" cambia el lado). "Modo nocturno" oculta las pistas y "Desafío perfecto" te reta a no fallar ni una vez.</li>
   <li>Teclado: A = J, B = K, cruceta = W A S D o las flechas (Espacio reproduce y detiene).</li>
-  <li>Si notas el tiempo desajustado, corrígelo con los ajustes de tiempo de los botones y del tacto en la configuración.</li>
+  <li>Si notas el tiempo desajustado, corrígelo con los ajustes de tiempo de los botones y del tacto en la configuración. Con «Ajustar escuchando», solo tienes que pulsar con el 4 de un «1, 2, 3, 4» que se repite, y el ajuste se mide y se pone solo.</li>
   <li>Modo presentación (menú): oculta las barras superior e inferior y muestra solo las pistas. Usa los botones de arriba a la derecha para reproducir y detener, y la ✕ de arriba a la izquierda para volver. Mientras suena, el juego actual aparece arriba a la izquierda.</li>
 </ul>
 <p><b>Editar juntos</b></p>
@@ -910,7 +935,7 @@ export default {
   <li>Una sala desaparece 2 minutos después de que todos salgan, o tras 2 horas sin actividad.</li>
   <li>El chat y todo lo demás en "Editar juntos" es responsabilidad de cada usuario. El autor no ve los mensajes del chat y no puede hacerse responsable de los problemas entre usuarios. No escribas nada que te identifique, como tu nombre, dirección o datos de contacto. Si alguien causa problemas, sal de la sala o pide al anfitrión que lo saque.</li>
 </ul>
-<p><b>Configuración (engranaje)</b>: elige una sección en el menú de la izquierda: Idioma (idioma de la interfaz, nombres de juegos, idioma de los minijuegos), Apariencia (colores del tema, fuente, imagen de fondo), Editor (Play-Yan con el metrónomo, colocar patrones guardados como grupo, retraso de pantalla) y Playalong (ajustes de tiempo). El número de pistas, el tutorial y "Hacer un remix" están en el menú (≡).</p>
+<p><b>Configuración (engranaje)</b>: elige una sección en el menú de la izquierda: Idioma (idioma de la interfaz, nombres de juegos, idioma de los minijuegos), Apariencia (colores del tema, fuente, imagen de fondo), Editor (Play-Yan con el metrónomo, colocar patrones guardados como grupo, retraso de pantalla) y Playalong (ajustes de tiempo, ajustar escuchando). El número de pistas, el tutorial y "Hacer un remix" están en el menú (≡).</p>
 <p>Todavía no disponible: pitch bend, cinta métrica (los remixes que los contienen se abren, pero no tienen efecto), exportar a MP3 y otros formatos, importar MIDI.</p>
 <p><b>Usarla como una app</b>: en iPhone, toca Compartir en Safari → "Añadir a pantalla de inicio". En Android, usa "Instalar aplicación" en Chrome, o la app de Android de GitHub. En la app de la pantalla de inicio y en la app de Android, los minijuegos que ya has usado una vez también funcionan sin conexión.</p>
 <p class="note">Este sitio cuenta las visitas con GoatCounter. No usa cookies ni recoge nada que te identifique.</p>

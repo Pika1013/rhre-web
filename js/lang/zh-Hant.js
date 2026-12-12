@@ -104,6 +104,16 @@ export default {
     "Touch area to the right": "觸控區移到右邊",
     "Button timing offset": "按鍵時機調整",
     "Touch timing offset": "觸控時機調整",
+    "Calibrate by listening": "聽聲音來調整",
+    "Tap anywhere on the screen (click on a computer).": "點畫面的任何地方都可以（電腦上用滑鼠點擊）。",
+    "Press the A at the bottom right, or the J key or Space.": "可以按右下的 A，或是 J 鍵、空白鍵。",
+    "Tap the screen right on the 4th sound!": "配合第 4 個聲音點一下畫面喔！",
+    "Press {a} right on the 4th sound!": "配合第 4 個聲音按 {a} 喔！",
+    "Your timing is all over the place… Listen closely to the 4th sound and try again!": "時機好像有點亂…。仔細聽第 4 個聲音，再按一次看看喔！",
+    "Calibration OK!": "調整 OK！",
+    "{name} is now {v}.": "已將{name}設為 {v}。",
+    "Every pair of earphones and every speaker lags a little differently, so if something feels off, come back and calibrate again!": "每副耳機和喇叭的延遲都不一樣，覺得怪怪的時候，再來調整看看喔！",
+    "OK, heading back now!": "那麼，要回去囉！",
     "Touch area (tap, flick, slide)": "觸控區（點擊、滑動、滑移）",
     "not present in-game": "遊戲中沒有的操作",
     "ex: ": "例：",
@@ -805,6 +815,20 @@ export default {
     "No music is selected": "沒有選擇音樂",
     "Remove \"{f}\"?": "要移除「{f}」嗎？",
     "Exporting {len} from the playback start ({from}) to the end…": "正在匯出從播放開始位置（{from}）到最後的 {len}…",
+    "The playback start (green flag) is after the end of the remix. Choose \"Beat 0\" or move the green flag earlier.": "播放開始位置（綠色旗子）在混音的結尾之後。請選擇「第 0 拍」，或把綠色旗子往前移。",
+    "Exports {len} from beat 0 to the end.": "將匯出從第 0 拍到最後的 {len}。",
+    "Exports {len} from the playback start ({from}) to the end.": "將匯出從播放開始位置（{from}）到最後的 {len}。",
+    "Exporting {len} from beat 0 to the end…": "正在匯出從第 0 拍到最後的 {len}…",
+    "{n} blocks and {m} tempo changes selected": "已選擇方塊 {n} 個・速度變化 {m} 個",
+    "{m} tempo changes selected": "已選擇速度變化 {m} 個",
+    "Tempo ({n})": "速度 {n} 個",
+    "Selected: 1 tempo change (beat {a})": "已選擇的速度變化：1 個（第 {a} 拍）",
+    "Selected: {n} tempo changes (beats {a}–{b})": "已選擇的速度變化：{n} 個（第 {a}〜{b} 拍）",
+    "Changed the swing of {n} tempo changes (undo to restore)": "已變更 {n} 個速度變化的搖擺（可以用復原按鈕還原）",
+    "Deleted {n} tempo changes (undo to restore)": "已刪除 {n} 個速度變化（可以用復原按鈕還原）",
+    "Edit tempo changes together": "一次修改多個速度變化",
+    "Keep": "不變",
+    "Swing applies from each tempo change until the next one. The first tempo can't be deleted.": "搖擺會套用在從該速度變化到下一個速度變化之間。最初的速度無法刪除。",
     "Done ({mb} MB). Save it with the button below.": "完成了（{mb} MB）。可以用下方的按鈕儲存。",
     "Export failed: {e}": "匯出失敗：{e}",
     "Added {n} audio file(s). To open the saved .rhref in RHRE fresh, put the same files in RHRE fresh's custom sounds folder \"web\".": "已加入 {n} 個音訊檔。要在 RHRE fresh 開啟儲存的 .rhref 時，請把同樣的檔案放進 RHRE fresh 的自訂音效資料夾「web」。",
@@ -870,6 +894,7 @@ export default {
   <li>調整長度：可以拉長的方塊，選取後兩端會出現白色把手</li>
   <li>刪除、複製、音高、音量：選取後，上方工具列會變成藍色的編輯列（按 ✕ 返回）</li>
   <li>速度、拍號、音樂音量：點音軌下方（♩=… 那一欄），在上方切換種類。速度可以用「變化所需拍數」慢慢改變，也能加上搖擺。標記可以長按抓住移動，拍號的大數字可以點擊直接輸入</li>
+  <li>一次修改多個速度變化：把範圍選擇的框拉到 ♩=… 那一欄，就能一起選擇範圍內的速度變化（也可以長按那一欄的空白處再滑動；電腦直接拖曳）。「多選」開啟時點擊標記，可以一個一個選擇・取消（電腦是 Shift＋點擊）。用編輯列的「速度 N 個」，可以一次修改搖擺或一次刪除</li>
   <li>字幕、圖片、畫面震動、Playalong：從「特殊」分頁放置。選取字幕或圖片後，會出現「編輯文字」「選擇圖片」。圖片會以和方塊相同的寬度畫在音軌上。Song Title、Song Artist 會在播放時以橫條從左右滑入。畫面震動的音高調得越高，震動越強</li>
   <li>遊戲顯示（只有 RHRE Web）：從「特殊」分頁的最下面放置。在方塊的期間，可以把展示模式和影片左上角的目前遊戲，換成選擇的遊戲或自己決定的名稱與圖片，或是隱藏（立刻消失・淡出）。選取後會出現「更改顯示」。在設定中開啟「音軌後面的遊戲圖示」時，後面的圖示也會改變。用 RHRE fresh 開啟時，這個方塊會被當成不存在。</li>
   <li>自訂音效：在「自訂」分頁加入自己的音訊檔。RHRE fresh 的 customSounds 裡的資料夾也能整個加入（「+ 新增資料夾」。iPhone 需要 iOS 18.4 以上。Android 等請壓縮成 zip，用「+ 新增 .zip」）。也支援 data.json、icon.png。電腦上也可以把資料夾或 zip 拖進畫面</li>
@@ -882,7 +907,7 @@ export default {
   <li>選單的「選擇音樂」：用「+ 新增歌曲」把裝置裡的歌加入清單，再用「使用這首歌」選擇（歌曲只會存在這台裝置裡）</li>
   <li>不知道速度時，可以在選歌時用「自動偵測」自動找出速度和它的變化，或用選單的「測量速度」跟著歌曲點擊來測量。「自動偵測強度」為 1〜5：1 只在速度明顯改變的地方放置，數字越大，和歌曲節拍的小小錯開也會修正，5 則每一拍都放置速度變化（適合現場演奏等速度會晃動的歌曲）。選歌之後，也可以用選單的「自動偵測速度」重新偵測（音樂的開始位置也會像選歌時一樣自動對齊，「一起編輯」房間的歌曲也能用。「對齊起點」選「從播放位置」時，只會從播放位置之後對齊，之前的速度和音樂開始位置維持不變）</li>
   <li>選單的「音樂開始位置」：輸入秒數，或用「將歌曲開頭對齊第 0 拍」</li>
-  <li>選單的「僅匯出音訊」：把混音存成只有聲音的檔案（WAV）</li>
+  <li>選單的「僅匯出音訊」：把混音存成只有聲音的檔案（WAV）。在「開始位置」選擇從第 0 拍開始，或從播放開始位置（綠色旗子）開始，再按「匯出」</li>
   <li>選單的「匯出影片」：把第 0 拍到最後做成和展示模式同樣畫面的 mp4。會先等 2 秒再開始播放（可以選擇大小和流暢度）。在「選項」中可以一邊看預覽，一邊設定從播放開始的旗子開始、畫面放大／縮小、開始前等待的時間，以及畫面上顯示的內容（目前的遊戲、速度等、字幕、方塊的名稱）</li>
   <li>選單的「更新內容」：可以看到每次更新改了什麼</li>
 </ul>
@@ -890,7 +915,7 @@ export default {
 <ul>
   <li>遊玩模式（選單）：跟著 Playalong 的提示按按鍵來玩。按 ▶ 開始。觸碰／滑動在下方的綠色框內操作（用「觸控區移到左邊／右邊」切換左右）。「夜間模式」會隱藏音軌，「完美挑戰」可以挑戰一次都不失誤</li>
   <li>電腦鍵盤：A = J，B = K，十字鍵 = W A S D 或方向鍵（空白鍵是播放／停止）</li>
-  <li>覺得時機有落差時，可以在設定的「按鍵時機調整」「觸控時機調整」調整</li>
+  <li>覺得時機有落差時，可以在設定的「按鍵時機調整」「觸控時機調整」調整。按下「聽聲音來調整」後，只要配合反覆響起的「1、2、3、4」的 4 按下去，就會自動測量並設定落差</li>
   <li>展示模式（選單）：隱藏上下的工具列，只把音軌大大地顯示出來。用右上的按鈕播放、停止，用左上的 ✕ 返回。播放中左上會顯示目前的遊戲</li>
 </ul>
 <p><b>一起編輯</b></p>
@@ -910,7 +935,7 @@ export default {
   <li>所有人都離開 2 分鐘後，或 2 小時沒有任何操作時，房間就會消失</li>
   <li>聊天和「一起編輯」中的往來，請使用者自行負責。作者不會看聊天內容，也無法為使用者之間發生的問題負責。請不要寫下名字、住址、聯絡方式等能認出你的資訊。遇到造成困擾的人時，請離開房間，或請房主將對方移出。</li>
 </ul>
-<p><b>設定（齒輪）</b>：在左邊的選單選擇項目：「語言」（介面語言、遊戲名稱、小遊戲語言）、「外觀」（主題顏色、字型、背景圖片）、「編輯畫面」（節拍器的 Play-Yan、將儲存的片段整組放置、畫面延遲）、「Playalong」（時機調整）。音軌數、教學、「動手做混音」在選單（≡）裡。</p>
+<p><b>設定（齒輪）</b>：在左邊的選單選擇項目：「語言」（介面語言、遊戲名稱、小遊戲語言）、「外觀」（主題顏色、字型、背景圖片）、「編輯畫面」（節拍器的 Play-Yan、將儲存的片段整組放置、畫面延遲）、「Playalong」（時機調整、聽聲音來調整）。音軌數、教學、「動手做混音」在選單（≡）裡。</p>
 <p>目前還不支援：Pitch Bend、量尺（含有這些的混音可以開啟，但沒有效果）、MP3 等格式的匯出、MIDI 匯入。</p>
 <p><b>像 App 一樣使用</b>：iPhone 請用 Safari 的分享按鈕 →「加入主畫面」。Android 請用 Chrome 的「安裝應用程式」，或在 GitHub 下載 Android App。在加到主畫面的 App 和 Android App 中，用過一次的小遊戲在沒有網路時也能使用。</p>
 <p class="note">本網站使用 GoatCounter 計算造訪次數。不使用 Cookie，也不收集可識別個人的資訊。</p>

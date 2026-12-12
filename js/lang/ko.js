@@ -104,6 +104,16 @@ export default {
     "Touch area to the right": "터치 영역을 오른쪽으로",
     "Button timing offset": "버튼 타이밍 조정",
     "Touch timing offset": "터치 타이밍 조정",
+    "Calibrate by listening": "소리를 듣고 맞추기",
+    "Tap anywhere on the screen (click on a computer).": "화면 어디를 터치해도 괜찮아요(컴퓨터에서는 클릭).",
+    "Press the A at the bottom right, or the J key or Space.": "오른쪽 아래의 A나 J 키·스페이스 키로 누를 수 있어요.",
+    "Tap the screen right on the 4th sound!": "4번째 소리에 맞춰 화면을 터치해 줘요!",
+    "Press {a} right on the 4th sound!": "4번째 소리에 맞춰 {a}를 눌러 줘요!",
+    "Your timing is all over the place… Listen closely to the 4th sound and try again!": "타이밍이 들쑥날쑥한 것 같아요…. 4번째 소리를 잘 듣고 다시 눌러 줘요!",
+    "Calibration OK!": "조정 OK!",
+    "{name} is now {v}.": "{name}을 {v}로 설정했어요.",
+    "Every pair of earphones and every speaker lags a little differently, so if something feels off, come back and calibrate again!": "이어폰이나 스피커마다 어긋나는 정도가 달라서, 이상하다 싶으면 다시 조정해 봐요!",
+    "OK, heading back now!": "그럼 돌아갈게요!",
     "Touch area (tap, flick, slide)": "터치 영역(탭, 튕기기, 슬라이드)",
     "not present in-game": "게임에는 없는 조작",
     "ex: ": "예: ",
@@ -805,6 +815,20 @@ export default {
     "No music is selected": "고른 음악이 없어요",
     "Remove \"{f}\"?": "\"{f}\"을(를) 뺄까요?",
     "Exporting {len} from the playback start ({from}) to the end…": "재생 시작 위치({from})부터 끝까지 {len}을(를) 내보내는 중…",
+    "The playback start (green flag) is after the end of the remix. Choose \"Beat 0\" or move the green flag earlier.": "재생 시작 위치(초록 깃발)가 리믹스의 끝보다 뒤에 있어요. \"0박\"을 고르거나, 초록 깃발을 앞으로 옮겨 주세요.",
+    "Exports {len} from beat 0 to the end.": "0박부터 끝까지 {len}을(를) 내보내요.",
+    "Exports {len} from the playback start ({from}) to the end.": "재생 시작 위치({from})부터 끝까지 {len}을(를) 내보내요.",
+    "Exporting {len} from beat 0 to the end…": "0박부터 끝까지 {len}을(를) 내보내는 중…",
+    "{n} blocks and {m} tempo changes selected": "블록 {n}개・템포 변경 {m}개 선택 중",
+    "{m} tempo changes selected": "템포 변경 {m}개 선택 중",
+    "Tempo ({n})": "템포 {n}개",
+    "Selected: 1 tempo change (beat {a})": "선택한 템포 변경: 1개({a}박)",
+    "Selected: {n} tempo changes (beats {a}–{b})": "선택한 템포 변경: {n}개({a}~{b}박)",
+    "Changed the swing of {n} tempo changes (undo to restore)": "템포 변경 {n}개의 스윙을 바꿨어요(되돌리기 버튼으로 되돌릴 수 있어요)",
+    "Deleted {n} tempo changes (undo to restore)": "템포 변경 {n}개를 삭제했어요(되돌리기 버튼으로 되돌릴 수 있어요)",
+    "Edit tempo changes together": "템포 변경을 한꺼번에 바꾸기",
+    "Keep": "그대로",
+    "Swing applies from each tempo change until the next one. The first tempo can't be deleted.": "스윙은 그 템포 변경부터 다음 템포 변경까지 적용돼요. 첫 템포는 삭제할 수 없어요.",
     "Done ({mb} MB). Save it with the button below.": "완료했어요({mb} MB). 아래 버튼으로 저장할 수 있어요.",
     "Export failed: {e}": "내보내기에 실패했어요: {e}",
     "Added {n} audio file(s). To open the saved .rhref in RHRE fresh, put the same files in RHRE fresh's custom sounds folder \"web\".": "오디오 파일 {n}개를 넣었어요. 저장한 .rhref를 RHRE fresh에서 열 때는 같은 파일을 RHRE fresh의 커스텀 효과음 폴더 \"web\"에 넣으세요.",
@@ -870,6 +894,7 @@ export default {
   <li>길이 바꾸기: 늘릴 수 있는 블록은 선택하면 양 끝에 흰 손잡이가 나와요</li>
   <li>삭제·복제·음정·음량: 선택하면 위쪽 툴바가 파란 편집 바로 바뀌어요(✕로 돌아가기)</li>
   <li>템포·박자표·음악 음량: 트랙 아래(♩=… 줄)를 탭하고 위쪽에서 종류를 골라요. 템포는 "변화에 걸리는 박 수"로 서서히 바꾸거나 스윙을 줄 수도 있어요. 표시는 길게 눌러 잡고 움직일 수 있고, 박자표의 큰 숫자는 탭해서 바로 입력할 수 있어요</li>
+  <li>템포 변경을 한꺼번에 바꾸기: 범위 선택 틀을 ♩=… 줄까지 끌면 그 범위의 템포 변경도 선택돼요(줄의 빈 곳을 길게 누른 뒤 밀어도 돼요. 컴퓨터는 그냥 드래그). "여러 개 선택" 중에 표시를 탭하면 하나씩 선택・해제할 수 있어요(컴퓨터는 Shift+클릭). 편집 바의 "템포 N개"로 스윙을 한꺼번에 바꾸거나 한꺼번에 삭제할 수 있어요</li>
   <li>자막·이미지·화면 흔들림·플레이얼롱: "특수" 탭에서 놓아요. 자막과 이미지는 선택하면 "글자 편집" "이미지 선택"이 나와요. 이미지는 블록과 같은 폭으로 트랙 위에 그려져요. Song Title·Song Artist는 재생 중에 좌우에서 띠로 미끄러져 나와요. 화면 흔들림은 음정을 올릴수록 세게 흔들려요</li>
   <li>게임 표시(RHRE Web 전용): "특수" 탭 맨 아래에서 놓아요. 블록이 있는 동안만 프레젠테이션 모드와 동영상 왼쪽 위의 지금 게임을 고른 게임이나 직접 정한 이름·이미지로 바꾸거나 숨길(바로 사라짐·페이드) 수 있어요. 선택하면 "표시 바꾸기"가 나와요. 설정에서 "트랙 뒤에 게임 아이콘"을 켜 두면 뒤의 아이콘도 바뀌어요. RHRE fresh에서 열면 이 블록은 없는 것으로 취급돼요</li>
   <li>커스텀 효과음: "커스텀" 탭에서 내 오디오 파일을 넣어요. RHRE fresh의 customSounds 안의 폴더도 폴더째 넣을 수 있어요("+ 폴더 추가". iPhone은 iOS 18.4 이상. Android 등에서는 zip으로 압축해서 "+ .zip 추가"). data.json·icon.png도 지원해요. 컴퓨터에서는 폴더나 zip을 화면에 끌어다 놓아도 돼요</li>
@@ -882,7 +907,7 @@ export default {
   <li>메뉴의 "음악 선택": "+ 곡 추가"로 기기의 곡을 목록에 넣고 "이 곡 사용"으로 골라요(곡은 이 기기 안에만 저장돼요)</li>
   <li>템포를 모를 때는 곡을 고를 때 "자동 감지"로 템포와 그 변화를 자동으로 찾거나, 메뉴의 "템포 재기"로 곡에 맞춰 탭해서 잴 수 있어요. "자동 감지 강도"는 1〜5예요. 1은 템포가 확실히 바뀌는 곳에만 놓고, 숫자가 클수록 곡의 박자와 조금만 어긋나도 템포를 고치며, 5는 1박마다 템포 변경을 놓아요 (라이브 연주처럼 템포가 흔들리는 곡에). 곡을 고른 뒤에도 메뉴의 "템포 자동 감지"로 다시 찾을 수 있어요 (음악 시작 위치도 곡을 고를 때처럼 자동으로 맞춰요. 함께 편집 방의 곡에도 쓸 수 있어요. "맞추기 시작점"을 "재생 위치"로 하면 재생 위치부터만 맞추고, 그 앞의 템포와 음악 시작 위치는 그대로예요)</li>
   <li>메뉴의 "음악 시작 위치": 초를 입력하거나 "곡의 시작을 0박에 맞추기"</li>
-  <li>메뉴의 "오디오만 내보내기": 리믹스를 소리만 있는 파일(WAV)로 만들어요</li>
+  <li>메뉴의 "오디오만 내보내기": 리믹스를 소리만 있는 파일(WAV)로 만들어요. "시작 위치"에서 0박부터인지, 재생 시작 위치(초록 깃발)부터인지 고른 다음 "내보내기"를 누르세요</li>
   <li>메뉴의 "동영상 내보내기": 0박부터 끝까지를 프레젠테이션 모드와 같은 화면의 mp4로 만들어요. 2초 기다린 뒤 재생해요(크기와 부드러움을 고를 수 있어요). "옵션"에서는 미리 보기를 보면서 재생 시작 깃발부터 시작하기, 화면 확대·축소, 시작 전에 기다리는 시간, 화면에 표시할 것(지금 게임·템포 등·자막·블록 이름)을 바꿀 수 있어요</li>
   <li>메뉴의 "업데이트 내용": 업데이트로 무엇이 바뀌었는지 볼 수 있어요</li>
 </ul>
@@ -890,7 +915,7 @@ export default {
 <ul>
   <li>플레이 모드(메뉴): 플레이얼롱 큐에 맞춰 눌러서 플레이해요. ▶로 시작. 터치·튕기기는 아래의 초록색 테두리 안에서("터치 영역을 왼쪽으로/오른쪽으로"로 좌우 전환). "나이트 모드"는 트랙을 숨기고, "퍼펙트 챌린지"로 한 번도 실수하지 않기에 도전할 수 있어요</li>
   <li>컴퓨터 키보드: A = J, B = K, 십자 = W A S D 또는 방향키(스페이스는 재생/정지)</li>
-  <li>타이밍이 어긋날 때는 설정의 "버튼 타이밍 조정" "터치 타이밍 조정"으로 맞춰요</li>
+  <li>타이밍이 어긋날 때는 설정의 "버튼 타이밍 조정" "터치 타이밍 조정"으로 맞춰요. "소리를 듣고 맞추기"를 누르면, 반복되는 "1, 2, 3, 4"의 4에 맞춰 누르기만 해도 어긋남을 재서 넣어 줘요</li>
   <li>프레젠테이션 모드(메뉴): 위아래 바를 숨기고 트랙만 크게 보여 줘요. 오른쪽 위 버튼으로 재생·정지, 왼쪽 위의 ✕로 돌아가요. 재생 중에는 왼쪽 위에 지금 게임이 나와요</li>
 </ul>
 <p><b>함께 편집</b></p>
@@ -910,7 +935,7 @@ export default {
   <li>모두 나가면 2분 뒤에, 아무도 아무것도 하지 않는 시간이 2시간 이어지면 방이 없어져요</li>
   <li>채팅과 "함께 편집"에서의 주고받음은 사용하는 사람들 각자의 책임으로 부탁해요. 만든 사람은 채팅 내용을 보지 않으며, 주고받다 생긴 문제에 책임을 질 수 없어요. 이름・주소・연락처 등 자신을 알 수 있는 정보는 쓰지 마세요. 곤란한 사람이 있으면 방을 나가거나, 방장이 내보내 주세요.</li>
 </ul>
-<p><b>설정(톱니바퀴)</b>: 왼쪽 메뉴에서 항목을 골라요. "언어"(화면 언어·게임 이름·미니게임 언어), "외관"(테마 색·글꼴·배경 이미지), "편집 화면"(메트로놈의 Play-Yan·저장한 패턴을 묶어서 놓기·화면 지연), "플레이얼롱"(타이밍 조정). 트랙 수·튜토리얼·"리믹스 만들어 보기"는 메뉴(≡)에 있어요.</p>
+<p><b>설정(톱니바퀴)</b>: 왼쪽 메뉴에서 항목을 골라요. "언어"(화면 언어·게임 이름·미니게임 언어), "외관"(테마 색·글꼴·배경 이미지), "편집 화면"(메트로놈의 Play-Yan·저장한 패턴을 묶어서 놓기·화면 지연), "플레이얼롱"(타이밍 조정·소리를 듣고 맞추기). 트랙 수·튜토리얼·"리믹스 만들어 보기"는 메뉴(≡)에 있어요.</p>
 <p>아직 안 되는 것: 피치 벤드, 줄자(이것이 들어간 리믹스는 열리지만 효과는 없어요), MP3 등으로 내보내기, MIDI 불러오기.</p>
 <p><b>앱처럼 쓰려면</b>: iPhone은 Safari의 공유 버튼 → "홈 화면에 추가". Android는 Chrome의 "앱 설치"나 GitHub에서 배포하는 Android 앱. 홈 화면에 추가한 앱과 Android 앱에서는 한 번 쓴 미니게임을 인터넷 없이도 쓸 수 있어요.</p>
 <p class="note">이 사이트는 GoatCounter로 방문 수를 세요. 쿠키를 쓰지 않고, 개인을 알 수 있는 정보는 모으지 않아요.</p>

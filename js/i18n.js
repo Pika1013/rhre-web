@@ -7,6 +7,16 @@ const EN = {
   // 拡張音源（RHRE Web だけの効果音）
   '拡張音源': 'Expansion sounds', '置く': 'Place',
   'ボタン': 'Button', // プレイアロングの項目の札
+  // 音を聞いて合わせるタイミング調整（v1.28.0）
+  "画面のどこをタッチしてもかまいません（パソコンではクリック）。": "Tap anywhere on the screen (click on a computer).",
+  "右下の A か、J キー・スペースキーで押せます。": "Press the A at the bottom right, or the J key or Space.",
+  "4 の音に合わせて、画面をタッチしてネ。": "Tap the screen right on the 4th sound!",
+  "4 の音に合わせて {a} を押してネ。": "Press {a} right on the 4th sound!",
+  "ずれがバラバラみたい…。4 の音をよく聞いて、もう一度押してネ。": "Your timing is all over the place… Listen closely to the 4th sound and try again!",
+  "調整OK！": "Calibration OK!",
+  "{name}を {v} にしました": "{name} is now {v}.",
+  "イヤホンやスピーカーによって ずれ方がちがうから\nヘンだな～と思ったら また調整してみてネ。": "Every pair of earphones and every speaker lags a little differently, so if something feels off, come back and calibrate again!",
+  "では もどりまーす！": "OK, heading back now!",
   '拡張音源は、RHRE Web だけにある効果音です。これを使ったリミックスを RHRE fresh で開くと、この音は鳴らず、赤い「MISSING ENTITY」の文字に置きかわります。': 'Expansion sounds exist only in RHRE Web. If you open a remix that uses them in RHRE fresh, these sounds will not play and show up as red "MISSING ENTITY" text instead.',
   // 動画で書き出す・更新内容
   '0 拍目から最後までを、プレゼンテーションモードと同じ見た目の動画にします（最初に 2 秒待ってから再生。全部で {d}）。': 'Makes a video of the remix from beat 0 to the end, looking like presentation mode (it waits 2 seconds before playback starts; {d} in total).',
@@ -267,6 +277,18 @@ const EN = {
   '今のリミックスを閉じて、サンプルを開きますか？保存していない変更は消えます。': 'Close the current remix and open the sample? Unsaved changes will be lost.',
   '音楽は選ばれていません': 'No music is selected', '「{f}」を外しますか？': 'Remove "{f}"?',
   '再生開始位置（{from}）から最後まで、{len} を書き出しています…': 'Exporting {len} from the playback start ({from}) to the end…',
+  "再生開始位置（緑の旗）が、リミックスの終わりより後にあります。「0 拍目から」を選ぶか、緑の旗を前に動かしてください。": "The playback start (green flag) is after the end of the remix. Choose \"Beat 0\" or move the green flag earlier.",
+  "0 拍目から最後まで（{len}）を書き出します。": "Exports {len} from beat 0 to the end.",
+  "再生開始位置（{from}）から最後まで（{len}）を書き出します。": "Exports {len} from the playback start ({from}) to the end.",
+  "0 拍目から最後まで、{len} を書き出しています…": "Exporting {len} from beat 0 to the end…",
+  // テンポの変更を複数選ぶ（v1.28.0）
+  "ブロック {n} 個・テンポの変更 {m} 個を選択中": "{n} blocks and {m} tempo changes selected",
+  "テンポの変更 {m} 個を選択中": "{m} tempo changes selected",
+  "テンポ {n} 個": "Tempo ({n})",
+  "選んだテンポの変更：1 個（拍 {a}）": "Selected: 1 tempo change (beat {a})",
+  "選んだテンポの変更：{n} 個（拍 {a}〜{b}）": "Selected: {n} tempo changes (beats {a}–{b})",
+  "テンポの変更 {n} 個のスウィングを変えました（元に戻すボタンで戻せます）": "Changed the swing of {n} tempo changes (undo to restore)",
+  "テンポの変更を {n} 個削除しました（元に戻すボタンで戻せます）": "Deleted {n} tempo changes (undo to restore)",
   '書き出しました（{mb} MB）。下のボタンで保存できます。': 'Done ({mb} MB). Save it with the button below.', '書き出しに失敗しました: {e}': 'Export failed: {e}',
   '{n} 個の音声を追加しました。保存した .rhref を RHRE fresh で開くときは、同じファイルを RHRE fresh のカスタム効果音フォルダ「web」に入れてください。':
     'Added {n} audio file(s). To open the saved .rhref in RHRE fresh, put the same files in RHRE fresh\'s custom sounds folder "web".',
@@ -463,11 +485,11 @@ const EN = {
 export const LANGS = [
   { code: 'ja', name: '日本語' },
   { code: 'en', name: 'English' },
-  { code: 'zh-Hant', name: '繁體中文', v: 34 },
-  { code: 'ko', name: '한국어', v: 34 },
-  { code: 'es', name: 'Español', v: 34 },
-  { code: 'fr', name: 'Français', v: 34 },
-  { code: 'de', name: 'Deutsch', v: 34 },
+  { code: 'zh-Hant', name: '繁體中文', v: 37 },
+  { code: 'ko', name: '한국어', v: 37 },
+  { code: 'es', name: 'Español', v: 37 },
+  { code: 'fr', name: 'Français', v: 37 },
+  { code: 'de', name: 'Deutsch', v: 37 },
 ];
 const CODES = LANGS.map((l) => l.code);
 export const validLang = (l) => (CODES.includes(l) ? l : null);
@@ -533,6 +555,7 @@ export function t(ja, vars) {
 
 // 固定の文（HTML）を、元の日本語を覚えておいて切り替える
 const STATIC_EN = {
+  "音を聞いて合わせる": "Calibrate by listening",
   'トラックの上下を反転': 'Flip tracks upside down', '自動検出': 'Auto-detect', '動画で書き出す': 'Export video', '更新内容': "What's new", 'アップデートしました！': 'Updated!', '内容を確認': "See what's new",
   '0 拍目から最後までを、プレゼンテーションモードと同じ見た目の動画にします（最初に 2 秒待ってから再生）。': 'Makes a video from beat 0 to the end, looking like presentation mode (it waits 2 seconds before playback starts).',
   '大きさ': 'Size', 'なめらかさ': 'Smoothness', '30 コマ／秒': '30 fps', '60 コマ／秒': '60 fps', '書き出す': 'Export', '動画を保存': 'Save video',
@@ -640,6 +663,13 @@ const STATIC_EN = {
   "最初から": "The start",
   "再生位置から": "Playback start",
   "テンポの自動検出": "Auto-detect tempo",
+  // 音声のみ書き出すの始める所（v1.28.0）
+  "0 拍目から": "Beat 0",
+  "再生開始位置から": "Playback start",
+  // テンポの変更をまとめて変える（v1.28.0）
+  "テンポの変更をまとめて変える": "Edit tempo changes together",
+  "そのまま": "Keep",
+  "スウィングは、そのテンポの変更から次のテンポの変更までにかかります。最初のテンポは削除できません。": "Swing applies from each tempo change until the next one. The first tempo can't be deleted.",
   // ゲームの表示・トラックの後ろのアイコン（v1.24.0）
   "ゲームの表示": "Game display",
   "このブロックがある間だけ、プレゼンテーションと動画の左上の「今のゲーム」と、トラックの後ろのアイコンを変えます。音は鳴りません。ブロックが終わると、ふだんの表示に戻ります。": "While this block lasts, it changes the current game shown at the top left in presentation mode and videos, and the icons behind the tracks. It makes no sound. After the block ends, the usual display comes back.",

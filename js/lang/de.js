@@ -104,6 +104,16 @@ export default {
     "Touch area to the right": "Touch-Bereich nach rechts",
     "Button timing offset": "Timing-Ausgleich der Knöpfe",
     "Touch timing offset": "Timing-Ausgleich für Touch",
+    "Calibrate by listening": "Nach Gehör einstellen",
+    "Tap anywhere on the screen (click on a computer).": "Du kannst irgendwo auf den Bildschirm tippen (am Computer klicken).",
+    "Press the A at the bottom right, or the J key or Space.": "Drück das A unten rechts, die J-Taste oder die Leertaste.",
+    "Tap the screen right on the 4th sound!": "Tipp genau beim 4. Ton auf den Bildschirm!",
+    "Press {a} right on the 4th sound!": "Drück {a} genau beim 4. Ton!",
+    "Your timing is all over the place… Listen closely to the 4th sound and try again!": "Dein Timing ist ziemlich durcheinander … Hör gut auf den 4. Ton und versuch es noch mal!",
+    "Calibration OK!": "Einstellung OK!",
+    "{name} is now {v}.": "{name}: jetzt {v}.",
+    "Every pair of earphones and every speaker lags a little differently, so if something feels off, come back and calibrate again!": "Jeder Kopfhörer und jeder Lautsprecher verzögert anders – wenn sich etwas komisch anfühlt, stell es einfach noch mal ein!",
+    "OK, heading back now!": "Na dann, zurück geht’s!",
     "Touch area (tap, flick, slide)": "Touch-Bereich (Tippen, Wischen, Ziehen)",
     "not present in-game": "im Spiel nicht vorhanden",
     "ex: ": "z. B.: ",
@@ -805,6 +815,20 @@ export default {
     "No music is selected": "Keine Musik ausgewählt",
     "Remove \"{f}\"?": "„{f}“ entfernen?",
     "Exporting {len} from the playback start ({from}) to the end…": "{len} werden vom Wiedergabestart ({from}) bis zum Ende exportiert…",
+    "The playback start (green flag) is after the end of the remix. Choose \"Beat 0\" or move the green flag earlier.": "Der Wiedergabestart (grüne Flagge) liegt nach dem Ende des Remixes. Wähle „Schlag 0“ oder schiebe die grüne Flagge nach vorne.",
+    "Exports {len} from beat 0 to the end.": "Exportiert {len} von Schlag 0 bis zum Ende.",
+    "Exports {len} from the playback start ({from}) to the end.": "Exportiert {len} vom Wiedergabestart ({from}) bis zum Ende.",
+    "Exporting {len} from beat 0 to the end…": "{len} werden von Schlag 0 bis zum Ende exportiert…",
+    "{n} blocks and {m} tempo changes selected": "{n} Blöcke und {m} Tempowechsel ausgewählt",
+    "{m} tempo changes selected": "{m} Tempowechsel ausgewählt",
+    "Tempo ({n})": "Tempo ({n})",
+    "Selected: 1 tempo change (beat {a})": "Ausgewählt: 1 Tempowechsel (Schlag {a})",
+    "Selected: {n} tempo changes (beats {a}–{b})": "Ausgewählt: {n} Tempowechsel (Schläge {a}–{b})",
+    "Changed the swing of {n} tempo changes (undo to restore)": "Swing von {n} Tempowechseln geändert (rückgängig machen zum Wiederherstellen)",
+    "Deleted {n} tempo changes (undo to restore)": "{n} Tempowechsel gelöscht (rückgängig machen zum Wiederherstellen)",
+    "Edit tempo changes together": "Tempowechsel gemeinsam ändern",
+    "Keep": "Unverändert",
+    "Swing applies from each tempo change until the next one. The first tempo can't be deleted.": "Swing gilt von jedem Tempowechsel bis zum nächsten. Das erste Tempo kann nicht gelöscht werden.",
     "Done ({mb} MB). Save it with the button below.": "Fertig ({mb} MB). Speichere es mit dem Knopf unten.",
     "Export failed: {e}": "Export fehlgeschlagen: {e}",
     "Added {n} audio file(s). To open the saved .rhref in RHRE fresh, put the same files in RHRE fresh's custom sounds folder \"web\".": "{n} Audiodatei(en) hinzugefügt. Um die gespeicherte .rhref in RHRE fresh zu öffnen, lege dieselben Dateien in den Ordner für eigene Sounds „web“ von RHRE fresh.",
@@ -870,6 +894,7 @@ export default {
   <li>Länge ändern: dehnbare Blöcke zeigen beim Auswählen weiße Griffe an beiden Enden.</li>
   <li>Löschen, Duplizieren, Tonhöhe, Lautstärke: wenn du einen Block auswählst, wird die obere Leiste zur blauen Bearbeitungsleiste (✕ zum Zurückkehren).</li>
   <li>Tempo, Taktart, Musiklautstärke: tippe auf die Zeile unter den Spuren (♩=…) und wähle oben die Art. Das Tempo kann sich allmählich ändern („Übergangslänge“) und Swing haben. Halte eine Markierung gedrückt, um sie zu ziehen, und tippe auf die großen Ziffern der Taktart, um sie einzugeben.</li>
+  <li>Tempowechsel gemeinsam ändern: Zieh eine Bereichsauswahl bis in die Zeile ♩=…, um auch die Tempowechsel in diesem Bereich auszuwählen (oder halte eine freie Stelle der Zeile gedrückt und wische; am Computer einfach ziehen). Bei „Mehrfachauswahl“ tippst du auf eine Markierung, um sie aus- oder abzuwählen (Umschalt+Klick am Computer). Mit „Tempo (N)“ in der Bearbeitungsleiste änderst du ihren Swing oder löschst sie gemeinsam.</li>
   <li>Untertitel, Bilder, Bildschirmwackeln, Playalong: platziere sie über den Tab „Spezial“. Wenn du einen Untertitel oder ein Bild auswählst, erscheint „Text bearbeiten“ oder „Bild wählen“. Bilder werden über die Spuren gezeichnet, so breit wie der Block. Song Title und Song Artist gleiten während der Wiedergabe als Banner von links und rechts herein. Je höher du die Tonhöhe des Bildschirmwackelns stellst, desto stärker wackelt es.</li>
   <li>Spielanzeige (nur RHRE Web): platziere sie ganz unten im Tab „Spezial“. Solange der Block dauert, ersetzt sie das aktuelle Spiel oben links im Präsentationsmodus und in Videos durch ein Spiel deiner Wahl oder durch einen eigenen Namen und ein Bild, oder verbirgt es (sofort oder mit Ausblenden). Wenn du sie auswählst, erscheint „Anzeige ändern“. Ist in den Einstellungen „Spiel-Icons hinter den Spuren“ an, ändern sich auch die Icons hinter den Spuren. RHRE fresh ignoriert diesen Block beim Öffnen des Remixes.</li>
   <li>Eigene Sounds: füge im Tab „Eigene“ deine eigenen Audiodateien hinzu. Du kannst auch ganze Ordner aus dem customSounds-Ordner von RHRE fresh mit „+ Ordner hinzufügen“ hinzufügen (auf dem iPhone ab iOS 18.4; auf Android und anderen Geräten als .zip komprimieren und „+ .zip hinzufügen“ nutzen). data.json und icon.png werden auch unterstützt. Am Computer kannst du einen Ordner oder eine .zip auch einfach auf die Seite ziehen.</li>
@@ -882,7 +907,7 @@ export default {
   <li>„Musik wählen“ im Menü: füge mit „+ Lieder hinzufügen“ Lieder von diesem Gerät hinzu und wähle eins mit „Dieses Lied verwenden“ (Lieder werden nur auf diesem Gerät gespeichert).</li>
   <li>Wenn du das Tempo nicht kennst, nutze beim Wählen eines Lieds „Automatisch erkennen“, um Tempo und Tempowechsel automatisch zu finden, oder „Tempo messen“ im Menü und tippe im Takt mit. Die „Stärke der Erkennung“ geht von 1 bis 5: 1 setzt Tempowechsel nur dort, wo sich das Tempo deutlich ändert, höhere Zahlen korrigieren schon kleine Abweichungen von den Schlägen des Songs, und 5 setzt auf jeden Schlag einen Tempowechsel (für Songs mit schwankendem Tempo, etwa Live-Aufnahmen). Auch nach der Liedwahl kannst du es im Menü mit „Tempo automatisch erkennen“ erneut erkennen (der Musikstart wird wie bei der Liedwahl automatisch angepasst; das geht auch mit dem Lied eines Raums in „Gemeinsam bearbeiten“. Mit „Ausrichten ab“ auf Wiedergabestart wird nur ab dort ausgerichtet; Tempi davor und der Musikstart bleiben, wie sie sind).</li>
   <li>„Musikstartposition“ im Menü: gib die Sekunden ein oder nutze „Liedanfang auf Schlag 0 setzen“.</li>
-  <li>„Nur Audio exportieren“ im Menü macht aus deinem Remix eine reine Audiodatei (WAV).</li>
+  <li>„Nur Audio exportieren“ im Menü macht aus deinem Remix eine reine Audiodatei (WAV). Wähle bei „Beginnen bei“ Schlag 0 oder den Wiedergabestart (grüne Flagge) und drücke dann „Exportieren“.</li>
   <li>„Video exportieren“ im Menü macht aus dem Remix von Schlag 0 bis zum Ende ein mp4 im Stil des Präsentationsmodus. Die Wiedergabe startet nach 2 Sekunden (Größe und Flüssigkeit sind wählbar). Unter „Optionen“ kannst du mit Vorschau ab der Wiedergabestart-Flagge beginnen, zoomen, die Wartezeit vor der Wiedergabe ändern und auswählen, was angezeigt wird (aktuelles Spiel, Tempo usw., Untertitel, Blocknamen).</li>
   <li>„Neuigkeiten“ im Menü zeigt, was sich mit jedem Update geändert hat.</li>
 </ul>
@@ -890,7 +915,7 @@ export default {
 <ul>
   <li>Spielmodus (Menü): drücke im Takt zu den Playalong-Cues. Drücke ▶ zum Starten. Tipp- und Wisch-Cues nutzen den grünen Bereich unten („Touch-Bereich nach links/rechts“ wechselt die Seite). „Nachtmodus“ blendet die Spuren aus, und mit der „Perfekt-Herausforderung“ versuchst du, keinen einzigen Fehler zu machen.</li>
   <li>Tastatur: A = J, B = K, Steuerkreuz = W A S D oder Pfeiltasten (Leertaste spielt ab und stoppt).</li>
-  <li>Wenn sich das Timing verschoben anfühlt, passe in den Einstellungen den Timing-Ausgleich für Knöpfe und Touch an.</li>
+  <li>Wenn sich das Timing verschoben anfühlt, passe in den Einstellungen den Timing-Ausgleich für Knöpfe und Touch an. Mit „Nach Gehör einstellen“ drückst du einfach bei der 4 eines wiederholten „1, 2, 3, 4“, und der Ausgleich wird gemessen und eingestellt.</li>
   <li>Präsentationsmodus (Menü): blendet die obere und untere Leiste aus und zeigt nur die Spuren. Mit den Knöpfen oben rechts spielst du ab und stoppst, mit dem ✕ oben links kehrst du zurück. Während der Wiedergabe steht oben links das aktuelle Spiel.</li>
 </ul>
 <p><b>Gemeinsam bearbeiten</b></p>
@@ -910,7 +935,7 @@ export default {
   <li>Ein Raum verschwindet 2 Minuten, nachdem alle gegangen sind, oder nach 2 Stunden ohne Aktivität.</li>
   <li>Chat und alles andere in „Gemeinsam bearbeiten“ geschieht auf eigene Verantwortung der Nutzer. Der Autor sieht keine Chatnachrichten und kann keine Verantwortung für Probleme zwischen Nutzern übernehmen. Schreib nichts, woran man dich erkennen kann, etwa deinen Namen, deine Adresse oder Kontaktdaten. Wenn jemand Ärger macht, verlass den Raum oder lass ihn vom Gastgeber entfernen.</li>
 </ul>
-<p><b>Einstellungen (Zahnrad)</b>: wähle links im Menü einen Bereich: Sprache (Sprache der Oberfläche, Spielnamen, Sprache der Minispiele), Darstellung (Designfarben, Schriftart, Hintergrundbild), Editor (Play-Yan mit dem Metronom, gespeicherte Muster als Gruppe platzieren, Bildschirmverzögerung) und Playalong (Timing-Ausgleich). Spuranzahl, Tutorial und „Einen Remix machen“ findest du im Menü (≡).</p>
+<p><b>Einstellungen (Zahnrad)</b>: wähle links im Menü einen Bereich: Sprache (Sprache der Oberfläche, Spielnamen, Sprache der Minispiele), Darstellung (Designfarben, Schriftart, Hintergrundbild), Editor (Play-Yan mit dem Metronom, gespeicherte Muster als Gruppe platzieren, Bildschirmverzögerung) und Playalong (Timing-Ausgleich, nach Gehör einstellen). Spuranzahl, Tutorial und „Einen Remix machen“ findest du im Menü (≡).</p>
 <p>Noch nicht verfügbar: Pitch Bend, Maßband (Remixe, die so etwas enthalten, lassen sich öffnen, aber ohne Wirkung), Export als MP3 und andere Formate, MIDI-Import.</p>
 <p><b>Wie eine App nutzen</b>: auf dem iPhone in Safari auf Teilen → „Zum Home-Bildschirm“ tippen. Auf Android in Chrome „App installieren“ wählen oder die Android-App von GitHub nutzen. In der App auf dem Startbildschirm und in der Android-App funktionieren Minispiele, die du einmal benutzt hast, auch offline.</p>
 <p class="note">Diese Seite zählt Besuche mit GoatCounter. Sie verwendet keine Cookies und sammelt nichts, was dich identifiziert.</p>

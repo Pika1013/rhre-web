@@ -95,6 +95,7 @@ class Model {
     this.db = db;
     this.durCache = new Map();
     this.repitchCache = new Map();
+    this.heightCache = new Map();
   }
 
   options(o) {
@@ -146,6 +147,7 @@ class Model {
   clearCaches() {
     this.durCache.clear();
     this.repitchCache.clear();
+    this.heightCache.clear();
   }
 
   hasSound(o) {
@@ -166,11 +168,22 @@ class Model {
     }
   }
 
-  // 新しく置くときの高さ（トラック数）
+  // 新しく置くときの高さ（トラック数）。
+  // 中にパターンがあれば、その段も数える（RHRE fresh の PatternEntity と同じ。v1.27.4。
+  // 前は中の段を数えず、組み立て（Wii）の 8 bounces などで、中の音がブロックの上にはみ出していた）。
+  // ランダムなども、中身が何段もあるときはその高さにする（RHRE fresh では 1 段のままはみ出す。漫才のランダムのフレーズ）
   height(o, trackCount) {
     if (o.type === 'endEntity') return trackCount;
     if (o.type === 'cue' || o.type === 'multiCue' || !isMulti(o)) return 1;
-    return 1 + Math.max(0, ...this.options(o).map((c) => Number(c.track || 0)));
+    if (this.heightCache.has(o.id)) return this.heightCache.get(o.id);
+    this.heightCache.set(o.id, 1); // 循環参照よけ
+    let h = 1;
+    for (const c of this.options(o)) {
+      const co = this.db.get(c.id);
+      h = Math.max(h, Number(c.track || 0) + (co ? this.height(co, trackCount) : 1));
+    }
+    this.heightCache.set(o.id, h);
+    return h;
   }
 
   defaultWidth(o) {
@@ -481,6 +494,9 @@ export class Remix {
     ent.type = o ? o.type : 'missing';
     ent.name = o ? cleanName(o.name) : ent.id;
     ent.game = o?.game || null;
+    // 前のバージョン（v1.27.3 まで）で置いたブロックは、中のパターンの段を数えていない高さのことがある。
+    // 中の音がはみ出さないように、足りない分だけ高くする（トラックが足りなければ rebuild で増やす）
+    if (o && o.type !== 'endEntity') ent.height = Math.max(ent.height, this.model.height(o, this.trackCount));
     ent.leaves = [];
     if (o) this.model.expand(o, ent.beat, ent.track, ent.width, ent.semitone, ent.volume / 100, () => 0, ent.leaves, { stopAtEnd: ent.stopAtEnd });
     ent.minBeat = Math.min(ent.beat, ...ent.leaves.map((l) => l.beat));
@@ -504,6 +520,12 @@ export class Remix {
       lastBeat = Math.max(lastBeat, ent.maxBeat);
     }
     this.entities.sort((a, b) => a.beat - b.beat || a.track - b.track);
+    // 高くしたブロックがトラックからはみ出すときは、トラックを増やす（終わりのブロックの高さも合わせる）
+    const need = this.tracksNeeded();
+    if (need > this.trackCount) {
+      this.trackCount = need;
+      for (const e of this.entities) if (e.type === 'endEntity') { e.height = need; e.track = 0; }
+    }
     this.endBeat = endBeat ?? lastBeat;
     this.hasEndEntity = endBeat != null;
     this.durationSec = this.tempo.b2s(this.endBeat);

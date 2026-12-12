@@ -1,13 +1,14 @@
-import { loadRemix, loadRemixJSON, emptyRemixJSON, cleanName, isMulti, DEFAULT_DB_COMMIT, TempoMap, subtitleKind } from './remix.js?v=27';
+import { loadRemix, loadRemixJSON, emptyRemixJSON, cleanName, isMulti, DEFAULT_DB_COMMIT, TempoMap, subtitleKind } from './remix.js?v=28';
 import { analyzeTempo, tempoPlan, placeExactPlan, placeFromPosition } from './tempo.js?v=5';
 import { AudioEngine, Player, Previewer, renderWav, renderMix, mixEndSec, detectOnset, rhreMusicLeadIn, stretchedBuffer } from './audio.js?v=31';
 import { customRegistry, gameFromJSON, parseLenientJSON } from './db.js?v=13';
-import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=81';
-import { EditorView, fmtTime, LABELS, applyTheme, FONT, setCanvasFont, loadIcon } from './view.js?v=50';
+import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=84';
+import { EditorView, fmtTime, LABELS, applyTheme, FONT, setCanvasFont, loadIcon } from './view.js?v=51';
 import { makeZip, readZip } from './zip.js?v=6';
 import { PLAYALONG_GAME_ID, PlayalongJudge, WINDOW } from './playalong.js?v=4';
+import { openCalibration } from './calib.js?v=2';
 import { canRenderFast, canRecord, renderVideoFast, recordVideoRealtime, makeVideoPreview } from './video.js?v=12';
-import { CHANGELOG } from './changelog.js?v=74';
+import { CHANGELOG } from './changelog.js?v=78';
 import { GAME_NAMES_JA } from './gamenames.js?v=2';
 import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=12';
 import { SongShare, songHash, canShareSongs } from './songshare.js?v=1';
@@ -17,7 +18,7 @@ import { DISPLAY_GAME_ID, DISPLAY_TYPE, DISPLAY_KEY, displayOf } from './gamedis
 // みんなで編集のリンク（?room=合言葉）で開いたときの合言葉。iPhone の「ホーム画面に追加」の案内にも出す
 const LINK_ROOM = (() => { const c = cleanRoomCode(new URLSearchParams(location.search).get('room')); return isRoomCode(c) ? c : ''; })();
 
-const VERSION = '1.27.3';
+const VERSION = '1.28.0';
 const t2 = t; // ループの変数名 t と重ならないように
 const CUSTOM_GAME_ID = 'custom_web';
 const $ = (id) => document.getElementById(id);
@@ -161,7 +162,13 @@ const view = new EditorView($('view'), {
     view.dirty = true;
     scheduleAutosave();
   },
-  onMarkerTap: (beat, snapped, tol) => { if (!playMode) openMarker(beat, snapped, tol); },
+  onMarkerTap: (beat, snapped, tol, additive) => {
+    if (playMode) return;
+    // 複数選択中（マウスは Shift）にテンポの印をタップ → 選ぶ・外す（v1.28.0）
+    const tk = (multiSelect || additive) && remix && !presenting ? remix.near(remix.tempoTrackers, beat, tol) : null;
+    if (tk) { toggleTempoSel(tk.beat); return; }
+    openMarker(beat, snapped, tol);
+  },
   onMarkerGrab: (kind) => setStatus(t(kind === 'tempo' ? 'テンポの印をつかみました。左右に動かしてください' : '音量の印をつかみました。左右に動かしてください')),
   validateMarkerMove: (kind, from, to) => !!remix && !(kind === 'tempo' ? remix.tempoTrackers : remix.musicVolumes)
     .some((m) => Math.abs(m.beat - to) < 1e-6 && Math.abs(m.beat - from) > 1e-6),
@@ -170,16 +177,21 @@ const view = new EditorView($('view'), {
   isMultiSelect: () => multiSelect,
   onBoxStart: () => { multiSelect = true; updateCtxbar(); setStatus(t('範囲を指でなぞって選んでください')); },
   onBoxSelect: (hits, additive, opts = {}) => {
-    if (!additive) view.selection.clear();
+    if (!additive) { view.selection.clear(); view.tempoSel.clear(); }
+    // 枠がテンポの段に届いていれば、その範囲のテンポの変更も（v1.28.0）
+    for (const b of opts.tempos || []) {
+      const had = view.isTempoSelected(b);
+      if (opts.invert && had) dropTempoSel(b); else if (!had) view.tempoSel.add(b);
+    }
     // 一部に触れたまとまりは全部。マウスで Ctrl を押していれば反転（選んでいるものは外す）
     const all = new Set();
     for (const h of hits) for (const m of groupMembers(h)) all.add(m);
     for (const m of all) { if (opts.invert && view.selection.has(m)) view.selection.delete(m); else view.selection.add(m); }
     // 指の範囲選択は、続けて選べる「複数選択」にする。マウスは RHRE fresh と同じく、次のクリックで選び直す
-    if (hits.length && !opts.mouse) multiSelect = true;
+    if ((hits.length || opts.tempos?.length) && !opts.mouse) multiSelect = true;
     view.dirty = true;
     updateCtxbar();
-    setStatus(t('{n} 個を選択中', { n: view.selection.size }));
+    setStatus(selectionText());
   },
   textureImage: (ent) => textureImages.get(ent.extra?.texHash) || null,
   displayLabel: (ent) => displayLabelOf(ent),
@@ -555,23 +567,99 @@ function selectEntity(ent, additive) {
   if (!remix) return;
   const sel = view.selection;
   if (!ent) {
-    if (!multiSelect && !additive) sel.clear();
+    if (!multiSelect && !additive) { sel.clear(); view.tempoSel.clear(); }
   } else if (multiSelect || additive) {
     const mem = groupMembers(ent); // まとまりは全部いっしょに選ぶ・外す
     if (sel.has(ent)) for (const m of mem) sel.delete(m); else for (const m of mem) sel.add(m);
   } else {
     sel.clear();
+    view.tempoSel.clear();
     for (const m of groupMembers(ent)) sel.add(m);
   }
   view.dirty = true;
   updateCtxbar();
-  if (sel.size === 1) {
+  if (sel.size === 1 && view.tempoSel.size) setStatus(selectionText());
+  else if (sel.size === 1) {
     const e = [...sel][0];
     setStatus(describe(e));
     if (!armed && e.game && !e.game.id.startsWith('special') && e.game.id !== DISPLAY_GAME_ID) showGameList(e.game, e.o);
-  } else if (sel.size > 1) setStatus(selectedWholeGroup() ? t('まとまり（{n} 個）を選択中', { n: sel.size }) : t('{n} 個を選択中', { n: sel.size }));
+  } else if (sel.size > 1 && !view.tempoSel.size) setStatus(selectedWholeGroup() ? t('まとまり（{n} 個）を選択中', { n: sel.size }) : t('{n} 個を選択中', { n: sel.size }));
+  else if (sel.size > 1 || view.tempoSel.size) setStatus(selectionText());
   else setStatus(armed ? armHint() : summaryText());
 }
+
+// ---------------------------------------------------------------- テンポの変更を複数選ぶ（v1.28.0）
+// 本人「強さ 5 で自動検出したあと、スウィングをつけたい。テンポを複数選択できるようにして」。
+// 選び方：範囲選択の枠をテンポの段まで広げる／テンポの段の空いている所を長押し（マウスはドラッグ）してなぞる／
+// 複数選択中（マウスは Shift）に印をタップ。編集バーの「テンポ N 個」で、スウィングをまとめて変える・まとめて削除
+function selectedTempos() {
+  if (!remix) return [];
+  return remix.tempoTrackers.filter((tk) => view.isTempoSelected(tk.beat));
+}
+// 消えた印（元に戻す・削除・動かしたもの）は選択から外す
+function pruneTempoSel() {
+  if (!remix) { view.tempoSel.clear(); return; }
+  for (const b of [...view.tempoSel]) if (!remix.tempoTrackers.some((tk) => Math.abs(tk.beat - b) < 1e-6)) view.tempoSel.delete(b);
+}
+function dropTempoSel(beat) { for (const b of [...view.tempoSel]) if (Math.abs(b - beat) < 1e-6) view.tempoSel.delete(b); }
+function selectionText() {
+  const n = view.selection.size, m = view.tempoSel.size;
+  if (n && m) return t('ブロック {n} 個・テンポの変更 {m} 個を選択中', { n, m });
+  if (m) return t('テンポの変更 {m} 個を選択中', { m });
+  return n ? t('{n} 個を選択中', { n }) : summaryText();
+}
+function toggleTempoSel(beat) {
+  if (view.isTempoSelected(beat)) dropTempoSel(beat); else view.tempoSel.add(beat);
+  multiSelect = true;
+  view.dirty = true;
+  updateCtxbar();
+  setStatus(selectionText());
+}
+const fmtBeatShort = (b) => String(+(+b).toFixed(3));
+function openTempoMulti() {
+  pruneTempoSel();
+  const list = selectedTempos();
+  if (!list.length) { updateCtxbar(); return; }
+  if (mode === 'playing') { toast(t('再生中は編集できません。■ で止めてから編集してください。'), 2500, 'info'); return; }
+  const a = list[0].beat, b = list[list.length - 1].beat;
+  $('tempoMultiInfo').textContent = list.length === 1
+    ? t('選んだテンポの変更：1 個（拍 {a}）', { a: fmtBeatShort(a) })
+    : t('選んだテンポの変更：{n} 個（拍 {a}〜{b}）', { n: list.length, a: fmtBeatShort(a), b: fmtBeatShort(b) });
+  // みんな同じならその値、ばらばらなら「そのまま」
+  const ratios = new Set(list.map((tk) => { const r = Number(tk.swingRatio); return [50, 60, 67, 75].includes(r) ? String(r) : 'keep'; }));
+  const divs = new Set(list.map((tk) => (Number(tk.swingDivision) === 0.5 ? '0.5' : '1')));
+  $('tmSwing').value = ratios.size === 1 ? [...ratios][0] : 'keep';
+  $('tmSwingDiv').value = divs.size === 1 ? [...divs][0] : 'keep';
+  $('tmDel').disabled = !list.some((tk) => !(tk.isImmutable || Math.abs(tk.beat) < 1e-6));
+  $('tempoMultiModal').hidden = false;
+}
+$('tmOk').addEventListener('click', () => {
+  const list = selectedTempos();
+  const r = $('tmSwing').value, dv = $('tmSwingDiv').value;
+  $('tempoMultiModal').hidden = true;
+  if (!list.length || (r === 'keep' && dv === 'keep')) return;
+  const beats = list.map((tk) => tk.beat);
+  if (edit(() => {
+    for (const tk of remix.tempoTrackers) {
+      if (!beats.some((b) => Math.abs(b - tk.beat) < 1e-6)) continue;
+      if (r !== 'keep') tk.swingRatio = Number(r);
+      if (dv !== 'keep') tk.swingDivision = Number(dv);
+    }
+  })) setStatus(t('テンポの変更 {n} 個のスウィングを変えました（元に戻すボタンで戻せます）', { n: beats.length }));
+});
+$('tmDel').addEventListener('click', () => {
+  const list = selectedTempos().filter((tk) => !(tk.isImmutable || Math.abs(tk.beat) < 1e-6));
+  $('tempoMultiModal').hidden = true;
+  if (!list.length) return;
+  const beats = list.map((tk) => tk.beat);
+  if (edit(() => { for (const b of beats) remix.removeTempo(b); })) {
+    for (const b of beats) dropTempoSel(b);
+    view.dirty = true;
+    updateCtxbar();
+    setStatus(t('テンポの変更を {n} 個削除しました（元に戻すボタンで戻せます）', { n: beats.length }));
+  }
+});
+$('tmCancel').addEventListener('click', () => { $('tempoMultiModal').hidden = true; });
 
 function placeAt(o, beat, track) {
   if (!o || !remix) return false;
@@ -856,29 +944,33 @@ function updateCtxbar() {
   const sel = [...view.selection];
   // 保存したパターンを置こうとしているときは、一覧から置くときと同じく編集バーを出さない
   const pasting = pasteArmed && !pasteSrc?.uuid;
-  if (!sel.length && !multiSelect && !pasting) { show(false); return; }
+  pruneTempoSel();
+  const tsel = view.tempoSel.size;
+  if (!sel.length && !multiSelect && !pasting && !tsel) { show(false); return; }
   const one = sel.length === 1 ? sel[0] : null;
   // 再生中も編集バーは出したまま（右端の再生・一時停止・停止を使えるように）。編集のボタンだけ押せなくする
   const playing = mode === 'playing';
   const dis = sel.length && !playing ? '' : ' disabled';
   const grp = (html) => `<span class="grp">${html}</span>`;
   const btn = (c, icon, label, extra = '') => `<button class="tb${extra}" data-c="${c}" title="${esc(t(label))}" aria-label="${esc(t(label))}"${dis}>${icon}</button>`;
-  let html = grp(`<button class="tb" data-c="clear" title="${esc(t('選択をやめる'))}" aria-label="${esc(t('選択をやめる'))}">${ICON.close}</button><span class="lbl">${sel.length}${t('個') === '個' ? '個' : ' ' + t('個')}</span>`)
+  const cnt = sel.length || !tsel ? `<span class="lbl">${sel.length}${t('個') === '個' ? '個' : ' ' + t('個')}</span>` : '';
+  let html = grp(`<button class="tb" data-c="clear" title="${esc(t('選択をやめる'))}" aria-label="${esc(t('選択をやめる'))}">${ICON.close}</button>${cnt}`)
     + grp(`<button class="tb" data-c="undo" title="${esc(t('元に戻す'))}" aria-label="${esc(t('元に戻す'))}"${undoStack.length && !playing ? '' : ' disabled'}>${ICON.undo}</button>`
       + `<button class="tb" data-c="redo" title="${esc(t('やり直す'))}" aria-label="${esc(t('やり直す'))}"${redoStack.length && !playing ? '' : ' disabled'}>${ICON.redo}</button>`)
     + grp(btn('del', ICON.trash, '削除', ' danger') + btn('dup', ICON.copy, '複製') + `<button class="tb" data-c="more" title="${esc(t('その他の操作'))}" aria-label="${esc(t('その他の操作'))}">${ICON.more}</button>`)
-    + grp(`<button class="txtbtn${multiSelect ? ' on' : ''}" data-c="multi" aria-pressed="${multiSelect}">${esc(t('複数選択'))}</button>`);
+    + grp(`<button class="txtbtn${multiSelect ? ' on' : ''}" data-c="multi" aria-pressed="${multiSelect}">${esc(t('複数選択'))}</button>`)
+    + (tsel ? grp(`<button class="txtbtn tempo-sel" data-c="tempos"${playing ? ' disabled' : ''}>${esc(t('テンポ {n} 個', { n: tsel }))}</button>`) : '');
   // 字幕・画像を1つ選んでいるときは、それ専用のボタン
   if (one?.type === 'subtitleEntity') html += grp(`<button class="txtbtn" data-c="text"${playing ? ' disabled' : ''}>${esc(t('文字を編集'))}</button>`);
   if (one?.type === 'textureEntity') html += grp(`<button class="txtbtn" data-c="image"${playing ? ' disabled' : ''}>${esc(t('画像を選ぶ'))}</button>`);
   if (one?.type === DISPLAY_TYPE) html += grp(`<button class="txtbtn" data-c="display"${playing ? ' disabled' : ''}>${esc(t('表示を変える'))}</button>`);
   // 音程・音量は、変えられるブロックがあるときだけ
-  if (!sel.length || sel.some((e) => remix.canRepitch(e))) {
+  if ((!sel.length && !tsel) || sel.some((e) => remix.canRepitch(e))) {
     // 画面揺れは、音程ではなく揺れの強さを % で（RHRE fresh の ShakeEntity.getTextForSemitone）
     const semi = !one ? '…' : one.type === 'shakeEntity' ? `${Math.round(2 ** (one.semitone / 12) * 100)}%` : one.semitone > 0 ? `+${one.semitone}` : `${one.semitone}`;
     html += grp(`<span class="hint">${esc(t('音程'))}</span>${btn('semi-', ICON.minus, '音程')}<span class="val"><small>${esc(t('音程'))}</small>${semi}</span>${btn('semi+', ICON.plus, '音程')}`);
   }
-  if (!sel.length || sel.some((e) => remix.hasVolume(e))) {
+  if ((!sel.length && !tsel) || sel.some((e) => remix.hasVolume(e))) {
     const vol = one ? `${one.volume}%` : '…';
     html += grp(`<span class="hint">${esc(t('音量'))}</span>${btn('vol-', ICON.minus, '音量')}<span class="val"><small>${esc(t('音量'))}</small>${vol}</span>${btn('vol+', ICON.plus, '音量')}`);
   }
@@ -927,7 +1019,8 @@ $('ctxbar').addEventListener('click', (e) => {
     case 'text': openTextEditor([...view.selection][0]); break;
     case 'image': pickTexture([...view.selection][0]); break;
     case 'display': openDisplayEditor([...view.selection][0]); break;
-    case 'clear': multiSelect = false; pasteArmed = false; view.selection.clear(); view.dirty = true; if (armed) setArmed(null); else { view.armed = null; updateCtxbar(); setStatus(summaryText()); } break;
+    case 'tempos': openTempoMulti(); break;
+    case 'clear': multiSelect = false; pasteArmed = false; view.selection.clear(); view.tempoSel.clear(); view.dirty = true; if (armed) setArmed(null); else { view.armed = null; updateCtxbar(); setStatus(summaryText()); } break;
   }
 });
 
@@ -2319,14 +2412,57 @@ $('settingsClose').addEventListener('click', () => { $('settingsModal').hidden =
 $('helpClose').addEventListener('click', () => { $('helpModal').hidden = true; });
 
 let exportUrl = null;
-async function exportWav() {
+let exportBusy = false;
+// 始める所（v1.28.0）：書き出す前に選ぶ。settings.wavFrom（'zero'＝0 拍目から・'flag'＝再生開始位置〈緑の旗〉から）。
+// はじめは 'flag'（v1.27.3 までと同じ）。選んだ方を覚えておく
+const wavFrom = () => (settings.wavFrom === 'zero' ? 'zero' : 'flag');
+const wavFromSec = () => remix.tempo.b2s(wavFrom() === 'zero' ? 0 : remix.playbackStart);
+function renderExportFrom() {
+  const v = wavFrom();
+  for (const b of $('exportFrom').children) {
+    const on = b.dataset.v === v;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', String(on));
+    b.disabled = exportBusy;
+  }
+}
+// 書き出す前の画面（選んだ所から最後までの長さを出す）
+function showExportReady() {
+  renderExportFrom();
+  const from = wavFromSec();
+  const len = mixEndSec(remix) - from;
+  const ok = len > 1e-6;
+  $('exportSave').hidden = true;
+  $('exportStart').hidden = false;
+  $('exportStart').disabled = !ok;
+  $('exportBarWrap').hidden = true;
+  $('exportBar').style.width = '0%';
+  $('exportMsg').textContent = !ok
+    ? t('再生開始位置（緑の旗）が、リミックスの終わりより後にあります。「0 拍目から」を選ぶか、緑の旗を前に動かしてください。')
+    : wavFrom() === 'zero'
+      ? t('0 拍目から最後まで（{len}）を書き出します。', { len: fmtTime(len) })
+      : t('再生開始位置（{from}）から最後まで（{len}）を書き出します。', { from: fmtTime(from), len: fmtTime(len) });
+}
+function exportWav() {
   if (!remix) return;
   if (mode === 'playing') pause();
   $('exportModal').hidden = false;
+  if (!exportBusy) showExportReady();
+}
+async function startExportWav() {
+  if (!remix || exportBusy) return;
+  const from = wavFromSec();
+  const len = mixEndSec(remix) - from;
+  if (!(len > 1e-6)) return;
+  exportBusy = true;
+  renderExportFrom();
+  $('exportStart').hidden = true;
   $('exportSave').hidden = true;
+  $('exportBarWrap').hidden = false;
   $('exportBar').style.width = '10%';
-  const from = remix.tempo.b2s(remix.playbackStart);
-  $('exportMsg').textContent = t('再生開始位置（{from}）から最後まで、{len} を書き出しています…', { from: fmtTime(from), len: fmtTime(mixEndSec(remix) - from) });
+  $('exportMsg').textContent = wavFrom() === 'zero'
+    ? t('0 拍目から最後まで、{len} を書き出しています…', { len: fmtTime(len) })
+    : t('再生開始位置（{from}）から最後まで、{len} を書き出しています…', { from: fmtTime(from), len: fmtTime(len) });
   try {
     await engine.loadSounds([...remix.allSoundCues().keys()], remix.db);
     const blob = await renderWav(engine, remix, musicBuf, from);
@@ -2340,9 +2476,21 @@ async function exportWav() {
     $('exportMsg').textContent = t('書き出しました（{mb} MB）。下のボタンで保存できます。', { mb: (blob.size / 1048576).toFixed(1) });
     guideOnExport();
   } catch (e) {
+    $('exportStart').hidden = false;
     $('exportMsg').textContent = t('書き出しに失敗しました: {e}', { e: e.message });
+  } finally {
+    exportBusy = false;
+    renderExportFrom();
   }
 }
+$('exportStart').addEventListener('click', startExportWav);
+$('exportFrom').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-v]');
+  if (!b || exportBusy || !remix) return;
+  settings.wavFrom = b.dataset.v === 'zero' ? 'zero' : 'flag';
+  saveSettings();
+  showExportReady();
+});
 $('exportClose').addEventListener('click', () => { $('exportModal').hidden = true; });
 
 // ---------------------------------------------------------------- 動画で書き出す
@@ -2781,7 +2929,7 @@ window.addEventListener('keydown', (e) => {
     wheelMode = wheelMode === 'pitch' ? 'volume' : 'pitch';
     setStatus(t(wheelMode === 'pitch' ? 'ホイールで音程を変えます（Tab で音量に切り替え）' : 'ホイールで音量を変えます（Tab で音程に切り替え）'));
   }
-  else if (e.key === 'Escape') { if (presenting) stopPresentation(); else if (pasteArmed) { pasteArmed = false; view.armed = null; updateCtxbar(); setStatus(summaryText()); } else if (armed) setArmed(null); else { multiSelect = false; view.selection.clear(); view.dirty = true; updateCtxbar(); } }
+  else if (e.key === 'Escape') { if (presenting) stopPresentation(); else if (pasteArmed) { pasteArmed = false; view.armed = null; updateCtxbar(); setStatus(summaryText()); } else if (armed) setArmed(null); else { multiSelect = false; view.selection.clear(); view.tempoSel.clear(); view.dirty = true; updateCtxbar(); } }
 });
 window.addEventListener('keyup', (e) => {
   if (e.code === 'KeyA' || e.code === 'ArrowLeft') keyHeld.left = false;
@@ -5513,7 +5661,7 @@ window.addEventListener('resize', () => { if (guide.on) requestAnimationFrame(po
   const X_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   const CLOSERS = {
     menuModal: '[data-act="close"]', markerModal: '#markerCancel', textModal: '#textCancel', saveNameModal: '#saveNameCancel',
-    tracksModal: '#tracksCancel', patternModal: '#patternCancel', iconModal: '#iconCancel', displayModal: '#dispClose', musicModal: '#musicCancel', confirmModal: '#confirmCancel', exportModal: '#exportClose',
+    tracksModal: '#tracksCancel', patternModal: '#patternCancel', iconModal: '#iconCancel', displayModal: '#dispClose', tempoMultiModal: '#tmCancel', musicModal: '#musicCancel', confirmModal: '#confirmCancel', exportModal: '#exportClose',
     saveModal: '#saveClose', settingsModal: '#settingsClose', helpModal: '#helpClose', videoModal: '#videoClose', videoOptModal: '#voClose', newsModal: '#newsClose',
     songModal: '#songCancel', roomModal: '#roomClose', tempoAskModal: '#tempoAskSkip', tapTempoModal: '#tapClose', errModal: '#errOk', keysModal: '#keysOk', editKeysModal: '#editKeysClose',
   };
@@ -5815,6 +5963,23 @@ $('paOffset').addEventListener('input', () => { settings.paOffset = Number($('pa
 $('paOffset').addEventListener('change', () => saveSettings());
 $('paTouchOffset').addEventListener('input', () => { settings.paTouchOffset = Number($('paTouchOffset').value); $('paTouchOffsetVal').textContent = `${settings.paTouchOffset}ms`; });
 $('paTouchOffset').addEventListener('change', () => saveSettings());
+// 音を聞いて合わせる（v1.28.0）：画面いっぱいのウィンドウで「1・2・3・4」を鳴らし、4 に合わせて押してもらって、ずれを測る（js/calib.js）
+function startCalibration(kind) {
+  engine.unlock(); // iPhone ではタップの中で音を有効にする（await より前）
+  if (mode === 'playing') stopPlayback();
+  const key = kind === 'touch' ? 'paTouchOffset' : 'paOffset';
+  openCalibration({
+    engine, kind, visualLag,
+    onDone: (ms) => {
+      settings[key] = ms;
+      saveSettings();
+      $(key).value = String(ms);
+      $(`${key}Val`).textContent = `${ms}ms`;
+    },
+  });
+}
+$('paCalib').addEventListener('click', () => startCalibration('button'));
+$('paTouchCalib').addEventListener('click', () => startCalibration('touch'));
 $('bgPick').addEventListener('click', () => $('bgInput').click());
 $('bgInput').addEventListener('change', async (e) => {
   const f = e.target.files?.[0];

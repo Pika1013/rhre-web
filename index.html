@@ -810,6 +810,46 @@
   #keysRows .keys { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
   #keysRows .or { color: #9a9a9a; font-size: 13px; }
   #keysNote { font-size: 13px !important; color: #ffd27a !important; }
+  /* 音を聞いて合わせるタイミング調整（v1.28.0）：画面いっぱいのウィンドウ。中身は 16:9 の枠に置き、大きさは枠の幅・高さ（cqw・cqh）で決める。
+     並びと色は、本人の希望でリズムゲームのテレビの調整画面に似せた（上に 1〜4 の丸、下に文の枠、紺のグラデーション） */
+  #calibModal {
+    display: block; z-index: 45; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none;
+    background: linear-gradient(#00002e 0%, #000061 50%, #00007c 87%, #00007e 100%); color: #d8daff;
+  }
+  #calibStage {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); container-type: size; outline: none;
+    width: min(100vw, 177.78vh); height: min(56.25vw, 100vh);
+    width: min(100vw, 177.78dvh); height: min(56.25vw, 100dvh);
+  }
+  #calibX {
+    position: absolute; z-index: 2; width: 36px; height: 36px; padding: 0; display: grid; place-items: center; cursor: pointer;
+    top: calc(env(safe-area-inset-top, 0px) + 8px); left: calc(env(safe-area-inset-left, 0px) + 8px);
+    border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 50%; background: rgba(0, 0, 0, 0.45);
+  }
+  #calibX svg { width: 16px; height: 16px; stroke: #fff; stroke-width: 2.6; fill: none; stroke-linecap: round; }
+  #calibHead { position: absolute; left: 0; right: 0; top: 8cqh; text-align: center; pointer-events: none; }
+  #calibTitle { font: 700 max(13px, 3.2cqh) var(--font); color: #d8daff; }
+  #calibHint { margin-top: 0.5em; font: 500 max(11px, 2.5cqh) var(--font); color: #9196d8; }
+  #calibNums .cn {
+    position: absolute; top: 37cqh; width: 8.7cqh; height: 8.7cqh; margin: -4.35cqh 0 0 -4.35cqh; border-radius: 50%;
+    display: grid; place-items: center; background: #47931e; color: #00001f;
+    font: 800 6.4cqh/1 'M PLUS Rounded 1c', var(--font); pointer-events: none;
+  }
+  #calibNums .cn.four { background: #924993; }
+  #calibBox {
+    position: absolute; left: 12.5cqw; right: 12.5cqw; top: 66.4cqh; bottom: 5.2cqh; box-sizing: border-box; padding: 0 4cqw;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; background: #00002f;
+  }
+  #calibText { margin: 0; font: 500 max(14px, 3.7cqh)/1.65 var(--font); color: #d8daff; white-space: pre-line; word-break: auto-phrase; }
+  #calibText .kb { width: 1.35em; height: 1.35em; font-size: 0.85em; margin: 0 0.15em; vertical-align: 0.05em; }
+  #calibSub { margin: 0.4em 0 0; font: 500 max(12px, 2.8cqh) var(--font); color: #9196d8; }
+  #calibNext { position: absolute; right: 2.4cqw; bottom: 2.4cqh; font-size: max(11px, 3cqh); color: #d8daff; animation: calibBlink 0.9s steps(2, jump-none) infinite; }
+  @keyframes calibBlink { from { opacity: 1; } to { opacity: 0.15; } }
+  #calibA {
+    position: absolute; right: 2.6cqw; bottom: 9cqh; width: min(9cqw, 17cqh, 104px); aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%;
+    background: #d64640; color: #fff; font: 900 min(4.2cqw, 8cqh, 48px) var(--font); box-shadow: 0 5px 0 #8a2420; cursor: pointer;
+  }
+  #calibA.down-now { transform: translateY(4px); box-shadow: 0 1px 0 #8a2420; filter: brightness(1.12); }
   /* 編集のキーボードの操作の一覧（メニュー） */
   #editKeysModal .card { width: min(640px, calc(100% - 40px)); }
   #editKeysRows { display: grid; grid-template-columns: fit-content(48%) 1fr; gap: 7px 14px; align-items: center; margin: 8px 0 10px; font-size: 14px; }
@@ -1358,6 +1398,23 @@
   </div>
 </div>
 
+<div class="modal" id="tempoMultiModal" hidden>
+  <div class="card">
+    <h2>テンポの変更をまとめて変える</h2>
+    <p id="tempoMultiInfo"></p>
+    <div class="field"><label for="tmSwing">スウィング</label>
+      <select id="tmSwing"><option value="keep">そのまま</option><option value="50">なし</option><option value="60">軽め</option><option value="67">スウィング</option><option value="75">強め</option></select>
+      <select id="tmSwingDiv" aria-label="音符"><option value="keep">そのまま</option><option value="1">8分</option><option value="0.5">16分</option></select>
+    </div>
+    <p class="note">スウィングは、そのテンポの変更から次のテンポの変更までにかかります。最初のテンポは削除できません。</p>
+    <div class="row">
+      <button class="btn primary" id="tmOk">決定</button>
+      <button class="btn danger" id="tmDel">削除</button>
+      <button class="btn" id="tmCancel">やめる</button>
+    </div>
+  </div>
+</div>
+
 <div id="knockBox" hidden></div>
 
 <!-- 新しい機能のお知らせ（左上のメニューのボタンの下に、一度だけ） -->
@@ -1477,9 +1534,11 @@
 <div class="modal" id="exportModal" hidden>
   <div class="card">
     <h2>音声のみ書き出す</h2>
-    <p id="exportMsg">再生開始位置（緑の旗）から最後までを書き出します。</p>
-    <div class="bar"><div id="exportBar"></div></div>
+    <div class="field tempo-str"><span>始める所</span><div class="seg" id="exportFrom" role="group" aria-label="始める所"><button type="button" data-v="zero">0 拍目から</button><button type="button" data-v="flag">再生開始位置から</button></div></div>
+    <p id="exportMsg"></p>
+    <div class="bar" id="exportBarWrap" hidden><div id="exportBar"></div></div>
     <div class="row">
+      <button class="btn primary" id="exportStart" type="button">書き出す</button>
       <a class="btn primary" id="exportSave" hidden>WAVを保存</a>
       <button class="btn" id="exportClose">閉じる</button>
     </div>
@@ -1550,6 +1609,15 @@
     <p id="keysNote">RHRE fresh と同じ配置です。A ボタンは J キーです。A キーは十字の左になるので気をつけてください。</p>
     <p class="hint">この案内は、プレイモードの下の段にあるキーの説明を押すと、いつでも見られます。</p>
     <div class="row"><button class="btn primary" id="keysOk">閉じる</button></div>
+  </div>
+</div>
+<div class="modal" id="calibModal" hidden role="dialog" aria-labelledby="calibTitle">
+  <button id="calibX" type="button" title="閉じる" aria-label="閉じる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div id="calibStage" tabindex="-1">
+    <div id="calibHead"><div id="calibTitle"></div><div id="calibHint"></div></div>
+    <div id="calibNums"><span class="cn" style="left: 31.25cqw">1</span><span class="cn" style="left: 43.75cqw">2</span><span class="cn" style="left: 56.25cqw">3</span><span class="cn four" style="left: 68.75cqw">4</span></div>
+    <div id="calibBox"><p id="calibText"></p><p id="calibSub" hidden></p><span id="calibNext" hidden aria-hidden="true">▼</span></div>
+    <button id="calibA" type="button" aria-label="A">A</button>
   </div>
 </div>
 <div class="modal" id="editKeysModal" hidden role="dialog" aria-labelledby="editKeysTitle">
@@ -1673,10 +1741,12 @@
             <div class="set-text"><label for="paOffset">ボタンのタイミング調整</label></div>
             <div class="set-range"><input type="range" id="paOffset" min="-300" max="300" step="10" value="0"><span id="paOffsetVal" class="range-val">0ms</span></div>
           </div>
+          <div class="row tight"><button class="btn" id="paCalib" type="button">音を聞いて合わせる</button></div>
           <div class="set-item">
             <div class="set-text"><label for="paTouchOffset">タッチのタイミング調整</label></div>
             <div class="set-range"><input type="range" id="paTouchOffset" min="-300" max="300" step="10" value="0"><span id="paTouchOffsetVal" class="range-val">0ms</span></div>
           </div>
+          <div class="row tight"><button class="btn" id="paTouchCalib" type="button">音を聞いて合わせる</button></div>
           <p class="set-note">音が遅れて聞こえる（Bluetooth イヤホンなど）ときはプラスにします。パソコンのキーボードでは A＝J、B＝K、十字＝矢印キーです。</p>
         </section>
       </div>
@@ -1715,6 +1785,7 @@
       <li>長さを変える：伸ばせるブロックは、選ぶと両端に白いつまみが出ます</li>
       <li>削除・複製・音程・音量：選ぶと上のツールバーが青い編集バーに変わります（✕ で戻る）</li>
       <li>テンポ・拍子・音楽の音量：トラックの下（♩=…の段）をタップ。上の切り替えで種類を選びます。テンポは「変化にかける拍数」で徐々に変えたり、スウィングも付けられます。印は長押しでつかんで動かせ、拍子の大きな数字はタップで直接入力できます</li>
+      <li>テンポの変更をまとめて変える：範囲選択の枠を ♩=… の段までなぞると、その範囲のテンポの変更も選べます（段の空いている所を長押ししてなぞっても選べます。パソコンはそのままドラッグ）。「複数選択」中に印をタップすると、1 つずつ選ぶ・外すができます（パソコンは Shift＋クリック）。編集バーの「テンポ N 個」で、スウィングをまとめて変えたり、まとめて削除したりできます</li>
       <li>字幕・画像・画面揺れ・プレイアロング：「特殊」タブから置きます。字幕と画像は、選ぶと「文字を編集」「画像を選ぶ」が出ます。画像はトラックの上に、ブロックと同じ幅で出ます。Song Title・Song Artist は、再生中に左右から帯で出ます。画面揺れは、音程を上げるほど強く揺れます</li>
       <li>ゲームの表示（RHRE Web だけ）：「特殊」タブの一番下から置きます。ブロックがある間だけ、プレゼンテーションと動画の左上の今のゲームを、選んだゲームや自分で決めた名前・画像に変えたり、隠したり（すぐ消える・フェード）できます。選ぶと「表示を変える」が出ます。設定の「トラックの後ろにゲームのアイコン」をオンにしているときは、後ろのアイコンも変わります。RHRE fresh で開くと、このブロックは無いものとして扱われます</li>
       <li>カスタム効果音：「カスタム」タブで自分の音声ファイルを追加。RHRE fresh の customSounds の中のフォルダも、フォルダごと（「＋ フォルダを追加」。iPhone は iOS 18.4 以降。Android などでは zip にして「＋ zip を追加」）追加できます（data.json・icon.png にも対応。パソコンではフォルダや zip を画面に落としても追加できます）</li>
@@ -1727,7 +1798,7 @@
       <li>メニューの「音楽を選ぶ」：「＋ 曲を追加」で端末の曲を一覧に入れ、「この曲を使う」で選びます（曲は端末の中にだけ保存されます）</li>
       <li>テンポがわからないときは、曲を選んだときの「自動検出」でテンポとその変化を自動で見つけるか、メニューの「テンポを測る」で曲に合わせてタップして測れます。「自動検出の強さ」は 1〜5 で、1 はテンポがはっきり変わる所だけ、数を上げるほど曲の拍との小さなずれでもテンポを直し、5 は 1 拍ごとにテンポを置きます（生演奏など、テンポが揺れる曲に）。曲を選んだあとでも、メニューの「テンポの自動検出」で調べ直せます（音楽の開始位置も、曲を選んだときと同じように合わせます。みんなで編集の部屋の曲でも使えます）。「合わせ始める所」を「再生位置から」にすると、再生位置（緑の旗）から先だけを曲の拍に合わせ、それより前のテンポと音楽の開始位置はそのままにします</li>
       <li>メニューの「音楽の開始位置」：秒の数字を入れるか、「曲の始まりを 0 拍目に合わせる」</li>
-      <li>メニューの「音声のみ書き出す」：リミックスを音だけのファイル（WAV）にします</li>
+      <li>メニューの「音声のみ書き出す」：リミックスを音だけのファイル（WAV）にします。「始める所」で、0 拍目からか、再生開始位置（緑の旗）からかを選んでから「書き出す」を押します</li>
       <li>メニューの「動画で書き出す」：0 拍目から最後までを、プレゼンテーションモードと同じ見た目の mp4 にします。最初に 2 秒待ってから再生します（大きさとなめらかさを選べます）。「オプション」では、見本を見ながら、再生開始の旗から始める・画面の拡大・縮小・最初に待つ時間・画面に出すもの（今のゲーム・テンポなど・字幕・ブロックの名前）を変えられます</li>
       <li>メニューの「更新内容」：アップデートで何が変わったかを見られます</li>
     </ul>
@@ -1735,7 +1806,7 @@
     <ul>
       <li>プレイモード（メニュー）：プレイアロングのキューに合わせて押して遊びます。▶ で再生。タッチ・はじくは下の緑の枠で（「タッチの枠を左へ／右へ」で左右を切り替え）。「ナイトモード」でトラックを隠し、「パーフェクトチャレンジ」で 1 回もミスしない挑戦ができます</li>
       <li>パソコンのキーボード：A＝J、B＝K、十字＝W A S D か矢印キー（スペースは再生・停止）</li>
-      <li>タイミングがずれるときは、設定の「ボタンのタイミング調整」「タッチのタイミング調整」で合わせます</li>
+      <li>タイミングがずれるときは、設定の「ボタンのタイミング調整」「タッチのタイミング調整」で合わせます。「音を聞いて合わせる」を押すと、くり返し鳴る「1・2・3・4」の 4 に合わせて押すだけで、ずれを測って入れます</li>
       <li>プレゼンテーションモード（メニュー）：上下のバーを隠して、トラックだけを大きく見せます。右上のボタンで再生・停止、左上の ✕ で戻ります。再生中は左上に今のゲームが出ます</li>
     </ul>
     <p><b>みんなで編集</b></p>
@@ -1755,7 +1826,7 @@
       <li>全員が抜けると 2 分で、だれも何もしない時間が 2 時間続くと、部屋はなくなります</li>
       <li>チャットやみんなで編集でのやりとりは、使う人どうしの自己責任でお願いします。作者はチャットの中身を見ておらず、やりとりで起きたトラブルの責任は負えません。名前・住所・連絡先など、自分のことが分かる情報は書かないでください。困った人がいたら、部屋を抜けるか、管理者が外してください。</li>
     </ul>
-    <p><b>設定（歯車）</b>：左のメニューで項目を選びます。「言語」（画面の言語・ゲーム名・ミニゲームの言語）、「見た目」（テーマの色・フォント・背景の画像）、「編集画面」（メトロノームのプレイやん・保存したパターンをまとめて置く・画面の遅れ）、「プレイアロング」（タイミング調整）。トラックの数・チュートリアル・「リミックスを作ってみる」はメニュー（≡）から。</p>
+    <p><b>設定（歯車）</b>：左のメニューで項目を選びます。「言語」（画面の言語・ゲーム名・ミニゲームの言語）、「見た目」（テーマの色・フォント・背景の画像）、「編集画面」（メトロノームのプレイやん・保存したパターンをまとめて置く・画面の遅れ）、「プレイアロング」（タイミング調整・音を聞いて合わせる）。トラックの数・チュートリアル・「リミックスを作ってみる」はメニュー（≡）から。</p>
     <p>まだできないこと：ピッチベンド、メジャー（入ったリミックスは開けますが、効果はありません）、MP3 などでの書き出し、MIDI の読み込み。</p>
     <p><b>アプリのように使うには</b>：iPhone は Safari の共有ボタン →「ホーム画面に追加」。Android は Chrome の「アプリをインストール」か、GitHub で配っている Android アプリ。ホーム画面に追加したアプリと Android アプリでは、一度使ったミニゲームはネットにつながっていなくても使えます。</p>
     <p class="note">このサイトは GoatCounter でアクセス数を数えています。Cookie は使わず、個人を特定する情報は集めません。</p>
@@ -1789,6 +1860,7 @@
       <li>Resize: blocks that can stretch show white handles at both ends when selected.</li>
       <li>Delete, duplicate, pitch, volume: selecting a block turns the top bar into the blue edit bar (✕ to go back).</li>
       <li>Tempo, time signature, music volume: tap the row under the tracks (♩=…) and choose the kind at the top. Tempo can change gradually ("beats to change over") and can have swing. Long-press a marker to drag it, and tap the big time signature numbers to type them.</li>
+      <li>Edit tempo changes together: drag a range selection down into the ♩=… row to also select the tempo changes in that range (or long-press an empty spot in the row and slide; on a computer, just drag). While "Multi-select" is on, tap a marker to select or deselect it (Shift+click on a computer). The "Tempo (N)" button in the edit bar changes their swing or deletes them together.</li>
       <li>Subtitles, images, screen shake, Playalong: place them from the "Special" tab. Selecting a subtitle or image shows "Edit text" or "Choose image". Images are drawn over the tracks, as wide as the block. Song Title and Song Artist slide in as banners from the left and right during playback. Screen shake gets stronger as you raise its pitch.</li>
       <li>Game display (RHRE Web only): place it from the bottom of the "Special" tab. While the block lasts, it changes the current game shown at the top left in presentation mode and videos to a game you choose or your own name and image, or hides it (instantly or with a fade). Selecting it shows "Change display". When "Game icons behind the tracks" is on in Settings, the icons behind the tracks change too. RHRE fresh ignores this block when it opens the remix.</li>
       <li>Custom sounds: add your own audio files in the "Custom" tab. You can also add whole folders from RHRE fresh's customSounds folder with "+ Add a folder" (iPhone needs iOS 18.4 or later; on Android and others, compress it into a .zip and use "+ Add a .zip"). data.json and icon.png work too. On a computer, you can also drop a folder or .zip onto the page.</li>
@@ -1801,7 +1873,7 @@
       <li>"Choose music" in the menu: add songs from this device with "+ Add songs", then pick one with "Use this song" (songs are stored only on this device).</li>
       <li>If you don't know the tempo, use "Auto-detect" when choosing a song to find the tempo and its changes automatically, or use "Measure tempo" in the menu and tap along with the song. "Auto-detect strength" goes from 1 to 5: 1 only places changes where the tempo clearly changes, higher numbers fix even small drifts from the song's beats, and 5 places a tempo change on every beat (for songs whose tempo wobbles, such as live recordings). After choosing a song, you can also detect it again with "Auto-detect tempo" in the menu (it also sets the music start the same way as when you choose a song, and it also works with a room's song in Edit together). With "Align from" set to "Playback start", only the part from the playback start (green flag) on follows the song's beats, and tempos before it and the music start stay as they are.</li>
       <li>"Music start position" in the menu: type the seconds, or use "Align song start to beat 0".</li>
-      <li>"Export audio only" in the menu turns your remix into an audio-only file (WAV).</li>
+      <li>"Export audio only" in the menu turns your remix into an audio-only file (WAV). Under "Start from", choose beat 0 or the playback start (green flag), then press "Export".</li>
       <li>"Export video" in the menu turns the remix, from beat 0 to the end, into an mp4 that looks like presentation mode. It waits 2 seconds before playback starts (you can choose the size and smoothness). In "Options" you can, while watching a preview, start from the playback start flag, zoom in or out, change the wait before playback, and choose what is shown (current game, tempo and so on, subtitles, block names).</li>
       <li>"What's new" in the menu shows what changed in each update.</li>
     </ul>
@@ -1809,7 +1881,7 @@
     <ul>
       <li>Play mode (menu): press along with the Playalong cues. Press ▶ to start. Touch and flick cues use the green area at the bottom ("Touch area to the left/right" switches sides). "Night Mode" hides the tracks, and "Perfect Challenge" lets you try for no misses.</li>
       <li>Keyboard: A = J, B = K, D-pad = W A S D or the arrow keys (Space plays and stops).</li>
-      <li>If your timing feels off, adjust the button and touch timing offsets in Settings.</li>
+      <li>If your timing feels off, adjust the button and touch timing offsets in Settings. With "Calibrate by listening", just press along with the 4 in a repeating "1, 2, 3, 4" count, and the offset is measured and set for you.</li>
       <li>Presentation mode (menu): hides the top and bottom bars and shows only the tracks. Use the buttons at the top right to play and stop, and the ✕ at the top left to go back. While playing, the current game shows at the top left.</li>
     </ul>
     <p><b>Edit together</b></p>
@@ -1829,7 +1901,7 @@
       <li>A room disappears 2 minutes after everyone leaves, or after 2 hours with no activity.</li>
       <li>Chat and everything else in &quot;Edit together&quot; are at your own risk between users. The author doesn't see chat messages and can't take responsibility for trouble between users. Don't write anything that identifies you, such as your name, address or contact details. If someone causes trouble, leave the room or have the host remove them.</li>
     </ul>
-    <p><b>Settings (gear)</b>: pick a section from the menu on the left: Language (screen language, game names, minigame language), Appearance (theme colors, font, background image), Editor (Play-Yan with the metronome, placing stored patterns as a group, screen delay) and Playalong (timing offsets). Number of tracks, Tutorial and "Make a remix" are in the menu (≡).</p>
+    <p><b>Settings (gear)</b>: pick a section from the menu on the left: Language (screen language, game names, minigame language), Appearance (theme colors, font, background image), Editor (Play-Yan with the metronome, placing stored patterns as a group, screen delay) and Playalong (timing offsets, calibrate by listening). Number of tracks, Tutorial and "Make a remix" are in the menu (≡).</p>
     <p>Not available yet: pitch bend, tape measure (remixes that contain them open, but they have no effect), MP3 and other export formats, MIDI import.</p>
     <p><b>Use it like an app</b>: on iPhone, tap Share in Safari → "Add to Home Screen". On Android, use "Install app" in Chrome, or the Android app on GitHub. In the Home Screen app and the Android app, minigames you have used once also work offline.</p>
     <p class="note">This site counts visits with GoatCounter. It uses no cookies and collects nothing that identifies you.</p>
@@ -1849,7 +1921,7 @@
 <input type="file" id="customInput" accept="audio/*,.mp3,.ogg,.wav,.m4a,.aac,.flac" multiple hidden>
 <input type="file" id="customZipInput" accept=".zip,application/zip" multiple hidden>
 <input type="file" id="customDirInput" webkitdirectory hidden>
-<script type="module" src="js/app.js?v=169"></script>
+<script type="module" src="js/app.js?v=173"></script>
 <!-- アクセス数（GoatCounter：Cookie なし・個人を特定する情報は集めない）。
      更新したときの ?u=… などで別のページに分かれないように、ページ名は場所だけにする -->
 <script>window.goatcounter = { path: function () { return location.pathname || '/'; } };</script>
