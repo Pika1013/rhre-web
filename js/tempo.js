@@ -318,10 +318,9 @@ function median(arr) {
   return s.length ? s[s.length >> 1] : 0;
 }
 
-// テンポがほぼ一定の所（12 拍以上）を見つけて、その間を「急に変わる」か「だんだん変わる」かに分ける
-function segment(times) {
+// テンポがほぼ一定の所（12 拍以上）：[{ start, end（拍の番号）, bpm（整数） }]。同じテンポのとなりはまとめる
+function findRuns(times) {
   const n = times.length;
-  if (n < 8) return null;
   const loc = times.map((_, i) => localBpmAt(times, i, 4));
   const sm = loc.map((_, i) => median(loc.slice(Math.max(0, i - 4), i + 5)));
   const MIN_RUN = 12, TOL = 1.2;
@@ -337,7 +336,7 @@ function segment(times) {
     if (e - s + 1 >= MIN_RUN) runs.push({ start: s, end: e });
     s = e + 1;
   }
-  if (!runs.length) return { bpm: Math.round(fitBpm(times, 0, n - 1)), changes: [] };
+  if (!runs.length) return [];
   for (const r of runs) r.bpm = Math.round(fitBpm(times, r.start, r.end));
   // 同じテンポ（丸めた差が 1 以内。測り方のぶれ）のとなり合う所はまとめる
   const merged = [runs[0]];
@@ -346,6 +345,104 @@ function segment(times) {
     if (Math.abs(r.bpm - last.bpm) <= 1) { last.end = r.end; last.bpm = Math.round(fitBpm(times, last.start, last.end)); }
     else merged.push(r);
   }
+  return merged;
+}
+
+// 拍探しの間違いを直す（v1.27.2）。前奏・終わり・短い所で、拍をちがう間隔で数えてしまうと、
+// ありもしないテンポの変化が入り、最初の所のテンポ（画面に出るテンポ）もずれる。
+// となりの一定の所の拍をそのまま延ばした方が、その所の音の立ち上がりにほぼ同じくらい合うなら（SAME 倍以上）、
+// テンポは変わっていないとみなして、拍を延ばした方に置き換える。ev(秒)：その時刻の立ち上がりの強さ
+// 短い所（32 拍まで）が、となりのテンポの 2/3・3/2・3/4・4/3・1/2・2 倍のときは、拍の取り方（付点のリズムなど）の
+// 間違いのことが多いので、SAME_RATIO 倍でもテンポは変わっていないとみなす。
+// 最初・最後の、音の弱い所（立ち上がりが一定の所の半分より弱い。フェードアウトなど）も、延ばした方にする
+const SAME = 0.85, SAME_RATIO = 0.6;
+const SIMPLE_RATIOS = [2 / 3, 3 / 2, 3 / 4, 4 / 3, 1 / 2, 2];
+const simpleRatio = (a, b) => SIMPLE_RATIOS.some((r) => Math.abs(a / b / r - 1) < 0.03);
+function extendRun(t, R, to, dir) {
+  // R の拍を直線で合わせた間隔で、dir（+1：後ろへ、-1：前へ）に、拍の番号 to の所まで延ばす
+  const p = 60 / fitBpm(t, R.start, R.end);
+  const from = dir > 0 ? t[R.end] : t[R.start];
+  const lim = t[to] + (dir * p) / 2;
+  const grid = [];
+  for (let k = 1; k < 10000; k++) {
+    const g = from + dir * k * p;
+    if (dir > 0 ? g > lim : g < lim) break;
+    grid.push(g);
+  }
+  return dir > 0 ? grid : grid.reverse();
+}
+function meanEv(arr, ev) {
+  if (!arr.length) return 0;
+  let s = 0;
+  for (const v of arr) s += ev(v);
+  return s / arr.length;
+}
+// 拍の間隔が、まわり（前後 8 拍）のふつうの間隔より 15% 以上ちがう所（拍を飛ばした・よけいに数えた・ふらついた所）は、
+// その前後の正しい拍のあいだを、ふつうの間隔で数え直して等しく分ける
+function regularize(t) {
+  const n = t.length;
+  if (n < 8) return t;
+  const ibi = t.slice(1).map((v, i) => v - t[i]);
+  const med = ibi.map((_, i) => median(ibi.slice(Math.max(0, i - 8), i + 9)));
+  const bad = ibi.map((d, i) => Math.abs(d / med[i] - 1) > 0.15);
+  const out = [t[0]];
+  for (let i = 0; i < ibi.length;) {
+    if (!bad[i]) { out.push(t[i + 1]); i++; continue; }
+    let j = i;
+    while (j < ibi.length && bad[j]) j++;
+    const span = t[j] - t[i], p = median(med.slice(i, j));
+    const k = Math.max(1, Math.round(span / p));
+    for (let m = 1; m <= k; m++) out.push(t[i] + (span * m) / k);
+    i = j;
+  }
+  return out;
+}
+function repairBeats(times, ev) {
+  let t = times.slice();
+  for (let iter = 0; iter < 40; iter++) {
+    const runs = findRuns(t);
+    if (!runs.length) break;
+    let fix = null;
+    // となり合う一定の所でテンポが違うとき：長い方の拍を、短い方の所まで延ばしてみる
+    for (let k = 1; k < runs.length && !fix; k++) {
+      const A = runs[k - 1], B = runs[k];
+      if (A.bpm === B.bpm) continue;
+      const fwd = A.end - A.start >= B.end - B.start;
+      const [R, a, b] = fwd ? [A, A.end + 1, B.end] : [B, A.start, B.start - 1];
+      const grid = extendRun(t, R, fwd ? b : a, fwd ? 1 : -1);
+      const S = fwd ? B : A;
+      const thr = S.end - S.start < 32 && simpleRatio(S.bpm, R.bpm) ? SAME_RATIO : SAME;
+      if (grid.length && meanEv(grid, ev) >= thr * meanEv(t.slice(a, b + 1), ev)) fix = { a, b, grid };
+    }
+    // 最初の一定の所より前と、最後の一定の所より後
+    if (!fix && runs[0].start > 0) {
+      const R = runs[0], grid = extendRun(t, R, 0, -1);
+      const own = t.slice(0, R.start);
+      if (Math.abs(grid.length - own.length) > 0 || own.some((v, i) => Math.abs(v - grid[i]) > 0.03)) {
+        const eo = meanEv(own, ev);
+        if (meanEv(grid, ev) >= SAME * eo || eo < 0.5 * meanEv(t.slice(R.start, R.end + 1), ev)) fix = { a: 0, b: R.start - 1, grid };
+      }
+    }
+    if (!fix && runs[runs.length - 1].end < t.length - 1) {
+      const R = runs[runs.length - 1], grid = extendRun(t, R, t.length - 1, 1);
+      const own = t.slice(R.end + 1);
+      if (Math.abs(grid.length - own.length) > 0 || own.some((v, i) => Math.abs(v - grid[i]) > 0.03)) {
+        const eo = meanEv(own, ev);
+        if (meanEv(grid, ev) >= SAME * eo || eo < 0.5 * meanEv(t.slice(R.start, R.end + 1), ev)) fix = { a: R.end + 1, b: t.length - 1, grid };
+      }
+    }
+    if (!fix) break;
+    t = [...t.slice(0, fix.a), ...fix.grid, ...t.slice(fix.b + 1)];
+  }
+  return t;
+}
+
+// テンポがほぼ一定の所（12 拍以上）を見つけて、その間を「急に変わる」か「だんだん変わる」かに分ける
+function segment(times) {
+  const n = times.length;
+  if (n < 8) return null;
+  const merged = findRuns(times);
+  if (!merged.length) return { bpm: Math.round(fitBpm(times, 0, n - 1)), changes: [] };
   const changes = [];
   const ibi = (i) => times[i + 1] - times[i];
   for (let k = 1; k < merged.length; k++) {
@@ -465,9 +562,11 @@ export function roundBpm(exact, beats, tol) {
 
 // 強さ（1〜5）ごとのテンポの置き方。結果：{ level, bpm（最初のテンポ）, changes: [{ index, time, bpm, width }] }
 // 強さ 2〜5 は exact: true と、ならした拍の時刻 beats、丸めてよいずれ tol（秒）も返す（アプリが曲の拍に合わせてテンポを決め直すため）
-export function tempoPlan(times, level = 1) {
+// steadyBpm：analyzeTempo がテンポが一定の曲と見たときのテンポ（強さ 1 では、そのテンポだけで変化を置かない）
+export function tempoPlan(times, level = 1, steadyBpm = 0) {
   const L = Math.max(1, Math.min(5, Math.round(Number(level)) || 1));
   const n = times.length;
+  if (L === 1 && steadyBpm > 0) return { level: 1, bpm: steadyBpm, changes: [] };
   if (L === 1 || n < 8) {
     const seg = segment(times);
     if (!seg || !(seg.bpm > 0)) return null;
@@ -477,6 +576,21 @@ export function tempoPlan(times, level = 1) {
   const tol = L === 5 ? 0.003 : STRENGTH_EPS[L] / 2;
   const starts = L === 5 ? s.slice(0, -1).map((_, i) => i) : pieceStarts(s, STRENGTH_EPS[L]);
   const endOf = (k) => (k + 1 < starts.length ? starts[k + 1] : n - 1);
+  // 曲の頭の数拍は、拍探しがまだ落ち着いていないことが多い。最初の所が 8 拍より短いときは、次の所とまとめる（v1.27.2）
+  while (starts.length > 1 && starts[1] < 8) starts.splice(1, 1);
+  if (L < 5) {
+    // テンポが一定の曲で、16 拍より短く、一定のテンポから 4% 以上ずれた所は、拍探しのふらつき。前後とまとめる
+    for (let guard = 0; steadyBpm > 0 && guard < 1000; guard++) {
+      let k = 0;
+      for (; k < starts.length; k++) {
+        const a = starts[k], b = endOf(k);
+        if (b - a < 16 && Math.abs(fitBpm(s, a, b) / steadyBpm - 1) > 0.04) break;
+      }
+      if (k >= starts.length || starts.length < 2) break;
+      if (k === 0) starts.splice(1, 1);
+      else starts.splice(k, k + 1 < starts.length ? 2 : 1);
+    }
+  }
   const e0 = endOf(0);
   const exact0 = fitBpm(s, 0, e0);
   if (!(exact0 > 0)) return null;
@@ -640,7 +754,11 @@ export function analyzeTempo(buf, measureBeats = 4) {
   if (!wins.length) return null;
   const global = pickGlobal(wins);
   const locals = localTempos(wins, global);
-  let frames = trackBeats(o, fps, locals, global);
+  // 場所ごとのテンポが、ほとんど（90%）曲全体のテンポの ±2% に入るなら、テンポが一定の曲とみなす（v1.27.2）。
+  // 一定の間隔で拍を探し（場所ごとのテンポのわずかなゆれに引っぱられて、拍の間隔がふらつくのを防ぐ）、
+  // 強さ 1 ではテンポの変化を置かない（前奏・終わり・間奏の拍の数え間違いで、ありもしない変化が入るのを防ぐ）
+  const steady = locals.filter((l) => Math.abs(l.bpm / global - 1) <= 0.02).length >= 0.9 * locals.length;
+  let frames = trackBeats(o, fps, steady ? [] : locals, global);
   // 曲の頭と終わりの、音のない所の拍は捨てる（拍探しは間隔に沿って続けてしまうため）
   let first = 0, last = o.length - 1;
   while (first < o.length && o[first] < 1) first++;
@@ -648,13 +766,30 @@ export function analyzeTempo(buf, measureBeats = 4) {
   const slack = Math.round(0.25 * fps);
   frames = frames.filter((f) => f >= first - slack && f <= last + slack);
   const offset = N / 2 / fs - pad; // 区切りの真ん中の時刻（頭に足した無音の分を引く）
-  const times = frames.map((f) => (f * H) / fs + offset);
-  const seg = segment(times);
+  // その時刻の立ち上がりの強さ（前後 2 コマ、約 ±23ms の中でいちばん強い所）
+  const ev = (sec) => {
+    const f = Math.round(((sec - offset) * fs) / H);
+    let m = 0;
+    for (let k = Math.max(0, f - 2); k <= Math.min(o.length - 1, f + 2); k++) if (o[k] > m) m = o[k];
+    return m;
+  };
+  const times = repairBeats(regularize(frames.map((f) => (f * H) / fs + offset)), ev);
+  frames = times.map((s) => Math.max(0, Math.min(o.length - 1, Math.round(((s - offset) * fs) / H))));
+  let seg;
+  if (steady) {
+    // テンポ：いちばん長い一定の所（拍の 3 割以上）の拍から。なければ曲全体の点数から
+    const runs = findRuns(times).sort((a, b) => (b.end - b.start) - (a.end - a.start));
+    const L = runs[0];
+    const fit = L && L.end - L.start + 1 >= 0.3 * times.length ? fitBpm(times, L.start, L.end) : 0;
+    // 拍から測ったテンポが曲全体の点数のテンポと 0.8% 以上ちがうときは、拍探しが少しずつずれている（裏の音を拾うなど）ので、点数の方にする
+    seg = { bpm: Math.round(fit > 0 && Math.abs(fit / global - 1) < 0.008 ? fit : global), changes: [] };
+  } else seg = segment(times);
   if (!seg || !(seg.bpm > 0)) return null;
   const down = findDownbeat(frames, bands, o.length, measureBeats);
   return {
     bpm: seg.bpm,
     globalBpm: global,
+    steadyBpm: steady ? seg.bpm : 0, // テンポが一定の曲のときのテンポ（強さ 1 の tempoPlan に渡す）
     beats: times,
     changes: seg.changes.map((c) => ({ ...c, time: times[c.index] })),
     // 最初の小節の頭：index 番目の拍（0 ならアウフタクトなし）。margin が小さいときは当てにならない

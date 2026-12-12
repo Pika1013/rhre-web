@@ -1,5 +1,5 @@
 import { loadRemix, loadRemixJSON, emptyRemixJSON, cleanName, isMulti, DEFAULT_DB_COMMIT, TempoMap, subtitleKind } from './remix.js?v=27';
-import { analyzeTempo, tempoPlan, placeExactPlan, placeFromPosition } from './tempo.js?v=4';
+import { analyzeTempo, tempoPlan, placeExactPlan, placeFromPosition } from './tempo.js?v=5';
 import { AudioEngine, Player, Previewer, renderWav, renderMix, mixEndSec, detectOnset, rhreMusicLeadIn, stretchedBuffer } from './audio.js?v=31';
 import { customRegistry, gameFromJSON, parseLenientJSON } from './db.js?v=13';
 import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=80';
@@ -7,7 +7,7 @@ import { EditorView, fmtTime, LABELS, applyTheme, FONT, setCanvasFont, loadIcon 
 import { makeZip, readZip } from './zip.js?v=6';
 import { PLAYALONG_GAME_ID, PlayalongJudge, WINDOW } from './playalong.js?v=4';
 import { canRenderFast, canRecord, renderVideoFast, recordVideoRealtime, makeVideoPreview } from './video.js?v=12';
-import { CHANGELOG } from './changelog.js?v=72';
+import { CHANGELOG } from './changelog.js?v=73';
 import { GAME_NAMES_JA } from './gamenames.js?v=2';
 import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=12';
 import { SongShare, songHash, canShareSongs } from './songshare.js?v=1';
@@ -17,7 +17,7 @@ import { DISPLAY_GAME_ID, DISPLAY_TYPE, DISPLAY_KEY, displayOf } from './gamedis
 // みんなで編集のリンク（?room=合言葉）で開いたときの合言葉。iPhone の「ホーム画面に追加」の案内にも出す
 const LINK_ROOM = (() => { const c = cleanRoomCode(new URLSearchParams(location.search).get('room')); return isRoomCode(c) ? c : ''; })();
 
-const VERSION = '1.27.1';
+const VERSION = '1.27.2';
 const t2 = t; // ループの変数名 t と重ならないように
 const CUSTOM_GAME_ID = 'custom_web';
 const $ = (id) => document.getElementById(id);
@@ -5138,7 +5138,7 @@ $('tempoAskAuto').addEventListener('click', () => {
       $('tempoAskInfo').textContent = t('テンポを見つけられませんでした。「テンポがわからない」で、曲に合わせてタップして測ってください。');
       return;
     }
-    tempoDetect = { base: r.bpm, changes: r.changes, plan: null, beats: r.beats, downbeat: r.downbeat, firstBeat: r.beats[0] ?? 0, onset: detectOnset(musicBuf) };
+    tempoDetect = { base: r.bpm, changes: r.changes, plan: null, beats: r.beats, steady: r.steadyBpm || 0, downbeat: r.downbeat, firstBeat: r.beats[0] ?? 0, onset: detectOnset(musicBuf) };
     applyTempoStrength(false);
     $('tempoAskScale').hidden = false;
   }, 30);
@@ -5198,7 +5198,7 @@ function planFromPosition(bpm) {
 function applyTempoStrength(keep) {
   if (!tempoDetect) return;
   const old = tempoDetect.base;
-  const plan = tempoPlan(tempoDetect.beats, tempoStrength()) || tempoPlan(tempoDetect.beats, 1);
+  const plan = tempoPlan(tempoDetect.beats, tempoStrength(), tempoDetect.steady) || tempoPlan(tempoDetect.beats, 1, tempoDetect.steady);
   if (!plan) return;
   tempoDetect.plan = plan;
   tempoDetect.base = plan.bpm;

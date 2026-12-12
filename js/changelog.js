@@ -4,6 +4,30 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.27.2', date: '2026-12-12',
+    ja: [
+      "テンポの自動検出で、違うテンポが出たり、曲にないテンポの変化が置かれたりしていたのを直しました。前奏や曲の終わり、音の少ない所で、拍を数え間違えていたのが原因です。テンポが一定の曲は、強さ 1 ではテンポの変化を置かず、強さ 2〜5 でも最初のテンポがずれにくくなりました。",
+    ],
+    en: [
+      "Fixed tempo auto-detect sometimes giving the wrong tempo or placing tempo changes that aren't in the song. It was miscounting beats in intros, endings and quiet parts. For songs with a steady tempo, strength 1 no longer places tempo changes, and strengths 2–5 now start with the right tempo more often.",
+    ],
+    'zh-Hant': [
+      "修正了速度的自動偵測有時得出錯誤的速度，或放置歌曲中沒有的速度變化的問題。原因是在前奏、歌曲結尾和聲音較少的地方數錯了節拍。速度固定的歌曲，強度 1 不再放置速度變化，強度 2〜5 的第一個速度也更不容易錯開。",
+    ],
+    ko: [
+      "템포 자동 감지에서 다른 템포가 나오거나, 곡에 없는 템포 변경이 놓이던 문제를 고쳤어요. 전주나 곡의 끝, 소리가 적은 곳에서 박자를 잘못 세던 것이 원인이었어요. 템포가 일정한 곡은 강도 1에서 템포 변경을 놓지 않고, 강도 2〜5에서도 첫 템포가 잘 어긋나지 않게 되었어요.",
+    ],
+    es: [
+      "Se corrigió que la detección automática del tempo a veces diera un tempo equivocado o colocara cambios de tempo que la canción no tiene. Contaba mal los pulsos en las intros, los finales y las partes con poco sonido. En canciones de tempo constante, la intensidad 1 ya no coloca cambios de tempo, y con las intensidades 2–5 el primer tempo se desvía menos.",
+    ],
+    fr: [
+      "Correction de la détection automatique du tempo, qui donnait parfois un mauvais tempo ou plaçait des changements de tempo absents du morceau. Elle comptait mal les temps dans les intros, les fins et les passages calmes. Pour les morceaux à tempo constant, la force 1 ne place plus de changements de tempo, et avec les forces 2 à 5 le premier tempo est plus souvent juste.",
+    ],
+    de: [
+      "Die automatische Tempoerkennung hat manchmal ein falsches Tempo gefunden oder Tempowechsel gesetzt, die es im Song nicht gibt. Das ist behoben. Sie hatte in Intros, am Ende und in leisen Stellen die Schläge falsch gezählt. Bei Songs mit gleichmäßigem Tempo setzt Stärke 1 keine Tempowechsel mehr, und bei Stärke 2–5 stimmt das erste Tempo öfter.",
+    ],
+  },
+  {
     v: '1.27.1', date: '2026-12-11',
     ja: [
       "みんなで編集の「どうしますか？」の画面と使い方に、チャットなどのやりとりは使う人どうしの自己責任でお願いすることと、自分のことが分かる情報は書かないことを書きました。",
