@@ -865,6 +865,30 @@ export default {
     "{mod}+N and {mod}+T may open a new window or tab instead, depending on your browser. {mod}+R selects everything before instead of reloading the page. In play mode, J, K, W A S D and the arrow keys are the buttons.": "Je nach Browser öffnen {mod}+N und {mod}+T stattdessen ein neues Fenster oder einen neuen Tab. {mod}+R wählt alles davor aus, statt die Seite neu zu laden. Im Spielmodus sind J, K, W A S D und die Pfeiltasten die Knöpfe.",
     "Cut {n}. Tap where to paste.": "{n} ausgeschnitten. Tippe auf die Stelle zum Einfügen.",
     "New": "Neu",
+    "Press ▶ to play the song, then press \"Tap\" on each beat. The beats where you tap are replaced.": "Drück ▶, um das Lied abzuspielen, und dann bei jedem Schlag auf „Tippen“. Die Schläge, wo du tippst, werden ersetzt.",
+    "Press ▶ to play the song, then press \"Tap\" on each beat (the J and F keys work too). The beats where you tap are replaced.": "Drück ▶, um das Lied abzuspielen, und dann bei jedem Schlag auf „Tippen“ (die Tasten J und F gehen auch). Die Schläge, wo du tippst, werden ersetzt.",
+    "Tap a line to select that beat and move it with ◀ ▶. Drag left or right to move through the song.": "Tippe auf eine Linie, um diesen Schlag zu wählen und mit ◀ ▶ zu verschieben. Ziehe nach links oder rechts, um im Lied zu wandern.",
+    "Replaced the beats where you tapped. If it's off, press \"Undo\".": "Die Schläge, wo du getippt hast, wurden ersetzt. Wenn es nicht passt, drück „Rückgängig“.",
+    "Press ▶ to play the song first, then tap on the beats": "Spiel zuerst das Lied mit ▶ ab und tippe dann im Takt",
+    "Beat deleted": "Schlag gelöscht",
+    "You need at least 2 beats": "Es braucht mindestens 2 Schläge",
+    "{time} · beat {b} · {bpm} BPM": "{time} · Schlag {b} · {bpm} BPM",
+    "{time} · {n} beats": "{time} · {n} Schläge",
+    "Some beats are out of order. Check that no beats are too close together.": "Einige Schläge sind nicht in der richtigen Reihenfolge. Prüfe, ob Schläge zu nah beieinander liegen.",
+    "Placed {n} tempo changes from beat {b} onward to match your taps": "{n} Tempowechsel ab Schlag {b} nach deinem Tippen gesetzt",
+    " (the music start was also moved to match the first beat)": " (der Musikstart wurde auch an den ersten Schlag angepasst)",
+    "Tap to set beats": "Schläge per Tippen setzen",
+    "Click sound": "Klickton",
+    "◀ 0.01 s": "◀ 0,01 s",
+    "0.01 s ▶": "0,01 s ▶",
+    "Delete this beat": "Diesen Schlag löschen",
+    "J / F keys": "Tasten J / F",
+    "Discard your beat changes and close?": "Geänderte Schläge verwerfen und schließen?",
+    "The tempo doesn't change until you press \"OK\".": "Das Tempo ändert sich erst, wenn du „OK“ drückst.",
+    "Discard and close": "Verwerfen und schließen",
+    "Zoom in": "Vergrößern",
+    "Zoom out": "Verkleinern",
+    "Position in the song": "Position im Lied",
     "Make this song ({f}) the room's song and send it to the people in the room? Only send songs that you are allowed to share.": "Dieses Lied ({f}) zum Lied des Raums machen und an die Leute im Raum senden? Sende nur Lieder, die du teilen darfst.",
     " (Only the host can choose the room's song, so this asks the host for permission.)": " (Nur der Gastgeber kann das Lied des Raums wählen, daher wird er um Erlaubnis gebeten.)",
     "None yet. When you choose a song with \"Choose music\" in the menu, you'll be asked whether to send it as the room's song.": "Noch keins. Wenn du im Menü mit „Musik wählen“ ein Lied wählst, wirst du gefragt, ob du es als Lied des Raums senden willst.",
@@ -910,6 +934,7 @@ export default {
 <ul>
   <li>„Musik wählen“ im Menü: füge mit „+ Lieder hinzufügen“ Lieder von diesem Gerät hinzu und wähle eins mit „Dieses Lied verwenden“ (Lieder werden nur auf diesem Gerät gespeichert).</li>
   <li>Wenn du das Tempo nicht kennst, nutze beim Wählen eines Lieds „Automatisch erkennen“, um Tempo und Tempowechsel automatisch zu finden, oder „Tempo messen“ im Menü und tippe im Takt mit. Die „Stärke der Erkennung“ geht von 1 bis 5: 1 setzt Tempowechsel nur dort, wo sich das Tempo deutlich ändert, höhere Zahlen korrigieren schon kleine Abweichungen von den Schlägen des Songs, und 5 setzt auf jeden Schlag einen Tempowechsel (für Songs mit schwankendem Tempo, etwa Live-Aufnahmen). Auch nach der Liedwahl kannst du es im Menü mit „Tempo automatisch erkennen“ erneut erkennen (der Musikstart wird wie bei der Liedwahl automatisch angepasst; das geht auch mit dem Lied eines Raums in „Gemeinsam bearbeiten“. Mit „Ausrichten ab“ auf Wiedergabestart wird nur ab dort ausgerichtet; Tempi davor und der Musikstart bleiben, wie sie sind).</li>
+  <li>Schläge per Tippen setzen: Wenn das Tempo auch nach der automatischen Erkennung nicht passt, nutze „Schläge per Tippen setzen“ im Menü. Spiel das Lied ab und drück bei jedem Schlag auf „Tippen“ (am Computer auch die Tasten J und F), um auf jeden Schlag einen Tempowechsel zu setzen. In der Mitte siehst du die Wellenform des Lieds (rosa Balken zeigen, wo Töne beginnen) und die Schlaglinien (grün). Nur die Schläge, wo du tippst, werden ersetzt, du kannst also auch nur einen Teil korrigieren. Im Stillstand tippst du auf eine Linie, um diesen Schlag zu wählen, und verschiebst ihn mit ◀ ▶ um je 0,01 s oder löschst ihn. Rote Zahlen zeigen Stellen, an denen das Tempo von den Schlägen drumherum abweicht. Mit „OK“ werden die Tempowechsel ab dem ersten geänderten Schlag neu gesetzt (Tempi davor bleiben). Das Tippen wird um die Timing-Anpassung unter „Playalong“ in den Einstellungen korrigiert</li>
   <li>„Musikstartposition“ im Menü: gib die Sekunden ein oder nutze „Liedanfang auf Schlag 0 setzen“.</li>
   <li>„Nur Audio exportieren“ im Menü macht aus deinem Remix eine reine Audiodatei (WAV). Wähle bei „Beginnen bei“ Schlag 0 oder den Wiedergabestart (grüne Flagge) und drücke dann „Exportieren“.</li>
   <li>„Video exportieren“ im Menü macht aus dem Remix von Schlag 0 bis zum Ende ein mp4 im Stil des Präsentationsmodus. Die Wiedergabe startet nach 2 Sekunden (Größe und Flüssigkeit sind wählbar). Unter „Optionen“ kannst du mit Vorschau ab der Wiedergabestart-Flagge beginnen, zoomen, die Wartezeit vor der Wiedergabe ändern und auswählen, was angezeigt wird (aktuelles Spiel, Tempo usw., Untertitel, Blocknamen).</li>

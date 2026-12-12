@@ -2,13 +2,14 @@ import { loadRemix, loadRemixJSON, emptyRemixJSON, cleanName, isMulti, DEFAULT_D
 import { analyzeTempo, tempoPlan, placeExactPlan, placeFromPosition } from './tempo.js?v=5';
 import { AudioEngine, Player, Previewer, renderWav, renderMix, mixEndSec, detectOnset, rhreMusicLeadIn, stretchedBuffer } from './audio.js?v=31';
 import { customRegistry, gameFromJSON, parseLenientJSON } from './db.js?v=13';
-import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=85';
+import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=86';
 import { EditorView, fmtTime, LABELS, applyTheme, FONT, setCanvasFont, loadIcon } from './view.js?v=51';
 import { makeZip, readZip } from './zip.js?v=6';
 import { PLAYALONG_GAME_ID, PlayalongJudge, WINDOW } from './playalong.js?v=4';
-import { openCalibration } from './calib.js?v=3';
+import { openCalibration } from './calib.js?v=4';
+import { openTapBeats, alignLabel } from './tapbeats.js?v=2';
 import { canRenderFast, canRecord, renderVideoFast, recordVideoRealtime, makeVideoPreview } from './video.js?v=12';
-import { CHANGELOG } from './changelog.js?v=79';
+import { CHANGELOG } from './changelog.js?v=80';
 import { GAME_NAMES_JA } from './gamenames.js?v=2';
 import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=12';
 import { SongShare, songHash, canShareSongs } from './songshare.js?v=1';
@@ -18,7 +19,7 @@ import { DISPLAY_GAME_ID, DISPLAY_TYPE, DISPLAY_KEY, displayOf } from './gamedis
 // みんなで編集のリンク（?room=合言葉）で開いたときの合言葉。iPhone の「ホーム画面に追加」の案内にも出す
 const LINK_ROOM = (() => { const c = cleanRoomCode(new URLSearchParams(location.search).get('room')); return isRoomCode(c) ? c : ''; })();
 
-const VERSION = '1.28.1';
+const VERSION = '1.29.0';
 const t2 = t; // ループの変数名 t と重ならないように
 const CUSTOM_GAME_ID = 'custom_web';
 const $ = (id) => document.getElementById(id);
@@ -2001,6 +2002,7 @@ function doAction(act) {
     case 'video': openVideoExport(); break;
     case 'music': openSongPicker(); break;
     case 'tapTempo': openTapTempo('menu'); break;
+    case 'tapBeats': openTapBeatsWin(); break;
     case 'autoTempo':
       // 曲を選んだあとで（部屋の曲でも）、テンポを自動検出する。音楽の開始位置は動かさない
       if (!musicBuf) { toast(t('音楽は選ばれていません'), 2000, 'info'); break; }
@@ -5421,6 +5423,106 @@ $('tempoAskOk').addEventListener('click', () => {
 });
 $('tempoAskSkip').addEventListener('click', () => { $('tempoAskModal').hidden = true; if (guide.on) guideRender(); });
 
+// タップで拍を合わせる（v1.29.0、js/tapbeats.js）：曲を流しながら拍に合わせてタップして、1 拍ごとにテンポの変更を置く。
+// 開くときは、今のテンポで曲の中に入る整数の拍（0 拍目から）を「曲の中の秒」に直して渡す（途中から直せるように）。
+// 決定したら、変わった最初の拍の 1 つ前の拍から曲の終わりまでのテンポの変更を置き直す。それより前のテンポの変更と音楽の開始位置はそのまま。
+// 最初の拍が変わったときだけ、音楽の開始位置を動かして最初の拍をそこに合わせる（管理者だけが動かせる部屋では、1 つ前の拍のテンポで合わせる）
+function songBeatGrid() {
+  const T = remix.tempo;
+  const off = remix.musicStartSec + (musicBuf.rhreLeadIn || 0);
+  const dur = musicBuf.duration;
+  let b = Math.max(0, Math.ceil(T.s2b(off) - 1e-6));
+  while (T.b2s(b) - off < -1e-6) b++;
+  const first = b;
+  const times = [];
+  for (; times.length < 20000; b++) {
+    const s = T.b2s(b) - off;
+    if (s > dur + 1e-6) break;
+    times.push(Math.max(0, s));
+  }
+  return { first, times };
+}
+function openTapBeatsWin() {
+  if (!remix) return;
+  if (!musicBuf) { toast(t('音楽は選ばれていません'), 2000, 'info'); return; }
+  if (playMode) { toast(t('プレイモード中は編集できません。下の段の「やめる」で戻ってから編集してください。'), 3500, 'info'); return; }
+  engine.unlock(); // iPhone ではタップの中で音を有効にする（await より前）
+  if (mode === 'playing') stopPlayback();
+  const lead = musicBuf.rhreLeadIn || 0;
+  const startPos = clamp(remix.tempo.b2s(remix.playbackStart) - remix.musicStartSec - lead, 0, musicBuf.duration);
+  const g = songBeatGrid();
+  openTapBeats({
+    engine, buf: musicBuf, beats: g.times, firstBeat: g.first, startPos, visualLag,
+    offsets: { touch: () => settings.paTouchOffset, button: () => settings.paOffset },
+    onApply: (beats) => applyTapBeats(beats),
+  });
+}
+// beats：曲の中の秒の並び（決めた拍）。うまく置けないときは false（ウィンドウを開いたままにする）
+function applyTapBeats(beats) {
+  if (!remix || !musicBuf) return false;
+  const g = songBeatGrid(); // 開いている間に部屋のほかの人がテンポを変えたときも、今のテンポと比べる
+  const O = g.times, L0 = g.first;
+  let B = beats;
+  let lab0 = alignLabel(O, L0, B); // B[i] は lab0 + i 拍目
+  if (lab0 < 0) { B = B.slice(-lab0); lab0 = 0; } // 0 拍目より前（リミックスでは鳴らない所）の拍は置かない
+  const n = B.length;
+  if (n < 2) { toast(t('拍が 2 つ以上ないと決められません'), 3000); return false; }
+  const oi = (i) => lab0 + i - L0; // 開いたときの並びの、同じ拍の番号
+  let F = 0; // 変わった最初の拍
+  while (F < n && oi(F) >= 0 && oi(F) < O.length && Math.abs(B[F] - O[oi(F)]) < 1e-4) F++;
+  const lastLab = lab0 + n - 1, oldLast = L0 + O.length - 1;
+  if (F >= n && lastLab === oldLast) return true;
+  const lead = musicBuf.rhreLeadIn || 0;
+  const T = remix.tempo;
+  const old = remix.tempoTrackers.map((x) => ({ ...x })).sort((a, b) => a.beat - b.beat);
+  const inEffect = (beat) => { let r = null; for (const k of old) { if (k.beat <= beat + 1e-6) r = k; else break; } return r; };
+  const ms0 = remix.musicStartSec;
+  let ms = ms0;
+  let s = F - 1; // この拍（の 1 つ前の拍から）テンポの変更を置き直す
+  let moveStart = false;
+  if (F === 0) {
+    // 最初の拍が変わった：1 つ前の拍のテンポで合わせられれば（曲の前の所なので）そうする。0 拍目なら音楽の開始位置を動かす
+    const prevT = lab0 >= 1 ? T.b2s(lab0 - 1) : 0;
+    const want = B[0] + ms + lead - prevT, was = T.b2s(lab0) - prevT;
+    if (lab0 >= 1 && want > was * 0.5 && want < was * 2) s = -1;
+    else if (!roomStartLocked()) { moveStart = true; s = 0; ms = T.b2s(lab0) - lead - B[0]; }
+    else { roomStartLockedToast(); return false; }
+  }
+  const lo = lab0 + s;
+  const target = (i) => B[i] + ms + lead; // その拍が来るリミックスの秒
+  let cur = moveStart ? target(0) : T.b2s(lo);
+  // 置くテンポの変更。前と同じテンポ・スウィングなら置かない（変わらない所に印が並ばないように）。
+  // テンポは小数 4 けたに丸め、丸めたずれは次の拍で取り戻す
+  const before = old.filter((k) => k.beat < lo - 1e-6).pop();
+  let lastBpm = before ? before.bpm : NaN, lastSw = before?.swingRatio ?? 50, lastSd = before?.swingDivision ?? 1;
+  const plan = [];
+  for (let i = s; i <= n - 2; i++) {
+    const want = target(i + 1) - cur;
+    if (!(want > 0.02)) { toast(t('拍の並びがおかしい所があります。拍が近すぎないか見てください'), 3500); return false; }
+    const bpm = Math.round((60 / want) * 1e4) / 1e4;
+    cur += 60 / bpm;
+    const fx = inEffect(lab0 + i);
+    const sw = fx ? fx.swingRatio : 50, sd = fx ? fx.swingDivision : 1;
+    if (!(Math.abs(bpm - lastBpm) < 1e-9 && sw === lastSw && sd === lastSd)) {
+      plan.push({ beat: lab0 + i, bpm, sw, sd, songSec: i >= 0 ? B[i] : T.b2s(lo) - ms - lead });
+    }
+    lastBpm = bpm; lastSw = sw; lastSd = sd;
+  }
+  const hi = Math.max(lastLab, oldLast);
+  const ok = edit(() => {
+    if (moveStart) remix.musicStartSec = ms;
+    for (const tk of [...remix.tempoTrackers]) if (!tk.isImmutable && tk.beat > lo - 1e-6 && tk.beat < hi + 1e-6) remix.removeTempo(tk.beat);
+    for (const c of plan) {
+      remix.setTempo(c.beat, c.bpm, { width: 0, swingRatio: c.sw, swingDivision: c.sd });
+      const tk = remix.tempoTrackers.find((x) => Math.abs(x.beat - c.beat) < 1e-6);
+      if (tk && !tk.isImmutable && c.beat > 1e-6) { tk.auto = true; tk.songSec = c.songSec; }
+    }
+  });
+  if (!ok) return false;
+  setStatus(t('タップに合わせて、{b} 拍目から後ろにテンポの変更を {n} 個置きました', { b: fmtBeatNum(Math.max(0, lo)), n: plan.length })
+    + (moveStart && Math.abs(ms - ms0) > 1e-6 ? t('（最初の拍に合わせて、音楽の開始位置も動かしました）') : ''));
+  return true;
+}
 const tap = { times: [], src: null, from: 'menu', bpm: null };
 function openTapTempo(from) {
   tap.from = from;

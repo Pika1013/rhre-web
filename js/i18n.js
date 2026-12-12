@@ -12,6 +12,19 @@ const EN = {
   "この曲（{f}）を部屋の曲にして、部屋の人に送りますか？送るのは、送ってもよい曲だけにしてください。": "Make this song ({f}) the room's song and send it to the people in the room? Only send songs that you are allowed to share.",
   "（部屋の曲を決めるのは管理者なので、管理者に許可をお願いします）": " (Only the host can choose the room's song, so this asks the host for permission.)",
   "まだありません。メニューの「音楽を選ぶ」で曲を選ぶと、部屋の曲にして送るか聞かれます。": "None yet. When you choose a song with \"Choose music\" in the menu, you'll be asked whether to send it as the room's song.",
+  // タップで拍を合わせる（v1.29.0）
+  "▶ で曲を流して、拍に合わせて「タップ」を押してください。タップした所の拍が置き換わります。": "Press ▶ to play the song, then press \"Tap\" on each beat. The beats where you tap are replaced.",
+  "▶ で曲を流して、拍に合わせて「タップ」を押してください（J・F キーでも押せます）。タップした所の拍が置き換わります。": "Press ▶ to play the song, then press \"Tap\" on each beat (the J and F keys work too). The beats where you tap are replaced.",
+  "線をタップすると、その拍を選んで ◀ ▶ で動かせます。左右にドラッグで曲を動かせます。": "Tap a line to select that beat and move it with ◀ ▶. Drag left or right to move through the song.",
+  "タップした所の拍を置き換えました。違っていたら「元に戻す」で戻せます。": "Replaced the beats where you tapped. If it's off, press \"Undo\".",
+  "▶ で曲を流してから、拍に合わせてタップしてください": "Press ▶ to play the song first, then tap on the beats",
+  "拍を消しました": "Beat deleted",
+  "拍が 2 つ以上ないと決められません": "You need at least 2 beats",
+  "{time}・{b} 拍目・{bpm} BPM": "{time} · beat {b} · {bpm} BPM",
+  "{time}・拍 {n} 個": "{time} · {n} beats",
+  "拍の並びがおかしい所があります。拍が近すぎないか見てください": "Some beats are out of order. Check that no beats are too close together.",
+  "タップに合わせて、{b} 拍目から後ろにテンポの変更を {n} 個置きました": "Placed {n} tempo changes from beat {b} onward to match your taps",
+  "（最初の拍に合わせて、音楽の開始位置も動かしました）": " (the music start was also moved to match the first beat)",
   // 音を聞いて合わせるタイミング調整（v1.28.0）
   "画面のどこをタッチしてもかまいません（パソコンではクリック）。": "Tap anywhere on the screen (click on a computer).",
   "右下の A か、J キー・スペースキーで押せます。": "Press the A at the bottom right, or the J key or Space.",
@@ -490,11 +503,11 @@ const EN = {
 export const LANGS = [
   { code: 'ja', name: '日本語' },
   { code: 'en', name: 'English' },
-  { code: 'zh-Hant', name: '繁體中文', v: 38 },
-  { code: 'ko', name: '한국어', v: 38 },
-  { code: 'es', name: 'Español', v: 38 },
-  { code: 'fr', name: 'Français', v: 38 },
-  { code: 'de', name: 'Deutsch', v: 38 },
+  { code: 'zh-Hant', name: '繁體中文', v: 39 },
+  { code: 'ko', name: '한국어', v: 39 },
+  { code: 'es', name: 'Español', v: 39 },
+  { code: 'fr', name: 'Français', v: 39 },
+  { code: 'de', name: 'Deutsch', v: 39 },
 ];
 const CODES = LANGS.map((l) => l.code);
 export const validLang = (l) => (CODES.includes(l) ? l : null);
@@ -671,6 +684,20 @@ const STATIC_EN = {
   // 音声のみ書き出すの始める所（v1.28.0）
   "0 拍目から": "Beat 0",
   "再生開始位置から": "Playback start",
+  // タップで拍を合わせる（v1.29.0）
+  "タップで拍を合わせる": "Tap to set beats",
+  "元に戻す": "Undo",
+  "クリック音": "Click sound",
+  "◀ 0.01 秒": "◀ 0.01 s",
+  "0.01 秒 ▶": "0.01 s ▶",
+  "この拍を消す": "Delete this beat",
+  "J・F キー": "J / F keys",
+  "直した拍を捨てて閉じますか？": "Discard your beat changes and close?",
+  "「決定」を押すまで、テンポは変わりません。": "The tempo doesn't change until you press \"OK\".",
+  "捨てて閉じる": "Discard and close",
+  "拡大": "Zoom in",
+  "縮小": "Zoom out",
+  "曲の中の位置": "Position in the song",
   // テンポの変更をまとめて変える（v1.28.0）
   "テンポの変更をまとめて変える": "Edit tempo changes together",
   "そのまま": "Keep",

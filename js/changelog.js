@@ -4,6 +4,30 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.29.0', date: '2026-12-13',
+    ja: [
+      "メニューに「タップで拍を合わせる」を足しました。自動検出でもテンポが合わないときに、曲を流しながら拍に合わせて「タップ」を押すと、1 拍ごとにテンポの変更を置けます。曲の波形と拍の線を見ながら、途中だけタップし直したり、1 つの拍を 0.01 秒ずつ動かしたり、消したりできます。スマホでも使いやすい大きさです。",
+    ],
+    en: [
+      "Added \"Tap to set beats\" to the menu. When the tempo still doesn't match after auto-detecting, play the song and press \"Tap\" on each beat to place a tempo change on every beat. While watching the song's waveform and the beat lines, you can re-tap just part of the song, move a single beat 0.01 s at a time, or delete it. It's sized to be easy to use on phones too.",
+    ],
+    'zh-Hant': [
+      "在選單加上了「點擊對齊拍子」。自動偵測後速度還是對不上時，一邊播放歌曲一邊跟著拍子按「點擊」，就能在每一拍放上速度變化。可以一邊看歌曲的波形和拍子的線，一邊只重新點擊中間一段，或把某一拍每次移動 0.01 秒、刪除。在手機上也很好用。",
+    ],
+    ko: [
+      "메뉴에 \"탭으로 박 맞추기\"를 추가했어요. 자동 감지로도 템포가 맞지 않을 때, 곡을 틀면서 박자에 맞춰 \"탭\"을 누르면 박마다 템포 변경을 놓을 수 있어요. 곡의 파형과 박의 선을 보면서 중간만 다시 탭하거나, 한 박을 0.01초씩 움직이거나 지울 수 있어요. 스마트폰에서도 쓰기 좋은 크기예요.",
+    ],
+    es: [
+      "Se añadió «Marcar pulsos tocando» al menú. Si el tempo sigue sin cuadrar tras la detección automática, pon la canción y pulsa «Toca» en cada pulso para poner un cambio de tempo en cada pulso. Mirando la forma de onda y las líneas de pulso, puedes volver a tocar solo una parte, mover un pulso de 0,01 s en 0,01 s o borrarlo. También es cómodo en el móvil.",
+    ],
+    fr: [
+      "Ajout de « Placer les temps en tapant » au menu. Si le tempo ne colle toujours pas après la détection auto, lancez le morceau et appuyez sur « Tapez » à chaque temps pour placer un changement de tempo sur chaque temps. En regardant la forme d'onde et les lignes de temps, vous pouvez retaper une partie seulement, déplacer un temps de 0,01 s à la fois ou le supprimer. Pensé aussi pour les téléphones.",
+    ],
+    de: [
+      "„Schläge per Tippen setzen“ im Menü hinzugefügt. Wenn das Tempo auch nach der automatischen Erkennung nicht passt, spiel das Lied ab und drück bei jedem Schlag auf „Tippen“, um auf jeden Schlag einen Tempowechsel zu setzen. Mit Blick auf die Wellenform und die Schlaglinien kannst du nur einen Teil neu tippen, einen Schlag um je 0,01 s verschieben oder löschen. Auch auf dem Handy gut bedienbar.",
+    ],
+  },
+  {
     v: '1.28.1', date: '2026-12-13',
     ja: [
       "みんなで編集の部屋にいるときに「音楽を選ぶ」で曲を選ぶと、部屋の曲にして送るか聞くようにしました。「送る」を押すと、そのまま部屋の曲になります（管理者でない人は、管理者に許可をお願いします）。",

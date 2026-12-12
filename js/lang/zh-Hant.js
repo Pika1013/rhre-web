@@ -865,6 +865,30 @@ export default {
     "{mod}+N and {mod}+T may open a new window or tab instead, depending on your browser. {mod}+R selects everything before instead of reloading the page. In play mode, J, K, W A S D and the arrow keys are the buttons.": "{mod}+N、{mod}+T 在某些瀏覽器會先執行瀏覽器的操作（開新視窗／分頁）。{mod}+R 會變成「選取之前的全部」，而不是重新載入頁面。遊玩模式中，J、K、W A S D、方向鍵是按鈕。",
     "Cut {n}. Tap where to paste.": "已剪下 {n} 個。請點要貼上的位置。",
     "New": "新建",
+    "Press ▶ to play the song, then press \"Tap\" on each beat. The beats where you tap are replaced.": "按 ▶ 播放歌曲，然後跟著每一拍按「點擊」。點擊過的地方，拍子會被換掉。",
+    "Press ▶ to play the song, then press \"Tap\" on each beat (the J and F keys work too). The beats where you tap are replaced.": "按 ▶ 播放歌曲，然後跟著每一拍按「點擊」（也可以用 J、F 鍵）。點擊過的地方，拍子會被換掉。",
+    "Tap a line to select that beat and move it with ◀ ▶. Drag left or right to move through the song.": "點一下線就能選那一拍，用 ◀ ▶ 移動。左右拖曳可以移動歌曲。",
+    "Replaced the beats where you tapped. If it's off, press \"Undo\".": "已換掉點擊過的地方的拍子。如果不對，按「復原」就能還原。",
+    "Press ▶ to play the song first, then tap on the beats": "請先按 ▶ 播放歌曲，再跟著拍子點擊",
+    "Beat deleted": "已刪除拍子",
+    "You need at least 2 beats": "至少要有 2 個拍子才能決定",
+    "{time} · beat {b} · {bpm} BPM": "{time}・第 {b} 拍・{bpm} BPM",
+    "{time} · {n} beats": "{time}・{n} 拍",
+    "Some beats are out of order. Check that no beats are too close together.": "有些拍子的順序不對。請看看有沒有拍子靠得太近。",
+    "Placed {n} tempo changes from beat {b} onward to match your taps": "已配合點擊，從第 {b} 拍往後放了 {n} 個速度變化",
+    " (the music start was also moved to match the first beat)": "（也配合第一拍移動了音樂的開始位置）",
+    "Tap to set beats": "點擊對齊拍子",
+    "Click sound": "點擊音",
+    "◀ 0.01 s": "◀ 0.01 秒",
+    "0.01 s ▶": "0.01 秒 ▶",
+    "Delete this beat": "刪除這一拍",
+    "J / F keys": "J・F 鍵",
+    "Discard your beat changes and close?": "要捨棄修改過的拍子並關閉嗎？",
+    "The tempo doesn't change until you press \"OK\".": "按「OK」之前，速度不會改變。",
+    "Discard and close": "捨棄並關閉",
+    "Zoom in": "放大",
+    "Zoom out": "縮小",
+    "Position in the song": "歌曲中的位置",
     "Make this song ({f}) the room's song and send it to the people in the room? Only send songs that you are allowed to share.": "要把這首歌（{f}）設為房間的歌曲，傳送給房間裡的人嗎？請只傳送可以分享的歌曲。",
     " (Only the host can choose the room's song, so this asks the host for permission.)": "（房間的歌曲由房主決定，所以會向房主請求許可）",
     "None yet. When you choose a song with \"Choose music\" in the menu, you'll be asked whether to send it as the room's song.": "還沒有。用選單的「選擇音樂」選歌後，會問你要不要把它設為房間的歌曲並傳送。",
@@ -910,6 +934,7 @@ export default {
 <ul>
   <li>選單的「選擇音樂」：用「+ 新增歌曲」把裝置裡的歌加入清單，再用「使用這首歌」選擇（歌曲只會存在這台裝置裡）</li>
   <li>不知道速度時，可以在選歌時用「自動偵測」自動找出速度和它的變化，或用選單的「測量速度」跟著歌曲點擊來測量。「自動偵測強度」為 1〜5：1 只在速度明顯改變的地方放置，數字越大，和歌曲節拍的小小錯開也會修正，5 則每一拍都放置速度變化（適合現場演奏等速度會晃動的歌曲）。選歌之後，也可以用選單的「自動偵測速度」重新偵測（音樂的開始位置也會像選歌時一樣自動對齊，「一起編輯」房間的歌曲也能用。「對齊起點」選「從播放位置」時，只會從播放位置之後對齊，之前的速度和音樂開始位置維持不變）</li>
+  <li>點擊對齊拍子：自動偵測後速度還是對不上時，用選單的「點擊對齊拍子」，一邊播放歌曲一邊跟著拍子按「點擊」（電腦也可以用 J、F 鍵），就能在每一拍放上速度變化。中間會顯示歌曲的波形（粉紅色的棒是聲音的開頭）和拍子的線（綠色）。只有點擊過的地方的拍子會被換掉，所以也可以只修改中間一段。停止時點一下線就能選那一拍，用 ◀ ▶ 每次移動 0.01 秒，或是刪除。紅色的數字是速度和周圍不同的地方。按「OK」後，會從改變的地方往後重新放速度變化（之前的速度不變）。點擊的時間會依設定「Playalong」的時間調整來修正</li>
   <li>選單的「音樂開始位置」：輸入秒數，或用「將歌曲開頭對齊第 0 拍」</li>
   <li>選單的「僅匯出音訊」：把混音存成只有聲音的檔案（WAV）。在「開始位置」選擇從第 0 拍開始，或從播放開始位置（綠色旗子）開始，再按「匯出」</li>
   <li>選單的「匯出影片」：把第 0 拍到最後做成和展示模式同樣畫面的 mp4。會先等 2 秒再開始播放（可以選擇大小和流暢度）。在「選項」中可以一邊看預覽，一邊設定從播放開始的旗子開始、畫面放大／縮小、開始前等待的時間，以及畫面上顯示的內容（目前的遊戲、速度等、字幕、方塊的名稱）</li>

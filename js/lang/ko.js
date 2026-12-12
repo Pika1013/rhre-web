@@ -865,6 +865,30 @@ export default {
     "{mod}+N and {mod}+T may open a new window or tab instead, depending on your browser. {mod}+R selects everything before instead of reloading the page. In play mode, J, K, W A S D and the arrow keys are the buttons.": "{mod}+N, {mod}+T는 브라우저에 따라 브라우저의 동작(새 창·새 탭)이 먼저 실행될 수 있어요. {mod}+R은 페이지 새로고침 대신 \"앞을 모두 선택\"이 돼요. 플레이 모드에서는 J, K, W A S D, 방향키가 버튼이 돼요.",
     "Cut {n}. Tap where to paste.": "{n}개 잘라냈어요. 붙여넣을 곳을 탭하세요.",
     "New": "새로 만들기",
+    "Press ▶ to play the song, then press \"Tap\" on each beat. The beats where you tap are replaced.": "▶로 곡을 틀고, 박자에 맞춰 「탭」을 누르세요. 탭한 부분의 박이 바뀝니다.",
+    "Press ▶ to play the song, then press \"Tap\" on each beat (the J and F keys work too). The beats where you tap are replaced.": "▶로 곡을 틀고, 박자에 맞춰 「탭」을 누르세요(J・F 키로도 누를 수 있어요). 탭한 부분의 박이 바뀝니다.",
+    "Tap a line to select that beat and move it with ◀ ▶. Drag left or right to move through the song.": "선을 탭하면 그 박을 골라 ◀ ▶로 움직일 수 있어요. 좌우로 드래그하면 곡을 움직일 수 있어요.",
+    "Replaced the beats where you tapped. If it's off, press \"Undo\".": "탭한 부분의 박을 바꿨어요. 틀렸다면 「실행 취소」로 되돌릴 수 있어요.",
+    "Press ▶ to play the song first, then tap on the beats": "▶로 곡을 튼 다음, 박자에 맞춰 탭하세요",
+    "Beat deleted": "박을 지웠어요",
+    "You need at least 2 beats": "박이 2개 이상 있어야 정할 수 있어요",
+    "{time} · beat {b} · {bpm} BPM": "{time}・{b}박째・{bpm} BPM",
+    "{time} · {n} beats": "{time}・박 {n}개",
+    "Some beats are out of order. Check that no beats are too close together.": "박의 순서가 이상한 곳이 있어요. 박이 너무 가깝지 않은지 확인하세요.",
+    "Placed {n} tempo changes from beat {b} onward to match your taps": "탭에 맞춰 {b}박째부터 뒤로 템포 변경을 {n}개 놓았어요",
+    " (the music start was also moved to match the first beat)": " (첫 박에 맞춰 음악 시작 위치도 옮겼어요)",
+    "Tap to set beats": "탭으로 박 맞추기",
+    "Click sound": "클릭 소리",
+    "◀ 0.01 s": "◀ 0.01초",
+    "0.01 s ▶": "0.01초 ▶",
+    "Delete this beat": "이 박 지우기",
+    "J / F keys": "J・F 키",
+    "Discard your beat changes and close?": "고친 박을 버리고 닫을까요?",
+    "The tempo doesn't change until you press \"OK\".": "「확인」을 누르기 전에는 템포가 바뀌지 않아요.",
+    "Discard and close": "버리고 닫기",
+    "Zoom in": "확대",
+    "Zoom out": "축소",
+    "Position in the song": "곡 안의 위치",
     "Make this song ({f}) the room's song and send it to the people in the room? Only send songs that you are allowed to share.": "이 곡({f})을 방의 곡으로 해서 방에 있는 사람들에게 보낼까요? 공유해도 되는 곡만 보내 주세요.",
     " (Only the host can choose the room's song, so this asks the host for permission.)": " (방의 곡은 방장이 정하므로, 방장에게 허락을 요청해요)",
     "None yet. When you choose a song with \"Choose music\" in the menu, you'll be asked whether to send it as the room's song.": "아직 없어요. 메뉴의 \"음악 선택\"으로 곡을 고르면, 방의 곡으로 보낼지 물어봐요.",
@@ -910,6 +934,7 @@ export default {
 <ul>
   <li>메뉴의 "음악 선택": "+ 곡 추가"로 기기의 곡을 목록에 넣고 "이 곡 사용"으로 골라요(곡은 이 기기 안에만 저장돼요)</li>
   <li>템포를 모를 때는 곡을 고를 때 "자동 감지"로 템포와 그 변화를 자동으로 찾거나, 메뉴의 "템포 재기"로 곡에 맞춰 탭해서 잴 수 있어요. "자동 감지 강도"는 1〜5예요. 1은 템포가 확실히 바뀌는 곳에만 놓고, 숫자가 클수록 곡의 박자와 조금만 어긋나도 템포를 고치며, 5는 1박마다 템포 변경을 놓아요 (라이브 연주처럼 템포가 흔들리는 곡에). 곡을 고른 뒤에도 메뉴의 "템포 자동 감지"로 다시 찾을 수 있어요 (음악 시작 위치도 곡을 고를 때처럼 자동으로 맞춰요. 함께 편집 방의 곡에도 쓸 수 있어요. "맞추기 시작점"을 "재생 위치"로 하면 재생 위치부터만 맞추고, 그 앞의 템포와 음악 시작 위치는 그대로예요)</li>
+  <li>탭으로 박 맞추기: 자동 감지로도 템포가 맞지 않을 때는 메뉴의 "탭으로 박 맞추기"에서 곡을 틀면서 박자에 맞춰 "탭"을 누르면(컴퓨터에서는 J・F 키로도) 박마다 템포 변경을 놓을 수 있어요. 가운데에 곡의 파형(분홍색 막대는 소리의 시작)과 박의 선(초록)이 나와요. 탭한 부분의 박만 바뀌므로 중간만 고칠 수도 있어요. 멈춰 있을 때 선을 탭하면 그 박을 골라 ◀ ▶로 0.01초씩 움직이거나 지울 수 있어요. 빨간 숫자는 주변과 템포가 다른 곳이에요. "확인"을 누르면 바뀐 곳부터 뒤의 템포 변경을 다시 놓아요(그 앞의 템포는 그대로). 탭한 시각은 설정의 "플레이얼롱" 타이밍 조정만큼 고쳐요</li>
   <li>메뉴의 "음악 시작 위치": 초를 입력하거나 "곡의 시작을 0박에 맞추기"</li>
   <li>메뉴의 "오디오만 내보내기": 리믹스를 소리만 있는 파일(WAV)로 만들어요. "시작 위치"에서 0박부터인지, 재생 시작 위치(초록 깃발)부터인지 고른 다음 "내보내기"를 누르세요</li>
   <li>메뉴의 "동영상 내보내기": 0박부터 끝까지를 프레젠테이션 모드와 같은 화면의 mp4로 만들어요. 2초 기다린 뒤 재생해요(크기와 부드러움을 고를 수 있어요). "옵션"에서는 미리 보기를 보면서 재생 시작 깃발부터 시작하기, 화면 확대·축소, 시작 전에 기다리는 시간, 화면에 표시할 것(지금 게임·템포 등·자막·블록 이름)을 바꿀 수 있어요</li>

@@ -850,6 +850,56 @@
     background: #d64640; color: #fff; font: 900 min(4.2cqw, 8cqh, 48px) var(--font); box-shadow: 0 5px 0 #8a2420; cursor: pointer;
   }
   #calibA.down-now { transform: translateY(4px); box-shadow: 0 1px 0 #8a2420; filter: brightness(1.12); }
+  /* タップで拍を合わせる（v1.29.0、js/tapbeats.js）：画面いっぱいのウィンドウ。上に ✕・名前・今の所・決定、真ん中に曲の波形と拍の線、
+     下に曲の中の位置のつまみと、再生・直すボタン・大きなタップのボタン（横向きでは右、縦向きでは下いっぱい） */
+  #tbModal {
+    display: flex; flex-direction: column; z-index: 45; background: #121216; color: #e8e8ee; place-items: stretch;
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  }
+  #tbModal[hidden] { display: none; }
+  #tbModal button:not(#tbTap) { touch-action: manipulation; }
+  #tbTop { display: flex; align-items: center; gap: 10px; padding: 6px 8px; min-height: 48px; box-sizing: border-box; }
+  #tbX {
+    flex: none; width: 36px; height: 36px; padding: 0; display: grid; place-items: center; cursor: pointer;
+    border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 50%; background: rgba(0, 0, 0, 0.45);
+  }
+  #tbX svg { width: 16px; height: 16px; stroke: #fff; stroke-width: 2.6; fill: none; stroke-linecap: round; }
+  #tbTitle { flex: none; font-weight: 700; font-size: 15px; }
+  #tbInfo { flex: 1; min-width: 0; font-size: 13px; color: #a9a9b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+  #tbStage { position: relative; flex: 1; min-height: 110px; overflow: hidden; touch-action: none; }
+  #tbCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+  #tbHint {
+    position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); max-width: calc(100% - 24px); box-sizing: border-box;
+    padding: 5px 12px; border-radius: 6px; background: rgba(0, 0, 0, 0.72); color: #fff; font-size: 13px; line-height: 1.45;
+    text-align: center; pointer-events: none; width: max-content;
+  }
+  #tbHint:empty { display: none; }
+  #tbSeek { display: block; width: calc(100% - 24px); margin: 6px 12px 0; accent-color: #46d68c; }
+  #tbBar { display: flex; gap: 8px; padding: 8px; align-items: stretch; }
+  #tbCtl { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; justify-content: center; }
+  #tbCtl .tb-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  #tbModal .btn { min-height: 40px; padding: 0 12px; font-size: 14px; }
+  #tbModal .btn:disabled { opacity: 0.35; }
+  #tbModal .btn.on { background: #3a6ea8; }
+  #tbZoomOut, #tbZoomIn { min-width: 40px; padding: 0 !important; font-size: 18px !important; }
+  #tbClickWrap { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; padding: 0 4px; min-height: 40px; cursor: pointer; }
+  #tbClickWrap input { width: 18px; height: 18px; margin: 0; accent-color: #46d68c; }
+  #tbTap {
+    flex: none; width: clamp(130px, 24vw, 240px); min-height: 92px; border: 0; border-radius: 14px; padding: 0; cursor: pointer; touch-action: none;
+    background: #d6457f; color: #fff; font: 800 22px var(--font); box-shadow: 0 5px 0 #8a2350;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  }
+  #tbTap small { font-size: 12px; font-weight: 600; opacity: 0.8; }
+  #tbTap.hit { transform: translateY(4px); box-shadow: 0 1px 0 #8a2350; filter: brightness(1.15); }
+  @media (pointer: coarse) { #tbTap small { display: none; } }
+  @media (max-aspect-ratio: 1/1) {
+    #tbBar { flex-direction: column; }
+    #tbTap { width: 100%; min-height: 0; height: clamp(84px, 18vh, 150px); }
+  }
+  #tbAsk { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; background: rgba(0, 0, 0, 0.6); }
+  #tbAsk[hidden] { display: none; }
+  #tbAsk .card { width: min(420px, calc(100% - 40px)); }
   /* 編集のキーボードの操作の一覧（メニュー） */
   #editKeysModal .card { width: min(640px, calc(100% - 40px)); }
   #editKeysRows { display: grid; grid-template-columns: fit-content(48%) 1fr; gap: 7px 14px; align-items: center; margin: 8px 0 10px; font-size: 14px; }
@@ -1350,6 +1400,7 @@
       <button class="btn" data-act="musicStart">音楽の開始位置</button>
       <button class="btn" data-act="tapTempo">テンポを測る</button>
       <button class="btn" data-act="autoTempo">テンポの自動検出</button>
+      <button class="btn" data-act="tapBeats">タップで拍を合わせる</button>
       <button class="btn" data-act="musicRemove">音楽を外す</button>
       <hr>
       <button class="btn" data-act="tracks">トラックの数</button>
@@ -1620,6 +1671,40 @@
     <button id="calibA" type="button" aria-label="A">A</button>
   </div>
 </div>
+<div class="modal" id="tbModal" hidden role="dialog" aria-labelledby="tbTitle">
+  <div id="tbTop">
+    <button id="tbX" type="button" title="閉じる" aria-label="閉じる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div id="tbTitle">タップで拍を合わせる</div>
+    <div id="tbInfo"></div>
+    <button class="btn primary" id="tbOk" type="button">決定</button>
+  </div>
+  <div id="tbStage"><canvas id="tbCanvas"></canvas><div id="tbHint"></div></div>
+  <input type="range" id="tbSeek" min="0" max="1000" step="1" value="0" aria-label="曲の中の位置">
+  <div id="tbBar">
+    <div id="tbCtl">
+      <div class="tb-row">
+        <button class="btn" id="tbPlay" type="button">▶ 再生</button>
+        <button class="btn" id="tbUndo" type="button">元に戻す</button>
+        <button class="btn" id="tbZoomOut" type="button" title="縮小" aria-label="縮小">−</button>
+        <button class="btn" id="tbZoomIn" type="button" title="拡大" aria-label="拡大">＋</button>
+        <label id="tbClickWrap"><input type="checkbox" id="tbClick" checked><span>クリック音</span></label>
+      </div>
+      <div class="tb-row">
+        <button class="btn" id="tbLeft" type="button">◀ 0.01 秒</button>
+        <button class="btn" id="tbRight" type="button">0.01 秒 ▶</button>
+        <button class="btn danger" id="tbDel" type="button">この拍を消す</button>
+      </div>
+    </div>
+    <button id="tbTap" type="button"><span>タップ</span><small>J・F キー</small></button>
+  </div>
+  <div id="tbAsk" hidden>
+    <div class="card">
+      <h2>直した拍を捨てて閉じますか？</h2>
+      <p class="hint">「決定」を押すまで、テンポは変わりません。</p>
+      <div class="row"><button class="btn danger" id="tbAskYes" type="button">捨てて閉じる</button><button class="btn" id="tbAskNo" type="button">戻る</button></div>
+    </div>
+  </div>
+</div>
 <div class="modal" id="editKeysModal" hidden role="dialog" aria-labelledby="editKeysTitle">
   <div class="card">
     <h2 id="editKeysTitle">キーボードの操作</h2>
@@ -1797,6 +1882,7 @@
     <ul>
       <li>メニューの「音楽を選ぶ」：「＋ 曲を追加」で端末の曲を一覧に入れ、「この曲を使う」で選びます（曲は端末の中にだけ保存されます）</li>
       <li>テンポがわからないときは、曲を選んだときの「自動検出」でテンポとその変化を自動で見つけるか、メニューの「テンポを測る」で曲に合わせてタップして測れます。「自動検出の強さ」は 1〜5 で、1 はテンポがはっきり変わる所だけ、数を上げるほど曲の拍との小さなずれでもテンポを直し、5 は 1 拍ごとにテンポを置きます（生演奏など、テンポが揺れる曲に）。曲を選んだあとでも、メニューの「テンポの自動検出」で調べ直せます（音楽の開始位置も、曲を選んだときと同じように合わせます。みんなで編集の部屋の曲でも使えます）。「合わせ始める所」を「再生位置から」にすると、再生位置（緑の旗）から先だけを曲の拍に合わせ、それより前のテンポと音楽の開始位置はそのままにします</li>
+      <li>タップで拍を合わせる：自動検出でもテンポが合わないときは、メニューの「タップで拍を合わせる」で、曲を流しながら拍に合わせて「タップ」を押すと（パソコンでは J・F キーでも）、1 拍ごとにテンポの変更を置けます。真ん中に曲の波形（ピンクの棒は音の出だし）と拍の線（緑）が出ます。タップした所の拍だけが置き換わるので、途中だけ直すこともできます。止めているときに線をタップすると、その拍を選んで ◀ ▶ で 0.01 秒ずつ動かしたり、消したりできます。赤い数字は、まわりとテンポが違う所です。「決定」を押すと、変わった所から後ろのテンポの変更を置き直します（それより前のテンポはそのまま）。タップの時刻は、設定の「プレイアロング」のタイミング調整の分だけ直します</li>
       <li>メニューの「音楽の開始位置」：秒の数字を入れるか、「曲の始まりを 0 拍目に合わせる」</li>
       <li>メニューの「音声のみ書き出す」：リミックスを音だけのファイル（WAV）にします。「始める所」で、0 拍目からか、再生開始位置（緑の旗）からかを選んでから「書き出す」を押します</li>
       <li>メニューの「動画で書き出す」：0 拍目から最後までを、プレゼンテーションモードと同じ見た目の mp4 にします。最初に 2 秒待ってから再生します（大きさとなめらかさを選べます）。「オプション」では、見本を見ながら、再生開始の旗から始める・画面の拡大・縮小・最初に待つ時間・画面に出すもの（今のゲーム・テンポなど・字幕・ブロックの名前）を変えられます</li>
@@ -1872,6 +1958,7 @@
     <ul>
       <li>"Choose music" in the menu: add songs from this device with "+ Add songs", then pick one with "Use this song" (songs are stored only on this device).</li>
       <li>If you don't know the tempo, use "Auto-detect" when choosing a song to find the tempo and its changes automatically, or use "Measure tempo" in the menu and tap along with the song. "Auto-detect strength" goes from 1 to 5: 1 only places changes where the tempo clearly changes, higher numbers fix even small drifts from the song's beats, and 5 places a tempo change on every beat (for songs whose tempo wobbles, such as live recordings). After choosing a song, you can also detect it again with "Auto-detect tempo" in the menu (it also sets the music start the same way as when you choose a song, and it also works with a room's song in Edit together). With "Align from" set to "Playback start", only the part from the playback start (green flag) on follows the song's beats, and tempos before it and the music start stay as they are.</li>
+      <li>Tap to set beats: if the tempo still doesn't match after auto-detecting, use "Tap to set beats" in the menu. Play the song and press "Tap" on each beat (or the J and F keys on a computer) to place a tempo change on every beat. The middle shows the song's waveform (pink bars are where sounds start) and the beat lines (green). Only the beats where you tap are replaced, so you can fix just part of the song. While stopped, tap a line to select that beat, then move it 0.01 s at a time with ◀ ▶ or delete it. Red numbers mark places where the tempo differs from the beats around it. Press "OK" to re-place the tempo changes from the first changed beat onward (tempos before it stay as they are). Taps are corrected by the timing calibration in the "Playalong" settings.</li>
       <li>"Music start position" in the menu: type the seconds, or use "Align song start to beat 0".</li>
       <li>"Export audio only" in the menu turns your remix into an audio-only file (WAV). Under "Start from", choose beat 0 or the playback start (green flag), then press "Export".</li>
       <li>"Export video" in the menu turns the remix, from beat 0 to the end, into an mp4 that looks like presentation mode. It waits 2 seconds before playback starts (you can choose the size and smoothness). In "Options" you can, while watching a preview, start from the playback start flag, zoom in or out, change the wait before playback, and choose what is shown (current game, tempo and so on, subtitles, block names).</li>
@@ -1921,7 +2008,7 @@
 <input type="file" id="customInput" accept="audio/*,.mp3,.ogg,.wav,.m4a,.aac,.flac" multiple hidden>
 <input type="file" id="customZipInput" accept=".zip,application/zip" multiple hidden>
 <input type="file" id="customDirInput" webkitdirectory hidden>
-<script type="module" src="js/app.js?v=174"></script>
+<script type="module" src="js/app.js?v=175"></script>
 <!-- アクセス数（GoatCounter：Cookie なし・個人を特定する情報は集めない）。
      更新したときの ?u=… などで別のページに分かれないように、ページ名は場所だけにする -->
 <script>window.goatcounter = { path: function () { return location.pathname || '/'; } };</script>

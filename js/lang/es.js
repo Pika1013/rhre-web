@@ -865,6 +865,30 @@ export default {
     "{mod}+N and {mod}+T may open a new window or tab instead, depending on your browser. {mod}+R selects everything before instead of reloading the page. In play mode, J, K, W A S D and the arrow keys are the buttons.": "Según el navegador, {mod}+N y {mod}+T pueden abrir una ventana o pestaña nueva. {mod}+R selecciona todo lo anterior en lugar de recargar la página. En el modo de juego, J, K, W A S D y las flechas son los botones.",
     "Cut {n}. Tap where to paste.": "{n} cortados. Toca dónde pegar.",
     "New": "Nuevo",
+    "Press ▶ to play the song, then press \"Tap\" on each beat. The beats where you tap are replaced.": "Pulsa ▶ para poner la canción y luego pulsa «Toca» en cada pulso. Los pulsos donde toques se reemplazan.",
+    "Press ▶ to play the song, then press \"Tap\" on each beat (the J and F keys work too). The beats where you tap are replaced.": "Pulsa ▶ para poner la canción y luego pulsa «Toca» en cada pulso (también sirven las teclas J y F). Los pulsos donde toques se reemplazan.",
+    "Tap a line to select that beat and move it with ◀ ▶. Drag left or right to move through the song.": "Toca una línea para elegir ese pulso y moverlo con ◀ ▶. Arrastra a izquierda o derecha para moverte por la canción.",
+    "Replaced the beats where you tapped. If it's off, press \"Undo\".": "Se reemplazaron los pulsos donde tocaste. Si no está bien, pulsa «Deshacer».",
+    "Press ▶ to play the song first, then tap on the beats": "Primero pulsa ▶ para poner la canción y luego toca al ritmo de los pulsos",
+    "Beat deleted": "Pulso borrado",
+    "You need at least 2 beats": "Hacen falta al menos 2 pulsos",
+    "{time} · beat {b} · {bpm} BPM": "{time} · pulso {b} · {bpm} BPM",
+    "{time} · {n} beats": "{time} · {n} pulsos",
+    "Some beats are out of order. Check that no beats are too close together.": "Hay pulsos fuera de orden. Revisa que no haya pulsos demasiado juntos.",
+    "Placed {n} tempo changes from beat {b} onward to match your taps": "Se pusieron {n} cambios de tempo desde el pulso {b} en adelante, según tus toques",
+    " (the music start was also moved to match the first beat)": " (el inicio de la música también se movió para coincidir con el primer pulso)",
+    "Tap to set beats": "Marcar pulsos tocando",
+    "Click sound": "Sonido de clic",
+    "◀ 0.01 s": "◀ 0,01 s",
+    "0.01 s ▶": "0,01 s ▶",
+    "Delete this beat": "Borrar este pulso",
+    "J / F keys": "Teclas J / F",
+    "Discard your beat changes and close?": "¿Descartar los cambios de pulsos y cerrar?",
+    "The tempo doesn't change until you press \"OK\".": "El tempo no cambia hasta que pulses «OK».",
+    "Discard and close": "Descartar y cerrar",
+    "Zoom in": "Acercar",
+    "Zoom out": "Alejar",
+    "Position in the song": "Posición en la canción",
     "Make this song ({f}) the room's song and send it to the people in the room? Only send songs that you are allowed to share.": "¿Usar esta canción ({f}) como la de la sala y enviarla a las personas de la sala? Envía solo canciones que puedas compartir.",
     " (Only the host can choose the room's song, so this asks the host for permission.)": " (Solo el anfitrión puede elegir la canción de la sala, así que se le pedirá permiso.)",
     "None yet. When you choose a song with \"Choose music\" in the menu, you'll be asked whether to send it as the room's song.": "Todavía no hay. Al elegir una canción con \"Elegir música\" en el menú, se te preguntará si quieres enviarla como canción de la sala.",
@@ -910,6 +934,7 @@ export default {
 <ul>
   <li>"Elegir música" en el menú: añade canciones de este dispositivo con "+ Añadir canciones" y elige una con "Usar esta canción" (las canciones solo se guardan en este dispositivo).</li>
   <li>Si no sabes el tempo, usa "Detección automática" al elegir una canción para encontrar el tempo y sus cambios, o usa "Medir el tempo" en el menú y toca al ritmo de la canción. La "Intensidad de la detección" va de 1 a 5: 1 solo coloca cambios donde el tempo cambia claramente, los números más altos corrigen incluso desfases pequeños con los pulsos de la canción y 5 coloca un cambio de tempo en cada pulso (para canciones cuyo tempo oscila, como grabaciones en directo). Después de elegir la canción, también puedes volver a detectarlo con "Detectar el tempo" en el menú (el inicio de la música también se ajusta como al elegir la canción, y también sirve con la canción de una sala de Editar juntos; con "Alinear desde" en el inicio de reproducción, solo se alinea desde ahí y los tempos anteriores y el inicio de la música no cambian).</li>
+  <li>Marcar pulsos tocando: si el tempo sigue sin cuadrar tras la detección automática, usa "Marcar pulsos tocando" en el menú. Pon la canción y pulsa "Toca" en cada pulso (o las teclas J y F en un ordenador) para poner un cambio de tempo en cada pulso. En el centro se ve la forma de onda de la canción (las barras rosas son donde empiezan los sonidos) y las líneas de pulso (verdes). Solo se reemplazan los pulsos donde tocas, así que puedes arreglar solo una parte. Con la canción parada, toca una línea para elegir ese pulso y muévelo de 0,01 s en 0,01 s con ◀ ▶ o bórralo. Los números rojos marcan sitios donde el tempo es distinto al de alrededor. Pulsa "OK" para volver a poner los cambios de tempo desde el primer pulso cambiado (los tempos anteriores no cambian). Los toques se corrigen con el ajuste de sincronización de "Playalong" en los ajustes</li>
   <li>"Posición de inicio de la música" en el menú: escribe los segundos o usa "Alinear el inicio de la canción con el pulso 0".</li>
   <li>"Exportar solo audio" en el menú convierte tu remix en un archivo solo de audio (WAV). En "Empezar desde", elige el pulso 0 o el inicio de reproducción (bandera verde) y pulsa "Exportar".</li>
   <li>"Exportar vídeo" en el menú convierte el remix, del pulso 0 al final, en un mp4 con el aspecto del modo presentación. Espera 2 segundos antes de empezar (puedes elegir el tamaño y la fluidez). En "Opciones" puedes, viendo una vista previa, empezar desde la bandera de inicio de reproducción, acercar o alejar, cambiar la espera antes de reproducir y elegir qué se muestra (juego actual, tempo, etc., subtítulos, nombres de los bloques).</li>

@@ -865,6 +865,30 @@ export default {
     "{mod}+N and {mod}+T may open a new window or tab instead, depending on your browser. {mod}+R selects everything before instead of reloading the page. In play mode, J, K, W A S D and the arrow keys are the buttons.": "Selon le navigateur, {mod}+N et {mod}+T peuvent ouvrir une nouvelle fenêtre ou un nouvel onglet. {mod}+R sélectionne tout ce qui est avant au lieu de recharger la page. En mode jeu, J, K, W A S D et les flèches sont les boutons.",
     "Cut {n}. Tap where to paste.": "{n} coupés. Touchez l'endroit où coller.",
     "New": "Nouveau",
+    "Press ▶ to play the song, then press \"Tap\" on each beat. The beats where you tap are replaced.": "Appuyez sur ▶ pour lancer le morceau, puis sur « Tapez » à chaque temps. Les temps là où vous tapez sont remplacés.",
+    "Press ▶ to play the song, then press \"Tap\" on each beat (the J and F keys work too). The beats where you tap are replaced.": "Appuyez sur ▶ pour lancer le morceau, puis sur « Tapez » à chaque temps (les touches J et F marchent aussi). Les temps là où vous tapez sont remplacés.",
+    "Tap a line to select that beat and move it with ◀ ▶. Drag left or right to move through the song.": "Touchez une ligne pour choisir ce temps et le déplacer avec ◀ ▶. Faites glisser à gauche ou à droite pour parcourir le morceau.",
+    "Replaced the beats where you tapped. If it's off, press \"Undo\".": "Les temps là où vous avez tapé ont été remplacés. Si ce n'est pas bon, appuyez sur « Annuler ».",
+    "Press ▶ to play the song first, then tap on the beats": "Lancez d'abord le morceau avec ▶, puis tapez sur les temps",
+    "Beat deleted": "Temps supprimé",
+    "You need at least 2 beats": "Il faut au moins 2 temps",
+    "{time} · beat {b} · {bpm} BPM": "{time} · temps {b} · {bpm} BPM",
+    "{time} · {n} beats": "{time} · {n} temps",
+    "Some beats are out of order. Check that no beats are too close together.": "Certains temps ne sont pas dans l'ordre. Vérifiez qu'aucun temps n'est trop proche d'un autre.",
+    "Placed {n} tempo changes from beat {b} onward to match your taps": "{n} changements de tempo placés à partir du temps {b}, d'après vos tapes",
+    " (the music start was also moved to match the first beat)": " (le début de la musique a aussi été déplacé pour correspondre au premier temps)",
+    "Tap to set beats": "Placer les temps en tapant",
+    "Click sound": "Son de clic",
+    "◀ 0.01 s": "◀ 0,01 s",
+    "0.01 s ▶": "0,01 s ▶",
+    "Delete this beat": "Supprimer ce temps",
+    "J / F keys": "Touches J / F",
+    "Discard your beat changes and close?": "Abandonner les changements de temps et fermer ?",
+    "The tempo doesn't change until you press \"OK\".": "Le tempo ne change pas tant que vous n'appuyez pas sur « OK ».",
+    "Discard and close": "Abandonner et fermer",
+    "Zoom in": "Zoom avant",
+    "Zoom out": "Zoom arrière",
+    "Position in the song": "Position dans le morceau",
     "Make this song ({f}) the room's song and send it to the people in the room? Only send songs that you are allowed to share.": "Faire de cette chanson ({f}) celle du salon et l'envoyer aux personnes du salon ? N'envoyez que des chansons que vous avez le droit de partager.",
     " (Only the host can choose the room's song, so this asks the host for permission.)": " (Seul l'hôte peut choisir la chanson du salon, donc l'autorisation lui sera demandée.)",
     "None yet. When you choose a song with \"Choose music\" in the menu, you'll be asked whether to send it as the room's song.": "Pas encore. Quand vous choisissez une chanson avec « Choisir la musique » dans le menu, on vous demande si vous voulez l'envoyer comme chanson du salon.",
@@ -910,6 +934,7 @@ export default {
 <ul>
   <li>« Choisir la musique » dans le menu : ajoutez des chansons de cet appareil avec « + Ajouter des chansons », puis choisissez-en une avec « Utiliser cette chanson » (les chansons ne sont enregistrées que sur cet appareil).</li>
   <li>Si vous ne connaissez pas le tempo, utilisez « Détection auto » en choisissant une chanson pour trouver le tempo et ses changements automatiquement, ou utilisez « Mesurer le tempo » dans le menu et tapez en rythme. La « Force de la détection » va de 1 à 5 : 1 ne place des changements que là où le tempo change nettement, les nombres plus élevés corrigent même les petits décalages avec les temps du morceau, et 5 place un changement de tempo à chaque temps (pour les morceaux dont le tempo varie, comme les enregistrements live). Après avoir choisi le morceau, vous pouvez aussi relancer la détection avec « Détecter le tempo » dans le menu (le début de la musique est aussi réglé comme au choix du morceau, et cela marche aussi avec le morceau d'un salon Éditer ensemble ; avec « Aligner depuis » sur le début de lecture, seul ce qui suit est aligné, et les tempos d'avant et le début de la musique ne changent pas).</li>
+  <li>Placer les temps en tapant : si le tempo ne colle toujours pas après la détection auto, utilisez « Placer les temps en tapant » dans le menu. Lancez le morceau et appuyez sur « Tapez » à chaque temps (ou sur les touches J et F sur ordinateur) pour placer un changement de tempo sur chaque temps. Au centre s'affichent la forme d'onde du morceau (les barres roses marquent le début des sons) et les lignes de temps (vertes). Seuls les temps là où vous tapez sont remplacés, vous pouvez donc ne corriger qu'une partie. À l'arrêt, touchez une ligne pour choisir ce temps, puis déplacez-le de 0,01 s avec ◀ ▶ ou supprimez-le. Les nombres rouges signalent les endroits où le tempo diffère des temps voisins. Appuyez sur « OK » pour replacer les changements de tempo à partir du premier temps modifié (les tempos d'avant restent tels quels). Les tapes sont corrigées par le réglage de synchronisation « Playalong » des paramètres</li>
   <li>« Position de début de la musique » dans le menu : saisissez les secondes ou utilisez « Aligner le début de la chanson sur le temps 0 ».</li>
   <li>« Exporter l'audio seul » dans le menu transforme votre remix en fichier audio (WAV). Dans « Commencer à », choisissez le temps 0 ou le début de lecture (drapeau vert), puis appuyez sur « Exporter ».</li>
   <li>« Exporter une vidéo » dans le menu transforme le remix, du temps 0 jusqu'à la fin, en mp4 avec l'aspect du mode présentation. La lecture commence après 2 secondes (vous pouvez choisir la taille et la fluidité). Dans « Options », avec un aperçu, vous pouvez commencer au drapeau de début de lecture, zoomer ou dézoomer, changer l'attente avant la lecture et choisir ce qui s'affiche (jeu en cours, tempo, etc., sous-titres, noms des blocs).</li>
