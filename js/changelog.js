@@ -4,6 +4,30 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.28.1', date: '2026-12-13',
+    ja: [
+      "みんなで編集の部屋にいるときに「音楽を選ぶ」で曲を選ぶと、部屋の曲にして送るか聞くようにしました。「送る」を押すと、そのまま部屋の曲になります（管理者でない人は、管理者に許可をお願いします）。",
+    ],
+    en: [
+      "In Edit together, choosing a song with \"Choose music\" while in a room now asks whether to send it as the room's song. Press \"Send\" and it becomes the room's song right away (if you're not the host, this asks the host for permission).",
+    ],
+    'zh-Hant': [
+      "在「一起編輯」的房間裡用「選擇音樂」選歌時，現在會問要不要把它設為房間的歌曲並傳送。按「傳送」就會直接成為房間的歌曲（不是房主的人會向房主請求許可）。",
+    ],
+    ko: [
+      "\"함께 편집\"의 방에서 \"음악 선택\"으로 곡을 고르면, 방의 곡으로 보낼지 물어보도록 했어요. \"보내기\"를 누르면 바로 방의 곡이 돼요(방장이 아닌 사람은 방장에게 허락을 요청해요).",
+    ],
+    es: [
+      "En «Editar juntos», al elegir una canción con «Elegir música» estando en una sala, ahora se pregunta si quieres enviarla como canción de la sala. Pulsa «Enviar» y pasa a ser la canción de la sala (si no eres el anfitrión, se le pide permiso).",
+    ],
+    fr: [
+      "Dans « Éditer ensemble », choisir une chanson avec « Choisir la musique » dans un salon demande maintenant si vous voulez l'envoyer comme chanson du salon. Appuyez sur « Envoyer » et elle devient tout de suite la chanson du salon (si vous n'êtes pas l'hôte, l'autorisation lui est demandée).",
+    ],
+    de: [
+      "Wenn du bei „Gemeinsam bearbeiten“ im Raum mit „Musik wählen“ ein Lied wählst, wirst du jetzt gefragt, ob du es als Lied des Raums senden willst. Mit „Senden“ wird es sofort das Lied des Raums (wenn du nicht der Gastgeber bist, wird er um Erlaubnis gebeten).",
+    ],
+  },
+  {
     v: '1.28.0', date: '2026-12-13',
     ja: [
       "プレイアロングのタイミング調整に「音を聞いて合わせる」を足しました（設定の「プレイアロング」）。画面いっぱいのウィンドウで「1・2・3・4」がくり返し鳴るので、4 の音に合わせて押すだけで、ずれを測ってタイミング調整に入れます。ボタンとタッチで別々に合わせられます。",

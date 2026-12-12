@@ -865,6 +865,10 @@ export default {
     "{mod}+N and {mod}+T may open a new window or tab instead, depending on your browser. {mod}+R selects everything before instead of reloading the page. In play mode, J, K, W A S D and the arrow keys are the buttons.": "Según el navegador, {mod}+N y {mod}+T pueden abrir una ventana o pestaña nueva. {mod}+R selecciona todo lo anterior en lugar de recargar la página. En el modo de juego, J, K, W A S D y las flechas son los botones.",
     "Cut {n}. Tap where to paste.": "{n} cortados. Toca dónde pegar.",
     "New": "Nuevo",
+    "Make this song ({f}) the room's song and send it to the people in the room? Only send songs that you are allowed to share.": "¿Usar esta canción ({f}) como la de la sala y enviarla a las personas de la sala? Envía solo canciones que puedas compartir.",
+    " (Only the host can choose the room's song, so this asks the host for permission.)": " (Solo el anfitrión puede elegir la canción de la sala, así que se le pedirá permiso.)",
+    "None yet. When you choose a song with \"Choose music\" in the menu, you'll be asked whether to send it as the room's song.": "Todavía no hay. Al elegir una canción con \"Elegir música\" en el menú, se te preguntará si quieres enviarla como canción de la sala.",
+    "Don't send": "No enviar",
   },
   ja: {"軽め":"Suave"},
   help: `
@@ -924,7 +928,7 @@ export default {
   <li>Sala solo para amigos: solo pueden entrar quienes conozcan el código de sala de 6 caracteres. Compártelo con "Enviar el código de sala".</li>
   <li>Sala pública: cualquiera puede "Pedir entrar" desde la lista, y solo entran las personas que el anfitrión deje pasar.</li>
   <li>En una sala pública, si el anfitrión activa "Dejar entrar sin permiso", cualquiera puede entrar enseguida (el botón de la lista pasa a ser "Entrar").</li>
-  <li>La canción de la sala se envía directamente entre los dispositivos de la sala. La canción recibida desaparece al salir de la sala y no se incluye en los .rhref que guardes. Si no llega, elige tú la misma canción. Aunque tu archivo sea distinto de la canción de la sala, su inicio se alinea con la canción de la sala.</li>
+  <li>Si eliges una canción con "Elegir música" en el menú estando en una sala, se te preguntará si quieres enviarla como canción de la sala (no si es la misma que la de la sala; si no eres el anfitrión, se le pide permiso). La canción de la sala se envía directamente entre los dispositivos de la sala. La canción recibida desaparece al salir de la sala y no se incluye en los .rhref que guardes. Si no llega, elige tú la misma canción. Aunque tu archivo sea distinto de la canción de la sala, su inicio se alinea con la canción de la sala.</li>
   <li>Los bloques que otros tienen seleccionados muestran un contorno punteado de su color con su nombre. Deshacer solo deshace tus propios cambios. No se envían las imágenes de los bloques de imagen ni los sonidos personalizados.</li>
   <li>Mientras otra persona reproduce, una barra de reproducción de su color se mueve con su nombre (desaparece cuando se detiene).</li>
   <li>El anfitrión puede poner nombre a la sala (también aparece en la lista), usar "Reproducir juntos" (reproduce en todos los dispositivos a la vez), sacar a gente y cerrar la sala a gente nueva. A las personas expulsadas se les puede dejar volver con «Restaurar» en «Personas expulsadas». Con «Solo el anfitrión mueve el inicio de la música» activado, los demás no pueden mover el inicio de la música (bandera roja), ni con la detección automática del tempo.</li>

@@ -7,6 +7,11 @@ const EN = {
   // 拡張音源（RHRE Web だけの効果音）
   '拡張音源': 'Expansion sounds', '置く': 'Place',
   'ボタン': 'Button', // プレイアロングの項目の札
+  // 曲を読み込んだら部屋の曲にして送るか聞く（v1.28.1）
+  "送らない": "Don't send",
+  "この曲（{f}）を部屋の曲にして、部屋の人に送りますか？送るのは、送ってもよい曲だけにしてください。": "Make this song ({f}) the room's song and send it to the people in the room? Only send songs that you are allowed to share.",
+  "（部屋の曲を決めるのは管理者なので、管理者に許可をお願いします）": " (Only the host can choose the room's song, so this asks the host for permission.)",
+  "まだありません。メニューの「音楽を選ぶ」で曲を選ぶと、部屋の曲にして送るか聞かれます。": "None yet. When you choose a song with \"Choose music\" in the menu, you'll be asked whether to send it as the room's song.",
   // 音を聞いて合わせるタイミング調整（v1.28.0）
   "画面のどこをタッチしてもかまいません（パソコンではクリック）。": "Tap anywhere on the screen (click on a computer).",
   "右下の A か、J キー・スペースキーで押せます。": "Press the A at the bottom right, or the J key or Space.",
@@ -485,11 +490,11 @@ const EN = {
 export const LANGS = [
   { code: 'ja', name: '日本語' },
   { code: 'en', name: 'English' },
-  { code: 'zh-Hant', name: '繁體中文', v: 37 },
-  { code: 'ko', name: '한국어', v: 37 },
-  { code: 'es', name: 'Español', v: 37 },
-  { code: 'fr', name: 'Français', v: 37 },
-  { code: 'de', name: 'Deutsch', v: 37 },
+  { code: 'zh-Hant', name: '繁體中文', v: 38 },
+  { code: 'ko', name: '한국어', v: 38 },
+  { code: 'es', name: 'Español', v: 38 },
+  { code: 'fr', name: 'Français', v: 38 },
+  { code: 'de', name: 'Deutsch', v: 38 },
 ];
 const CODES = LANGS.map((l) => l.code);
 export const validLang = (l) => (CODES.includes(l) ? l : null);

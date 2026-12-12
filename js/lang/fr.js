@@ -865,6 +865,10 @@ export default {
     "{mod}+N and {mod}+T may open a new window or tab instead, depending on your browser. {mod}+R selects everything before instead of reloading the page. In play mode, J, K, W A S D and the arrow keys are the buttons.": "Selon le navigateur, {mod}+N et {mod}+T peuvent ouvrir une nouvelle fenêtre ou un nouvel onglet. {mod}+R sélectionne tout ce qui est avant au lieu de recharger la page. En mode jeu, J, K, W A S D et les flèches sont les boutons.",
     "Cut {n}. Tap where to paste.": "{n} coupés. Touchez l'endroit où coller.",
     "New": "Nouveau",
+    "Make this song ({f}) the room's song and send it to the people in the room? Only send songs that you are allowed to share.": "Faire de cette chanson ({f}) celle du salon et l'envoyer aux personnes du salon ? N'envoyez que des chansons que vous avez le droit de partager.",
+    " (Only the host can choose the room's song, so this asks the host for permission.)": " (Seul l'hôte peut choisir la chanson du salon, donc l'autorisation lui sera demandée.)",
+    "None yet. When you choose a song with \"Choose music\" in the menu, you'll be asked whether to send it as the room's song.": "Pas encore. Quand vous choisissez une chanson avec « Choisir la musique » dans le menu, on vous demande si vous voulez l'envoyer comme chanson du salon.",
+    "Don't send": "Ne pas envoyer",
   },
   ja: {"軽め":"Léger"},
   help: `
@@ -924,7 +928,7 @@ export default {
   <li>Salon entre amis : seules les personnes qui connaissent le code à 6 caractères peuvent entrer. Partagez-le avec « Envoyer le code du salon ».</li>
   <li>Salon public : tout le monde peut « Demander à entrer » depuis la liste, et seules les personnes que l'hôte laisse entrer peuvent le rejoindre.</li>
   <li>Dans un salon public, si l'hôte active « Laisser entrer sans autorisation », tout le monde peut entrer tout de suite (le bouton de la liste devient « Entrer »).</li>
-  <li>La chanson du salon est envoyée directement entre les appareils du salon. Une chanson reçue disparaît quand vous quittez le salon et n'est pas incluse dans les .rhref que vous enregistrez. Si elle n'arrive pas, choisissez vous-même la même chanson. Même si votre fichier est différent du morceau du salon, son début est aligné sur celui du salon.</li>
+  <li>Si vous choisissez une chanson avec « Choisir la musique » dans le menu dans un salon, on vous demande si vous voulez l'envoyer comme chanson du salon (pas si c'est la même que celle du salon ; si vous n'êtes pas l'hôte, l'autorisation lui est demandée). La chanson du salon est envoyée directement entre les appareils du salon. Une chanson reçue disparaît quand vous quittez le salon et n'est pas incluse dans les .rhref que vous enregistrez. Si elle n'arrive pas, choisissez vous-même la même chanson. Même si votre fichier est différent du morceau du salon, son début est aligné sur celui du salon.</li>
   <li>Les blocs sélectionnés par les autres affichent un contour pointillé de leur couleur avec leur nom. Annuler n'annule que vos propres modifications. Les images des blocs d'image et les sons personnalisés ne sont pas envoyés.</li>
   <li>Pendant qu'une autre personne lit le remix, une barre de lecture de sa couleur se déplace avec son nom (elle disparaît quand elle s'arrête).</li>
   <li>L'hôte peut nommer le salon (le nom apparaît aussi dans la liste), utiliser « Lire ensemble » (lance la lecture sur tous les appareils en même temps), retirer des personnes et fermer le salon aux nouveaux. Les personnes retirées peuvent être réadmises avec « Restaurer » dans « Personnes retirées ». Avec « Seul l'hôte déplace le début de la musique » activé, les autres ne peuvent pas déplacer le début de la musique (drapeau rouge), même avec la détection auto du tempo.</li>

@@ -865,6 +865,10 @@ export default {
     "{mod}+N and {mod}+T may open a new window or tab instead, depending on your browser. {mod}+R selects everything before instead of reloading the page. In play mode, J, K, W A S D and the arrow keys are the buttons.": "{mod}+N、{mod}+T 在某些瀏覽器會先執行瀏覽器的操作（開新視窗／分頁）。{mod}+R 會變成「選取之前的全部」，而不是重新載入頁面。遊玩模式中，J、K、W A S D、方向鍵是按鈕。",
     "Cut {n}. Tap where to paste.": "已剪下 {n} 個。請點要貼上的位置。",
     "New": "新建",
+    "Make this song ({f}) the room's song and send it to the people in the room? Only send songs that you are allowed to share.": "要把這首歌（{f}）設為房間的歌曲，傳送給房間裡的人嗎？請只傳送可以分享的歌曲。",
+    " (Only the host can choose the room's song, so this asks the host for permission.)": "（房間的歌曲由房主決定，所以會向房主請求許可）",
+    "None yet. When you choose a song with \"Choose music\" in the menu, you'll be asked whether to send it as the room's song.": "還沒有。用選單的「選擇音樂」選歌後，會問你要不要把它設為房間的歌曲並傳送。",
+    "Don't send": "不傳送",
   },
   ja: {"軽め":"輕"},
   help: `
@@ -924,7 +928,7 @@ export default {
   <li>好友限定房間：只有知道 6 個字元房間代碼的人能進來。可以用「傳送房間代碼」傳給朋友</li>
   <li>公開房間：任何人都能從清單「申請加入」，只有房主按下「允許加入」的人才能進來</li>
   <li>在公開房間中，房主開啟「不需許可就能加入」後，任何人都能馬上加入（清單裡的按鈕會變成「加入」）</li>
-  <li>房間的歌曲會在房間裡的人的裝置之間直接傳送。收到的歌曲在離開房間後會消失，也不會放進儲存的 .rhref。沒有送達時，請自己選擇同一首歌。即使檔案和房間的歌曲不同，歌曲的開頭也會對齊房間的歌曲</li>
+  <li>在房間裡用選單的「選擇音樂」選歌後，會問你要不要把它設為房間的歌曲並傳送（和房間的歌曲相同時不會問。不是房主的人會向房主請求許可）。房間的歌曲會在房間裡的人的裝置之間直接傳送。收到的歌曲在離開房間後會消失，也不會放進儲存的 .rhref。沒有送達時，請自己選擇同一首歌。即使檔案和房間的歌曲不同，歌曲的開頭也會對齊房間的歌曲</li>
   <li>其他人選取的方塊會顯示那個人顏色的虛線框和名字。「復原」只會復原自己的操作。圖片方塊的圖和自訂音效不會傳送</li>
   <li>其他人播放時，會有那個人顏色的播放列帶著名字移動（停止後就會消失）</li>
   <li>房主可以為房間取名（清單中也會顯示）、使用「一起播放」（所有人的裝置同時播放）、移出別人、關閉（不再讓新的人加入）。已移出的人可以在「已移出的人」中按「恢復」，讓他們能再次進入。開啟「音樂開始位置只限房主」後，其他人無法移動音樂開始位置（紅旗），自動偵測速度也不會移動它</li>

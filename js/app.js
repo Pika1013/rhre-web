@@ -2,13 +2,13 @@ import { loadRemix, loadRemixJSON, emptyRemixJSON, cleanName, isMulti, DEFAULT_D
 import { analyzeTempo, tempoPlan, placeExactPlan, placeFromPosition } from './tempo.js?v=5';
 import { AudioEngine, Player, Previewer, renderWav, renderMix, mixEndSec, detectOnset, rhreMusicLeadIn, stretchedBuffer } from './audio.js?v=31';
 import { customRegistry, gameFromJSON, parseLenientJSON } from './db.js?v=13';
-import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=84';
+import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=85';
 import { EditorView, fmtTime, LABELS, applyTheme, FONT, setCanvasFont, loadIcon } from './view.js?v=51';
 import { makeZip, readZip } from './zip.js?v=6';
 import { PLAYALONG_GAME_ID, PlayalongJudge, WINDOW } from './playalong.js?v=4';
-import { openCalibration } from './calib.js?v=2';
+import { openCalibration } from './calib.js?v=3';
 import { canRenderFast, canRecord, renderVideoFast, recordVideoRealtime, makeVideoPreview } from './video.js?v=12';
-import { CHANGELOG } from './changelog.js?v=78';
+import { CHANGELOG } from './changelog.js?v=79';
 import { GAME_NAMES_JA } from './gamenames.js?v=2';
 import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=12';
 import { SongShare, songHash, canShareSongs } from './songshare.js?v=1';
@@ -18,7 +18,7 @@ import { DISPLAY_GAME_ID, DISPLAY_TYPE, DISPLAY_KEY, displayOf } from './gamedis
 // みんなで編集のリンク（?room=合言葉）で開いたときの合言葉。iPhone の「ホーム画面に追加」の案内にも出す
 const LINK_ROOM = (() => { const c = cleanRoomCode(new URLSearchParams(location.search).get('room')); return isRoomCode(c) ? c : ''; })();
 
-const VERSION = '1.28.0';
+const VERSION = '1.28.1';
 const t2 = t; // ループの変数名 t と重ならないように
 const CUSTOM_GAME_ID = 'custom_web';
 const $ = (id) => document.getElementById(id);
@@ -1778,7 +1778,7 @@ $('musicInput').addEventListener('change', async (e) => {
   e.target.value = '';
   if (!f || !remix) return;
   const ok = await loadMusicBytes(new Uint8Array(await f.arrayBuffer()), f.name, { manualStart: guide.on });
-  if (ok) { const p = parseSongName(f.name); askTempo({ bpm: p.bpm }); }
+  if (ok) { const p = parseSongName(f.name); roomOfferSong(() => askTempo({ bpm: p.bpm })); }
 });
 
 let confirmAction = null;
@@ -5093,7 +5093,7 @@ async function chooseSong(id) {
   if (!bytes) { toast(t('この曲は読み込めませんでした'), 2500); return; }
   $('songModal').hidden = true;
   const ok = await loadMusicBytes(bytes, m.file, { manualStart: guide.on });
-  if (ok) askTempo(m);
+  if (ok) roomOfferSong(() => askTempo(m));
 }
 $('songList').addEventListener('click', (e) => {
   const row = e.target.closest('.song-row');
@@ -5135,6 +5135,8 @@ async function loadMusicBytes(bytes, filename, opts = {}) {
     view.dirty = true;
     saveMusicToStore();
     if (mode !== 'stopped') stopPlayback();
+    // 自分で曲を選んだら、それを使う（前に「部屋の曲を受け取る」を押していたり、部屋の曲が替わって受け取ることになっていても、取り消す）
+    room.get.want = false;
     if (room.active) roomCheckSong();
     if ((room.active && room.song) || roomStartLocked()) {
       toast(t('音楽を読み込みました：{f}', { f: filename }), 3000, 'info');
@@ -7190,7 +7192,13 @@ function roomAlignSong() {
 }
 
 function roomSetSong(song) {
-  if ((song?.hash || '') !== (room.song?.hash || '')) room.get = { busy: false, pct: 0, failed: false, tried: new Set() };
+  const prev = room.song;
+  if ((song?.hash || '') !== (prev?.hash || '')) {
+    // 部屋の曲がほかの曲に替わったとき、前の部屋の曲を使っていた人は（自分で選んだファイルでも）新しい部屋の曲に替える（v1.28.1。
+    // 曲を読み込むと部屋の曲になるようにしたので、前の曲を送った人もそのままにならないように）。前の部屋の曲と別の曲を使っている人はそのまま
+    const hadPrev = !!(prev && musicFile && !musicFile.fromRoom && musicFile.hash && musicFile.hash === prev.hash);
+    room.get = { busy: false, pct: 0, failed: false, tried: new Set(), want: hadPrev };
+  }
   room.song = song || null;
 }
 
@@ -7274,6 +7282,35 @@ async function roomShareSong(ok) {
   const form = songShareForm(musicFile);
   room.client?.send({ t: 'song', song: { hash: musicFile.hash, name: form.name, ext: form.ext, size: form.bytes.byteLength, on: musicBuf ? songOnsetSec(musicBuf) : undefined, dur: musicBuf?.duration } });
   room.sentHave = musicFile.hash;
+}
+
+// みんなで編集の部屋で自分の曲を読み込んだら、部屋の曲にして送るか聞く（v1.28.1。本人「曲を読み込んだら自動的に部屋の曲になるように。
+// 曲を読み込んだ時に「送りますか？」っていう警告を挟んで」）。部屋の曲と同じ曲なら聞かない。
+// 管理者でない人は、送ると答えたら管理者に許可をお願いする（許可されたら送る）。どちらを選んでも、そのあと next（テンポを聞く）へ
+async function roomOfferSong(next) {
+  const mf = musicFile;
+  if (!room.active || !room.client || !mf || mf.fromRoom || guide.on) { next(); return; }
+  if (room.song) {
+    await ensureSongHash(mf).catch(() => '');
+    if (musicFile !== mf) return;
+    if (mf.hash && mf.hash === room.song.hash) { next(); return; }
+  }
+  const host = !!room.you?.host || (room.grants.song || 0) > Date.now();
+  const msg = t('この曲（{f}）を部屋の曲にして、部屋の人に送りますか？送るのは、送ってもよい曲だけにしてください。', { f: mf.filename })
+    + (host ? '' : t('（部屋の曲を決めるのは管理者なので、管理者に許可をお願いします）'));
+  confirmBox(t('曲を送る'), msg, host ? t('送る') : t('お願いする'), () => {
+    room.shareAsked = true;
+    if (host) {
+      if (!room.you?.host) delete room.grants.song;
+      roomShareSong(true);
+    } else {
+      room.pendingRun = { kind: 'song', go: () => roomShareSong(true), gesture: false };
+      room.client?.ask('song');
+      toast(t('管理者に許可をお願いしました'), 3000, 'info');
+    }
+    next();
+  }, () => next(), t('送らない'));
+  confirmCancelAction = () => next(); // 左上の × で閉じたときも、テンポを聞く方へ進む
 }
 
 const fmtMB = (n) => `${(n / 1048576).toFixed(1)} MB`;
@@ -7425,7 +7462,7 @@ function renderRoomUi() {
   if (room.song) {
     sec.append(el('p', 'room-song-name', `${room.song.name}（${fmtMB(room.song.size)}）`), el('p', 'note', roomSongStatus()));
   } else {
-    sec.append(el('p', 'note', t('まだありません。メニューの「音楽を選ぶ」で曲を選ぶと、ここから部屋の人に送れます。')));
+    sec.append(el('p', 'note', t('まだありません。メニューの「音楽を選ぶ」で曲を選ぶと、部屋の曲にして送るか聞かれます。')));
   }
   // 曲の目印をまだ作っていなければ作ってから出し直す（部屋の曲と同じ曲かを見分けるため）
   if (songNeedsHash(musicFile) && !roomHashing.has(musicFile)) {

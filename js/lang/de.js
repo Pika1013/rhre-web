@@ -865,6 +865,10 @@ export default {
     "{mod}+N and {mod}+T may open a new window or tab instead, depending on your browser. {mod}+R selects everything before instead of reloading the page. In play mode, J, K, W A S D and the arrow keys are the buttons.": "Je nach Browser öffnen {mod}+N und {mod}+T stattdessen ein neues Fenster oder einen neuen Tab. {mod}+R wählt alles davor aus, statt die Seite neu zu laden. Im Spielmodus sind J, K, W A S D und die Pfeiltasten die Knöpfe.",
     "Cut {n}. Tap where to paste.": "{n} ausgeschnitten. Tippe auf die Stelle zum Einfügen.",
     "New": "Neu",
+    "Make this song ({f}) the room's song and send it to the people in the room? Only send songs that you are allowed to share.": "Dieses Lied ({f}) zum Lied des Raums machen und an die Leute im Raum senden? Sende nur Lieder, die du teilen darfst.",
+    " (Only the host can choose the room's song, so this asks the host for permission.)": " (Nur der Gastgeber kann das Lied des Raums wählen, daher wird er um Erlaubnis gebeten.)",
+    "None yet. When you choose a song with \"Choose music\" in the menu, you'll be asked whether to send it as the room's song.": "Noch keins. Wenn du im Menü mit „Musik wählen“ ein Lied wählst, wirst du gefragt, ob du es als Lied des Raums senden willst.",
+    "Don't send": "Nicht senden",
   },
   ja: {"軽め":"Leicht"},
   help: `
@@ -924,7 +928,7 @@ export default {
   <li>Raum nur für Freunde: nur wer den 6-stelligen Raumcode kennt, kann beitreten. Teile ihn mit „Raumcode senden“.</li>
   <li>Öffentlicher Raum: jeder kann in der Liste „Beitritt anfragen“, und nur wen der Gastgeber hereinlässt, kann beitreten.</li>
   <li>Wenn der Gastgeber in einem öffentlichen Raum „Ohne Erlaubnis hereinlassen“ einschaltet, kann jeder sofort beitreten (der Knopf in der Liste wird zu „Beitreten“).</li>
-  <li>Das Lied des Raums wird direkt zwischen den Geräten im Raum gesendet. Ein empfangenes Lied verschwindet, wenn du den Raum verlässt, und wird nicht in gespeicherte .rhref-Dateien aufgenommen. Wenn es nicht ankommt, wähle selbst dasselbe Lied. Auch wenn deine Datei eine andere als das Lied des Raums ist, wird ihr Anfang an das Lied des Raums angepasst.</li>
+  <li>Wenn du im Raum im Menü mit „Musik wählen“ ein Lied wählst, wirst du gefragt, ob du es als Lied des Raums senden willst (nicht, wenn es dasselbe wie das Lied des Raums ist; wenn du nicht der Gastgeber bist, wird er um Erlaubnis gebeten). Das Lied des Raums wird direkt zwischen den Geräten im Raum gesendet. Ein empfangenes Lied verschwindet, wenn du den Raum verlässt, und wird nicht in gespeicherte .rhref-Dateien aufgenommen. Wenn es nicht ankommt, wähle selbst dasselbe Lied. Auch wenn deine Datei eine andere als das Lied des Raums ist, wird ihr Anfang an das Lied des Raums angepasst.</li>
   <li>Blöcke, die andere ausgewählt haben, zeigen eine gepunktete Umrandung in ihrer Farbe mit ihrem Namen. Rückgängig macht nur deine eigenen Änderungen rückgängig. Bilder von Bildblöcken und eigene Sounds werden nicht gesendet.</li>
   <li>Während jemand anderes abspielt, bewegt sich eine Wiedergabeleiste in seiner Farbe mit seinem Namen (sie verschwindet, wenn gestoppt wird).</li>
   <li>Der Gastgeber kann dem Raum einen Namen geben (er erscheint auch in der Liste), „Gemeinsam abspielen“ (startet die Wiedergabe auf allen Geräten gleichzeitig) nutzen, Leute entfernen und den Raum für Neue schließen. Entfernte Personen können unter „Entfernte Personen“ mit „Wiederherstellen“ wieder zugelassen werden. Ist „Nur der Gastgeber verschiebt den Musikstart“ an, können andere den Musikstart (rote Flagge) nicht verschieben, auch nicht per automatischer Tempoerkennung.</li>

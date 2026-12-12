@@ -865,6 +865,10 @@ export default {
     "{mod}+N and {mod}+T may open a new window or tab instead, depending on your browser. {mod}+R selects everything before instead of reloading the page. In play mode, J, K, W A S D and the arrow keys are the buttons.": "{mod}+N, {mod}+T는 브라우저에 따라 브라우저의 동작(새 창·새 탭)이 먼저 실행될 수 있어요. {mod}+R은 페이지 새로고침 대신 \"앞을 모두 선택\"이 돼요. 플레이 모드에서는 J, K, W A S D, 방향키가 버튼이 돼요.",
     "Cut {n}. Tap where to paste.": "{n}개 잘라냈어요. 붙여넣을 곳을 탭하세요.",
     "New": "새로 만들기",
+    "Make this song ({f}) the room's song and send it to the people in the room? Only send songs that you are allowed to share.": "이 곡({f})을 방의 곡으로 해서 방에 있는 사람들에게 보낼까요? 공유해도 되는 곡만 보내 주세요.",
+    " (Only the host can choose the room's song, so this asks the host for permission.)": " (방의 곡은 방장이 정하므로, 방장에게 허락을 요청해요)",
+    "None yet. When you choose a song with \"Choose music\" in the menu, you'll be asked whether to send it as the room's song.": "아직 없어요. 메뉴의 \"음악 선택\"으로 곡을 고르면, 방의 곡으로 보낼지 물어봐요.",
+    "Don't send": "보내지 않기",
   },
   ja: {"軽め":"약하게"},
   help: `
@@ -924,7 +928,7 @@ export default {
   <li>친구 전용 방: 6자리 방 코드를 아는 사람만 들어올 수 있어요. "방 코드 보내기"로 보낼 수 있어요</li>
   <li>공개 방: 누구나 목록에서 "참가 요청"을 보낼 수 있고, 방장이 "들여보내기"를 누른 사람만 들어와요</li>
   <li>공개 방에서 방장이 "허락 없이 들어오기"를 켜면, 누구나 바로 들어올 수 있어요(목록의 버튼이 "들어가기"로 바뀌어요)</li>
-  <li>방의 곡은 방에 있는 사람들의 기기끼리 직접 보내요. 받은 곡은 방에서 나가면 사라지고, 저장하는 .rhref에도 들어가지 않아요. 도착하지 않으면 같은 곡을 직접 골라 주세요. 방의 곡과 다른 파일이어도, 곡의 시작은 방의 곡에 맞춰요</li>
+  <li>방에 있을 때 메뉴의 "음악 선택"으로 곡을 고르면, 방의 곡으로 보낼지 물어봐요(방의 곡과 같은 곡이면 묻지 않아요. 방장이 아닌 사람은 방장에게 허락을 요청해요). 방의 곡은 방에 있는 사람들의 기기끼리 직접 보내요. 받은 곡은 방에서 나가면 사라지고, 저장하는 .rhref에도 들어가지 않아요. 도착하지 않으면 같은 곡을 직접 골라 주세요. 방의 곡과 다른 파일이어도, 곡의 시작은 방의 곡에 맞춰요</li>
   <li>다른 사람이 선택한 블록에는 그 사람 색의 점선과 이름이 나와요. 실행 취소는 내 조작만 되돌려요. 이미지 블록의 그림과 커스텀 효과음은 보내지 않아요</li>
   <li>다른 사람이 재생하는 동안에는 그 사람 색의 재생 바가 이름과 함께 움직여요(멈추면 사라져요)</li>
   <li>방장은 방 이름 붙이기(목록에도 나와요), "함께 재생"(모든 기기에서 동시에 재생), 사람 내보내기, 닫기(새로운 사람 받지 않기)를 할 수 있어요. 내보낸 사람은 「내보낸 사람」 목록의 「되돌리기」로 다시 들어올 수 있게 돼요. 「음악 시작은 방장만」을 켜면 다른 사람은 음악 시작(빨간 깃발)을 움직일 수 없어요(템포 자동 감지로도 움직이지 않아요)</li>
