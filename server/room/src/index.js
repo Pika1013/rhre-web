@@ -41,6 +41,8 @@
 //  ops の中身：{ k: 'put', uid, e }（ブロックを置く・変える）／ { k: 'del', uid }（消す）／ { k: 'g', v }（テンポ・拍子などをまとめて）
 import { DurableObject } from 'cloudflare:workers';
 import { sendPush } from './push.js';
+import { SafeStore } from './safestore.js';
+import { RoomStore } from './roomstore.js';
 
 const ALLOWED_ORIGINS = ['https://pika1013.github.io', 'http://localhost:8123', 'http://127.0.0.1:8123'];
 // 確認用の部屋のサーバー（wrangler.preview.toml の EXTRA_ORIGINS）だけ、確認用のページの住所も受け付ける
@@ -81,10 +83,14 @@ const ASK_KINDS = ['open', 'sample', 'new', 'song', 'tracks', 'flip'];
 const GRANT_MS = 120_000;
 // 部屋の巻き戻し（v1.27.0）：編集があれば 3 分ごとに部屋の中身（ブロック・g）を取っておき、新しい 10 個を残す。管理者が選んで戻せる
 const SNAP_MS = 3 * 60_000;
-const SNAP_KEEP = 10;
+const SNAP_KEEP = 5; // 取っておく数（新しい方から。2026-12-12 に 10 → 5）
 const SNAP_CHUNK = 2000; // 1 つの値に入れるブロックの数（値は 2 MB まで）
 const KICKED_KEEP = 50; // 外した人の一覧（管理者が「戻す」ため。名前と時刻だけ管理者に送る）
 
+// メモリーだけで動かすか（safestore.js）。上限を超えた日は、保存してある中身がある部屋・一覧では読むのも失敗するので、
+// 書く前からメモリーだけにする（出すときに FORCE_MEM_UNTIL を付ける）。
+// FORCE_MEM=1 ならずっと、FORCE_MEM_UNTIL（ISO の時刻）があればその時刻まで（上限が戻る UTC 0 時のあと少しまで）
+const forceMem = (env) => env.FORCE_MEM === '1' || (!!env.FORCE_MEM_UNTIL && Date.now() < Date.parse(env.FORCE_MEM_UNTIL));
 const cleanNick = (s) => String(s || '').replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, 16);
 const cleanChat = (s) => [...String(s || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim()].slice(0, CHAT_MAX).join('');
 const cleanTitle = (s) => [...String(s || '').replace(/[\u0000-\u001f\u007f<>]/g, '').trim()].slice(0, 20).join(''); // 部屋の名前（20 文字まで）
@@ -154,23 +160,29 @@ export default {
 
 // 公開の部屋の一覧（1 つだけ）。部屋が自分の情報を出し直し、出し直しが止まった部屋は消す
 export class Lobby extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    // 保存は this.st を通す（1 日の書き込みの上限を超えたら、メモリーだけで続ける。safestore.js）
+    this.st = new SafeStore(ctx.storage, { onAlarm: () => this.alarm(), force: forceMem(env) });
+  }
+
   async fetch(request) {
     const url = new URL(request.url);
     if (url.pathname === '/set') {
       const { code, info, hd } = await request.json();
       if (!CODE_RE.test(code || '')) return new Response('bad', { status: 400 });
       if (info) {
-        const isNew = !(await this.ctx.storage.get(`r:${code}`));
-        await this.ctx.storage.put(`r:${code}`, { ...info, code, at: Date.now() });
+        const isNew = !(await this.st.get(`r:${code}`));
+        await this.st.put(`r:${code}`, { ...info, code, at: Date.now() });
         if (isNew) await this.notifyNew(code, info, cleanDevice(hd));
-      } else await this.ctx.storage.delete(`r:${code}`);
+      } else await this.st.delete(`r:${code}`);
       return new Response('ok');
     }
     if (url.pathname === '/list') {
       const now = Date.now();
       const rooms = [];
-      for (const [k, v] of await this.ctx.storage.list({ prefix: 'r:' })) {
-        if (now - v.at > LOBBY_STALE_MS) { await this.ctx.storage.delete(k); continue; }
+      for (const [k, v] of await this.st.list({ prefix: 'r:' })) {
+        if (now - v.at > LOBBY_STALE_MS) { await this.st.delete(k); continue; }
         rooms.push({ code: v.code, num: v.num, title: v.title || '', lang: v.lang, count: v.count, icons: v.icons || [], created: v.created, free: !!v.free });
       }
       rooms.sort((a, b) => (a.count >= MAX_MEMBERS) - (b.count >= MAX_MEMBERS) || b.created - a.created);
@@ -188,18 +200,18 @@ export class Lobby extends DurableObject {
   async pushRegister(body) {
     const json = (o, status = 200) => Response.json(o, { status });
     if (body?.op === 'unsub') {
-      await this.ctx.storage.delete(await this.pushKey(body.e));
+      await this.st.delete(await this.pushKey(body.e));
       return json({ ok: true });
     }
     const { sub } = body || {};
     if (!sub) return json({ error: 'bad' }, 400);
     const key = await this.pushKey(sub.e);
-    const had = await this.ctx.storage.get(key);
+    const had = await this.st.get(key);
     if (!had) {
-      const n = (await this.ctx.storage.list({ prefix: 'p:', limit: PUSH_MAX + 1 })).size;
+      const n = (await this.st.list({ prefix: 'p:', limit: PUSH_MAX + 1 })).size;
       if (n >= PUSH_MAX) return json({ error: 'full' }, 503);
     }
-    await this.ctx.storage.put(key, { e: sub.e, k: sub.k, a: sub.a, l: sub.l, d: sub.d, at: Date.now() });
+    await this.st.put(key, { e: sub.e, k: sub.k, a: sub.a, l: sub.l, d: sub.d, at: Date.now() });
     // オンにしたとき（新しい登録だけ）：すぐ 1 つ送って、届くことを確かめてもらう
     let sent = 0;
     if (sub.hello && !had) sent = await this.pushOne(key, { e: sub.e, k: sub.k, a: sub.a, l: sub.l }, { t: 'on', l: sub.l });
@@ -211,48 +223,48 @@ export class Lobby extends DurableObject {
     try {
       status = await sendPush(s, payload, JSON.parse(this.env.VAPID_JWK), { ttl: PUSH_TTL, subject: PUSH_SUBJECT });
     } catch (_) { status = -1; }
-    if (status === 404 || status === 410 || status === 403) await this.ctx.storage.delete(key);
+    if (status === 404 || status === 410 || status === 403) await this.st.delete(key);
     return status;
   }
   // 新しい公開の部屋：登録した端末に、少しずつ送る（続きは alarm で）
   async queuePush(hd) {
     if (!this.env.VAPID_JWK) return;
     const now = Date.now();
-    const last = (await this.ctx.storage.get('pushAt')) || 0;
+    const last = (await this.st.get('pushAt')) || 0;
     if (now - last < PUSH_GAP_MS) return;
-    await this.ctx.storage.put('pushAt', now);
-    await this.ctx.storage.put('pushJob', { at: now, hd: hd || '', after: '' });
-    await this.ctx.storage.setAlarm(now + 50);
+    await this.st.put('pushAt', now);
+    await this.st.put('pushJob', { at: now, hd: hd || '', after: '' });
+    await this.st.setAlarm(now + 50);
   }
   async alarm() {
-    const job = await this.ctx.storage.get('pushJob');
+    const job = await this.st.get('pushJob');
     if (!job) return;
-    if (Date.now() - job.at > PUSH_TTL * 1000) { await this.ctx.storage.delete('pushJob'); return; }
+    if (Date.now() - job.at > PUSH_TTL * 1000) { await this.st.delete('pushJob'); return; }
     const opts = { prefix: 'p:', limit: PUSH_BATCH };
     if (job.after) opts.startAfter = job.after;
-    const batch = await this.ctx.storage.list(opts);
+    const batch = await this.st.list(opts);
     for (const [key, s] of batch) {
       if (job.hd && s.d === job.hd) continue; // 部屋を作った人の端末
       await this.pushOne(key, s, { t: 'room', l: s.l });
     }
-    if (batch.size < PUSH_BATCH) { await this.ctx.storage.delete('pushJob'); return; }
+    if (batch.size < PUSH_BATCH) { await this.st.delete('pushJob'); return; }
     job.after = [...batch.keys()].pop();
-    await this.ctx.storage.put('pushJob', job);
-    await this.ctx.storage.setAlarm(Date.now() + 1000);
+    await this.st.put('pushJob', job);
+    await this.st.setAlarm(Date.now() + 1000);
   }
 
   // 新しく一覧に載った部屋を、開いている人みんなに知らせてもらう（届かなくても部屋は使える）
   async notifyNew(code, info, hd) {
     const now = Date.now();
-    const sent = (await this.ctx.storage.get('notified')) || {};
+    const sent = (await this.st.get('notified')) || {};
     for (const k of Object.keys(sent)) if (now - sent[k] > NOTIFY_SAME_MS) delete sent[k];
     const last = Math.max(0, ...Object.values(sent));
     if (sent[code] || now - last < NOTIFY_GAP_MS) {
-      await this.ctx.storage.put('notified', sent);
+      await this.st.put('notified', sent);
       return;
     }
     sent[code] = now;
-    await this.ctx.storage.put('notified', sent);
+    await this.st.put('notified', sent);
     try { await this.env.ONLINE?.newPublicRoom({ lang: info.lang || '' }); } catch (_) { /* 知らせられなくてもよい */ }
     try { await this.queuePush(hd); } catch (_) { /* 送れなくてもよい */ }
   }
@@ -263,8 +275,19 @@ export class Room extends DurableObject {
     super(ctx, env);
     // ping にはサーバーを起こさずに返事をする
     this.ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
+    // 保存は this.st を通す。RoomStore（roomstore.js）：ブロックをまとめて、変更を数秒ごとにまとめて書く（書き込みの数を減らす）。
+    // その下の SafeStore（safestore.js）：1 日の書き込みの上限を超えたら、メモリーだけで続ける
+    this.safe = new SafeStore(ctx.storage, { onAlarm: () => this.alarm(), maxAlarmMs: 120_000, onMem: () => this.enterMem(), force: forceMem(env), log: env.LOG_WRITES === '1' });
+    this.st = env.ROOMSTORE_OFF === '1' ? this.safe : new RoomStore(this.safe, { flushMs: Number(env.FLUSH_MS) || 15_000 }); // ROOMSTORE_OFF：試すとき、前の書き方と比べる用
     this.sels = new Map(); // 番号 → 選んでいるブロック（休んでいる間に消えてもよい）
     this.pbs = new Map(); // 番号 → 再生している位置 { s, r, at }（再生している人だけ。休んでいる間に消えてもよい）
+  }
+
+  // メモリーだけで続けるとき：休むと中身が消えるので休ませない。ping を自分で受け取り（自動の返事をやめる）、
+  // alarm の代わりのタイマーを置いておく（タイマーがある間は休まない。部屋に人がいる間は 2 分ごとに置き直す）
+  enterMem() {
+    try { this.ctx.setWebSocketAutoResponse(); } catch (_) { /* 古い実行環境 */ }
+    if (!this.safe.timer) this.safe.memAlarm(Date.now() + 120_000);
   }
 
   // 今いる人（入りたいと待っている人は入れない。90 秒以上 ping の無い人は閉じる）
@@ -326,10 +349,10 @@ export class Room extends DurableObject {
       try { prev.ws.close(4000, 'replaced'); } catch (_) { /* もう閉じている */ }
     }
     const others = this.members(server);
-    let meta = await this.ctx.storage.get('meta');
+    let meta = await this.st.get('meta');
     if (create) {
       if (meta && (others.length || this.waiters(server).length)) return fail('exists'); // 同じ合言葉の部屋がもうある（作る側が別の合言葉で作り直す）
-      await this.ctx.storage.deleteAll(); // 前の部屋の残り
+      await this.st.deleteAll(); // 前の部屋の残り
       const lang = url.searchParams.get('lang') || '';
       const isPublic = url.searchParams.get('public') === '1';
       meta = {
@@ -342,7 +365,7 @@ export class Room extends DurableObject {
         icons: [], locked: false, banned: [], admitted: [], active: Date.now(),
         owner: d, // 部屋の持ち主の端末（戻ってきたら管理者に戻す。管理者を渡すと移る）
       };
-      await this.ctx.storage.put('meta', meta);
+      await this.st.put('meta', meta);
     } else {
       if (!meta || meta.seeding) return fail('noroom');
       if (meta.locked) return fail('locked');
@@ -359,7 +382,7 @@ export class Room extends DurableObject {
       t: Date.now(),
     };
     this.touch();
-    await this.ctx.storage.setAlarm(Date.now() + REFRESH_MS); // 人がいる間は消さない（一覧の出し直しだけ）
+    await this.st.setAlarm(Date.now() + REFRESH_MS); // 人がいる間は消さない（一覧の出し直しだけ）
     // 公開の部屋：部屋を作った人の返事を待つ（一度入れてもらった端末のつなぎ直し・読み込み直しと、だれもいないときは待たない）
     if (!create && meta.public && !meta.free && others.length && !(prev && !prev.a.waiting) && !(d && meta.admitted?.includes(d)) && !(d && d === meta.owner)) {
       a.waiting = true;
@@ -390,11 +413,11 @@ export class Room extends DurableObject {
     ws.serializeAttachment(a);
     if (a.d && !meta.admitted?.includes(a.d)) {
       meta.admitted = [...(meta.admitted || []), a.d].slice(-50);
-      await this.ctx.storage.put('meta', meta);
+      await this.st.put('meta', meta);
     }
-    this.send(ws, { t: 'hello', you: this.info(a), room: this.roomInfo(meta), song: (await this.ctx.storage.get('song')) || null, now: Date.now() });
+    this.send(ws, { t: 'hello', you: this.info(a), room: this.roomInfo(meta), song: (await this.st.get('song')) || null, now: Date.now() });
     if (!meta.seeding) await this.sendState(ws, meta);
-    const chat = (await this.ctx.storage.get('chat')) || [];
+    const chat = (await this.st.get('chat')) || [];
     if (chat.length) this.send(ws, { t: 'chatlog', list: chat });
     this.sendMembers();
     if (a.host) this.sendHostThings(ws, meta, owner && others.length > 0);
@@ -412,22 +435,22 @@ export class Room extends DurableObject {
   async takeSnap(meta, force = false) {
     if (meta.snapSeq === meta.seq) return false;
     if (!force && Date.now() - (meta.snapAt || 0) < SNAP_MS) return false;
-    const ents = [...(await this.ctx.storage.list({ prefix: 'e:' })).entries()].map(([k, e]) => ({ uid: k.slice(2), e }));
-    const g = (await this.ctx.storage.get('g')) || {};
+    const ents = [...(await this.st.list({ prefix: 'e:' })).entries()].map(([k, e]) => ({ uid: k.slice(2), e }));
+    const g = (await this.st.get('g')) || {};
     const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
     const parts = Math.max(1, Math.ceil(ents.length / SNAP_CHUNK));
     const put = { [`snap:${id}:g`]: g };
     for (let i = 0; i < parts; i++) put[`snap:${id}:${i}`] = ents.slice(i * SNAP_CHUNK, (i + 1) * SNAP_CHUNK);
-    await this.ctx.storage.put(put);
-    const list = (await this.ctx.storage.get('snaps')) || [];
+    await this.st.put(put);
+    const list = (await this.st.get('snaps')) || [];
     list.push({ id, at: Date.now(), n: ents.filter((x) => x.e?.type !== 'endEntity').length, parts });
     while (list.length > SNAP_KEEP) {
       const old = list.shift();
       const keys = [`snap:${old.id}:g`];
       for (let i = 0; i < old.parts; i++) keys.push(`snap:${old.id}:${i}`);
-      await this.ctx.storage.delete(keys);
+      await this.st.delete(keys);
     }
-    await this.ctx.storage.put('snaps', list);
+    await this.st.put('snaps', list);
     meta.snapAt = Date.now();
     meta.snapSeq = meta.seq;
     return true;
@@ -435,8 +458,8 @@ export class Room extends DurableObject {
 
   // 部屋のリミックスを、入ってきた人に送る（ブロックは STATE_CHUNK 個ずつ）
   async sendState(ws, meta) {
-    const g = (await this.ctx.storage.get('g')) || null;
-    const ents = [...(await this.ctx.storage.list({ prefix: 'e:' })).entries()].map(([k, e]) => ({ uid: k.slice(2), e }));
+    const g = (await this.st.get('g')) || null;
+    const ents = [...(await this.st.list({ prefix: 'e:' })).entries()].map(([k, e]) => ({ uid: k.slice(2), e }));
     const parts = Math.max(1, Math.ceil(ents.length / STATE_CHUNK));
     for (let i = 0; i < parts; i++) {
       this.send(ws, { t: 'state', seq: meta.seq, g: i === 0 ? g : undefined, ents: ents.slice(i * STATE_CHUNK, (i + 1) * STATE_CHUNK), last: i === parts - 1 });
@@ -457,14 +480,21 @@ export class Room extends DurableObject {
     for (let i = 0; i < keys.length; i += 128) {
       const part = {};
       for (const k of keys.slice(i, i + 128)) part[k] = puts[k];
-      await this.ctx.storage.put(part);
+      await this.st.put(part);
     }
-    for (let i = 0; i < dels.length; i += 128) await this.ctx.storage.delete(dels.slice(i, i + 128));
-    if (g) await this.ctx.storage.put('g', g);
+    for (let i = 0; i < dels.length; i += 128) await this.st.delete(dels.slice(i, i + 128));
+    if (g) await this.st.put('g', g);
   }
 
   async webSocketMessage(ws, msg) {
     if (typeof msg !== 'string' || msg.length > MAX_MSG) return;
+    // ping（ふだんは自動で返事をするので、ここには来ない。メモリーだけで続けているときは、ここで返事をして、いる時刻を残す）
+    if (msg === 'ping') {
+      try { ws.send('pong'); } catch (_) { /* 閉じかけ */ }
+      const pa = ws.deserializeAttachment();
+      if (pa?.id) { pa.t = Date.now(); ws.serializeAttachment(pa); }
+      return;
+    }
     let m;
     try { m = JSON.parse(msg); } catch (_) { return; }
     const a = ws.deserializeAttachment();
@@ -472,13 +502,13 @@ export class Room extends DurableObject {
     a.t = Date.now();
     ws.serializeAttachment(a);
     if (a.waiting) return; // 返事待ちの人からは受け取らない
-    const meta = await this.ctx.storage.get('meta');
+    const meta = await this.st.get('meta');
     if (!meta) return;
     if (m.t !== 'time' && m.t !== 'getg') this.touch(); // 見回りの getg では、使っているとみなさない（開いたままの画面で部屋が閉じなくなるため）
 
     if (m.t === 'time') { this.send(ws, { t: 'time', c: m.c, s: Date.now() }); return; }
     // 部屋の設定（トラックの数・テンポなど）を送る。アプリが入ったとき・2 分ごとに比べ直すため（v1.26.2）
-    if (m.t === 'getg') { if (!meta.seeding) this.send(ws, { t: 'g', g: (await this.ctx.storage.get('g')) || null }); return; }
+    if (m.t === 'getg') { if (!meta.seeding) this.send(ws, { t: 'g', g: (await this.st.get('g')) || null }); return; }
     // 部屋を作った人か、その操作を許可されている（2 分以内）か
     const granted = (...kinds) => a.host || kinds.some((k) => (a.grants?.[k] || 0) > Date.now());
 
@@ -493,9 +523,9 @@ export class Room extends DurableObject {
       // 部屋のリミックスを丸ごと入れ替える（ファイルを開く・サンプル・新規作成）。多いときは何回かに分けて届く
       if (meta.seeding || !granted('open', 'sample', 'new') || !Array.isArray(m.ops) || m.ops.length > MAX_OPS) return;
       if (m.first) {
-        if (await this.takeSnap(meta, true)) await this.ctx.storage.put('meta', meta); // 入れ替える前の中身を取っておく（巻き戻せるように）
-        const keys = [...(await this.ctx.storage.list({ prefix: 'e:' })).keys()];
-        for (let i = 0; i < keys.length; i += 128) await this.ctx.storage.delete(keys.slice(i, i + 128));
+        if (await this.takeSnap(meta, true)) await this.st.put('meta', meta); // 入れ替える前の中身を取っておく（巻き戻せるように）
+        const keys = [...(await this.st.list({ prefix: 'e:' })).keys()];
+        for (let i = 0; i < keys.length; i += 128) await this.st.delete(keys.slice(i, i + 128));
       }
       await this.applyOps(m.ops);
       if (m.last) {
@@ -505,7 +535,7 @@ export class Room extends DurableObject {
           ws.serializeAttachment(a);
         }
         meta.seq++;
-        await this.ctx.storage.put('meta', meta);
+        await this.st.put('meta', meta);
         // ほかの人には「入れ替わった」と知らせてから、新しい中身を送る
         for (const x of this.members(ws)) {
           this.send(x.ws, { t: 'remix', id: a.id, nick: a.nick });
@@ -521,7 +551,7 @@ export class Room extends DurableObject {
       await this.applyOps(m.ops);
       if (m.last) {
         meta.seeding = false;
-        await this.ctx.storage.put('meta', meta);
+        await this.st.put('meta', meta);
         this.send(ws, { t: 'seeded', seq: meta.seq });
         await this.updateLobby(meta);
       }
@@ -532,7 +562,7 @@ export class Room extends DurableObject {
       // 管理者が「音楽の開始位置は管理者だけ」にしているとき：ほかの人の変更では、音楽の開始位置は今のまま（v1.27.0）
       let keptStart = false;
       if (meta.lockStart && !a.host && m.ops.some((op) => op?.k === 'g')) {
-        const cur = (await this.ctx.storage.get('g')) || null;
+        const cur = (await this.st.get('g')) || null;
         if (cur && cur.musicStartSec !== undefined) {
           for (const op of m.ops) {
             if (op?.k === 'g' && op.v && typeof op.v === 'object' && op.v.musicStartSec !== cur.musicStartSec) { op.v = { ...op.v, musicStartSec: cur.musicStartSec }; keptStart = true; }
@@ -542,11 +572,11 @@ export class Room extends DurableObject {
       await this.takeSnap(meta); // 前に取ってから 3 分たっていれば、この変更の前の中身を取っておく
       await this.applyOps(m.ops);
       meta.seq++;
-      await this.ctx.storage.put('meta', meta);
+      await this.st.put('meta', meta);
       // 送った本人にも返す（届いた順番＝決まった順番。本人はこれで「届いた」と分かる）
       this.broadcast({ t: 'ops', seq: meta.seq, from: a.id, cid: m.cid, ops: m.ops });
       // 音楽の開始位置を戻したときは、送った本人にも今の設定を送る（本人の画面も戻す）
-      if (keptStart) this.send(ws, { t: 'g', g: (await this.ctx.storage.get('g')) || null });
+      if (keptStart) this.send(ws, { t: 'g', g: (await this.st.get('g')) || null });
       return;
     }
     if (m.t === 'sel') {
@@ -581,7 +611,7 @@ export class Room extends DurableObject {
       // 曲の始まり（秒）と長さ（v1.27.0）。別のファイルを使う人が、曲の始まりを部屋の曲に合わせるため
       if (Number.isFinite(s.on) && s.on >= 0 && s.on < 600) song.on = Math.round(s.on * 10000) / 10000;
       if (Number.isFinite(s.dur) && s.dur > 0 && s.dur < 36000) song.dur = Math.round(s.dur * 1000) / 1000;
-      await this.ctx.storage.put('song', song);
+      await this.st.put('song', song);
       a.has = song.hash;
       // 許可は 1 回で終わり
       if (!a.host && a.grants) { delete a.grants.song; delete a.grants.open; delete a.grants.sample; }
@@ -612,9 +642,9 @@ export class Room extends DurableObject {
       a.chatAt = times;
       ws.serializeAttachment(a);
       const item = { id: a.id, nick: a.nick, color: a.color, text, at: now };
-      const log = (await this.ctx.storage.get('chat')) || [];
+      const log = (await this.st.get('chat')) || [];
       log.push(item);
-      await this.ctx.storage.put('chat', log.slice(-CHAT_KEEP));
+      await this.st.put('chat', log.slice(-CHAT_KEEP));
       this.broadcast({ t: 'chat', ...item }); // 送った人にも返す（届いた印）
       return;
     }
@@ -638,7 +668,7 @@ export class Room extends DurableObject {
       x.a.host = true;
       x.ws.serializeAttachment(x.a);
       meta.owner = x.a.d || '';
-      await this.ctx.storage.put('meta', meta);
+      await this.st.put('meta', meta);
       this.sendHostThings(x.ws, meta);
       this.sendMembers();
       await this.updateLobby(meta);
@@ -650,33 +680,33 @@ export class Room extends DurableObject {
       if (!y) return;
       meta.kicked = meta.kicked.filter((z) => z.k !== m.k);
       meta.banned = (meta.banned || []).filter((v) => v !== y.d);
-      await this.ctx.storage.put('meta', meta);
+      await this.st.put('meta', meta);
       this.sendHostThings(ws, meta, false);
       return;
     }
     if (m.t === 'snaps') {
-      const list = (await this.ctx.storage.get('snaps')) || [];
+      const list = (await this.st.get('snaps')) || [];
       this.send(ws, { t: 'snaps', now: Date.now(), list: list.map(({ id, at, n }) => ({ id, at, n })).reverse() });
       return;
     }
     if (m.t === 'rollback') {
       // 取っておいた中身に戻す。戻す前の中身も取っておく（あとでまた戻せるように）
       if (meta.seeding) return;
-      const list = (await this.ctx.storage.get('snaps')) || [];
+      const list = (await this.st.get('snaps')) || [];
       const sn = list.find((x) => x.id === m.id);
       if (!sn) return;
       const ents = [];
-      for (let i = 0; i < sn.parts; i++) ents.push(...((await this.ctx.storage.get(`snap:${sn.id}:${i}`)) || []));
-      const g = (await this.ctx.storage.get(`snap:${sn.id}:g`)) || null;
+      for (let i = 0; i < sn.parts; i++) ents.push(...((await this.st.get(`snap:${sn.id}:${i}`)) || []));
+      const g = (await this.st.get(`snap:${sn.id}:g`)) || null;
       await this.takeSnap(meta, true);
-      const keys = [...(await this.ctx.storage.list({ prefix: 'e:' })).keys()];
-      for (let i = 0; i < keys.length; i += 128) await this.ctx.storage.delete(keys.slice(i, i + 128));
+      const keys = [...(await this.st.list({ prefix: 'e:' })).keys()];
+      for (let i = 0; i < keys.length; i += 128) await this.st.delete(keys.slice(i, i + 128));
       const ops = ents.map(({ uid, e }) => ({ k: 'put', uid, e }));
       if (g && Object.keys(g).length) ops.push({ k: 'g', v: g });
       await this.applyOps(ops);
       meta.seq++;
       meta.snapSeq = meta.seq; // 戻したばかりの中身は、取っておいたものと同じ
-      await this.ctx.storage.put('meta', meta);
+      await this.st.put('meta', meta);
       for (const x of this.members()) {
         this.send(x.ws, { t: 'remix', id: a.id, nick: a.nick, rollback: sn.at, now: Date.now() });
         await this.sendState(x.ws, meta);
@@ -704,7 +734,7 @@ export class Room extends DurableObject {
         const k = crypto.randomUUID().replace(/-/g, '').slice(0, 10);
         meta.kicked = [...(meta.kicked || []).filter((y) => y.d !== x.a.d), { k, d: x.a.d, nick: x.a.nick || '', at: Date.now() }].slice(-KICKED_KEEP);
         if (x.a.d === meta.owner) meta.owner = a.d || ''; // 念のため（持ち主を外したら、外した管理者が持ち主になる）
-        await this.ctx.storage.put('meta', meta);
+        await this.st.put('meta', meta);
         this.sendHostThings(ws, meta, false);
       }
       this.send(x.ws, { t: 'err', code: 'kicked' });
@@ -713,7 +743,7 @@ export class Room extends DurableObject {
     }
     if (m.t === 'lock') {
       meta.locked = !!m.on;
-      await this.ctx.storage.put('meta', meta);
+      await this.st.put('meta', meta);
       this.broadcast({ t: 'room', room: this.roomInfo(meta) });
       // 締めたら、返事待ちの人にもことわる
       if (meta.locked) for (const w of this.waiters()) { this.send(w.ws, { t: 'err', code: 'locked' }); try { w.ws.close(4000, 'locked'); } catch (_) { /* もう閉じている */ } }
@@ -723,7 +753,7 @@ export class Room extends DurableObject {
     if (m.t === 'lockstart') {
       // 音楽の開始位置は管理者だけ（v1.27.0）
       meta.lockStart = !!m.on;
-      await this.ctx.storage.put('meta', meta);
+      await this.st.put('meta', meta);
       this.broadcast({ t: 'room', room: this.roomInfo(meta) });
       return;
     }
@@ -731,7 +761,7 @@ export class Room extends DurableObject {
       // 許可なしで入れる（公開の部屋だけ）。オンにしたら、返事待ちの人もそのまま入れる
       if (!meta.public) return;
       meta.free = !!m.on;
-      await this.ctx.storage.put('meta', meta);
+      await this.st.put('meta', meta);
       this.broadcast({ t: 'room', room: this.roomInfo(meta) });
       if (meta.free && !meta.locked) {
         for (const w of this.waiters()) {
@@ -745,14 +775,14 @@ export class Room extends DurableObject {
     if (m.t === 'title') {
       // 部屋の名前（部屋を作った人だけ）
       meta.title = cleanTitle(m.title);
-      await this.ctx.storage.put('meta', meta);
+      await this.st.put('meta', meta);
       this.broadcast({ t: 'room', room: this.roomInfo(meta) });
       await this.updateLobby(meta);
       return;
     }
     if (m.t === 'info') {
       meta.icons = Array.isArray(m.icons) ? m.icons.filter((g) => typeof g === 'string' && GAME_RE.test(g)).slice(0, 4) : [];
-      await this.ctx.storage.put('meta', meta);
+      await this.st.put('meta', meta);
       await this.updateLobby(meta);
       return;
     }
@@ -773,14 +803,14 @@ export class Room extends DurableObject {
     await this.left(ws);
   }
 
-  // だれかが何かをした（使われている）。保存は 1 分に 1 回まで
+  // だれかが何かをした（使われている）。保存は 5 分に 1 回まで（部屋を閉じるのは 2 時間なので、これで足りる）
   touch() {
     this.lastActive = Date.now();
-    if (Date.now() - (this.savedActive || 0) < 60_000) return;
+    if (Date.now() - (this.savedActive || 0) < 5 * 60_000) return;
     this.savedActive = Date.now();
     // meta とは別の値に書く（v1.27.0）。前は meta を読んで書き戻していたので、同じときに変えた部屋の設定（許可なしで入れる・締める・
     // 名前・外した人など）が、古い meta で上書きされて元に戻ることがあった
-    this.ctx.storage.put('active', this.lastActive).catch(() => {});
+    this.st.put('active', this.lastActive).catch(() => {});
   }
 
   async left(ws) {
@@ -788,13 +818,13 @@ export class Room extends DurableObject {
     if (a?.waiting || !a?.id || a.replaced) return; // 返事待ちの人・入れなかった人・入れ替わった前のつながりが抜けても、部屋は変わらない
     this.sels.delete(a.id);
     this.pbs.delete(a.id);
-    const meta = await this.ctx.storage.get('meta');
+    const meta = await this.st.get('meta');
     const rest = this.members(ws);
     if (!rest.length) {
       // 全員いなくなった：一覧から外し、少し待って、だれも戻らなければ消す
       await this.updateLobby(meta, ws);
       for (const w of this.waiters(ws)) { this.send(w.ws, { t: 'err', code: 'noroom' }); try { w.ws.close(4000, 'noroom'); } catch (_) { /* もう閉じている */ } }
-      await this.ctx.storage.setAlarm(Date.now() + EMPTY_KEEP_MS);
+      await this.st.setAlarm(Date.now() + EMPTY_KEEP_MS);
       return;
     }
     // 部屋を作った人が抜けたら、一番前からいる人に引き継ぐ（返事待ちの人は、新しい人に知らせる）
@@ -808,22 +838,22 @@ export class Room extends DurableObject {
   }
 
   async alarm() {
-    const meta = await this.ctx.storage.get('meta');
+    const meta = await this.st.get('meta');
     // だれも何もしない時間が続いた部屋は閉じる（つないだまま放っておかれた部屋）
-    const active = Math.max(this.lastActive || 0, (await this.ctx.storage.get('active')) || 0, meta?.active || meta?.created || 0);
+    const active = Math.max(this.lastActive || 0, (await this.st.get('active')) || 0, meta?.active || meta?.created || 0);
     if (meta && Date.now() - active > IDLE_MS) {
       for (const s of this.sockets()) { this.send(s.ws, { t: 'err', code: 'expired' }); try { s.ws.close(4000, 'expired'); } catch (_) { /* もう閉じている */ } }
       if (meta.public) await this.updateLobby({ ...meta, locked: true });
-      await this.ctx.storage.deleteAll();
+      await this.st.deleteAll();
       return;
     }
     if (this.members().length) {
       // 人がいる：一覧の情報を出し直して、また 10 分後に
       await this.updateLobby(meta);
-      await this.ctx.storage.setAlarm(Date.now() + REFRESH_MS);
+      await this.st.setAlarm(Date.now() + REFRESH_MS);
       return;
     }
     if (meta?.public) await this.updateLobby({ ...meta, locked: true });
-    await this.ctx.storage.deleteAll();
+    await this.st.deleteAll();
   }
 }

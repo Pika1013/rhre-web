@@ -19,6 +19,8 @@ WORK="$(mktemp -d)"
 OUT="$WORK/site"
 mkdir -p "$OUT"
 cp -R index.html sw.js version.json manifest.webmanifest LICENSE js assets data icons samples en "$OUT/"
+# 作者からのお知らせ（あるときだけ。js/app.js の checkNotice）
+[ -f notice.json ] && cp notice.json "$OUT/"
 cp server/preview/icons/*.png "$OUT/icons/"
 # 「みんなで編集」は、本番の部屋のサーバーではなく確認用の部屋のサーバー（server/room/wrangler.preview.toml）につなぐ
 python3 -I - "$OUT/js/app.js" <<'PY'

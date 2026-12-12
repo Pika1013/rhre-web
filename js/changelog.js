@@ -4,6 +4,30 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.27.3', date: '2026-12-12',
+    ja: [
+      "「みんなで編集」の部屋のサーバーが止まりにくくなるように、部屋の中身の保存の仕方を変えました。「部屋を巻き戻す」で戻せるのは、新しい 5 個までになりました。",
+    ],
+    en: [
+      "Changed how rooms are saved in \"Edit together\" so the room server is less likely to go down. \"Rewind the room\" now keeps the newest 5 saved points.",
+    ],
+    'zh-Hant': [
+      "改變了「一起編輯」保存房間內容的方式，讓房間的伺服器比較不容易停止。「倒回房間」現在保留最新的 5 個。",
+    ],
+    ko: [
+      "\"함께 편집\"의 방 서버가 잘 멈추지 않도록, 방의 내용을 저장하는 방법을 바꿨어요. \"방 되감기\"로 되돌릴 수 있는 건 새로운 5개까지가 됐어요.",
+    ],
+    es: [
+      "Se cambió la forma de guardar las salas de «Editar juntos» para que el servidor de salas se caiga menos. «Rebobinar la sala» ahora guarda los 5 momentos más nuevos.",
+    ],
+    fr: [
+      "Changement de la façon d'enregistrer les salons d'« Éditer ensemble », pour que le serveur des salons tombe moins souvent en panne. « Revenir en arrière » garde maintenant les 5 états les plus récents.",
+    ],
+    de: [
+      "Die Art, wie Räume bei „Gemeinsam bearbeiten“ gespeichert werden, wurde geändert, damit der Raumserver seltener ausfällt. „Raum zurücksetzen“ behält jetzt die neuesten 5 Stände.",
+    ],
+  },
+  {
     v: '1.27.2', date: '2026-12-12',
     ja: [
       "テンポの自動検出で、違うテンポが出たり、曲にないテンポの変化が置かれたりしていたのを直しました。前奏や曲の終わり、音の少ない所で、拍を数え間違えていたのが原因です。テンポが一定の曲は、強さ 1 ではテンポの変化を置かず、強さ 2〜5 でも最初のテンポがずれにくくなりました。",

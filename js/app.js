@@ -2,12 +2,12 @@ import { loadRemix, loadRemixJSON, emptyRemixJSON, cleanName, isMulti, DEFAULT_D
 import { analyzeTempo, tempoPlan, placeExactPlan, placeFromPosition } from './tempo.js?v=5';
 import { AudioEngine, Player, Previewer, renderWav, renderMix, mixEndSec, detectOnset, rhreMusicLeadIn, stretchedBuffer } from './audio.js?v=31';
 import { customRegistry, gameFromJSON, parseLenientJSON } from './db.js?v=13';
-import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=80';
+import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=81';
 import { EditorView, fmtTime, LABELS, applyTheme, FONT, setCanvasFont, loadIcon } from './view.js?v=50';
 import { makeZip, readZip } from './zip.js?v=6';
 import { PLAYALONG_GAME_ID, PlayalongJudge, WINDOW } from './playalong.js?v=4';
 import { canRenderFast, canRecord, renderVideoFast, recordVideoRealtime, makeVideoPreview } from './video.js?v=12';
-import { CHANGELOG } from './changelog.js?v=73';
+import { CHANGELOG } from './changelog.js?v=74';
 import { GAME_NAMES_JA } from './gamenames.js?v=2';
 import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=12';
 import { SongShare, songHash, canShareSongs } from './songshare.js?v=1';
@@ -17,7 +17,7 @@ import { DISPLAY_GAME_ID, DISPLAY_TYPE, DISPLAY_KEY, displayOf } from './gamedis
 // みんなで編集のリンク（?room=合言葉）で開いたときの合言葉。iPhone の「ホーム画面に追加」の案内にも出す
 const LINK_ROOM = (() => { const c = cleanRoomCode(new URLSearchParams(location.search).get('room')); return isRoomCode(c) ? c : ''; })();
 
-const VERSION = '1.27.2';
+const VERSION = '1.27.3';
 const t2 = t; // ループの変数名 t と重ならないように
 const CUSTOM_GAME_ID = 'custom_web';
 const $ = (id) => document.getElementById(id);
@@ -4698,6 +4698,7 @@ function placeFeatureTip() {
     tip.style.visibility = 'hidden';
     $('updateBar').style.top = '';
     $('newsBar').style.top = '';
+    $('noticeBar').style.top = '';
     return;
   }
   tip.style.visibility = '';
@@ -4711,7 +4712,7 @@ function placeFeatureTip() {
   tip.style.setProperty('--ft-arrow', `${Math.max(8, r.left + r.width / 2 - left - 9)}px`);
   const right = left + tip.offsetWidth, bottom = top + tip.offsetHeight;
   let y = bottom + 8;
-  for (const id of ['updateBar', 'newsBar']) {
+  for (const id of ['updateBar', 'newsBar', 'noticeBar']) {
     const bar = $(id);
     if (bar.hidden) continue;
     bar.style.top = '';
@@ -4728,6 +4729,7 @@ function closeFeatureTip(key) {
   clearInterval(tipTimer);
   $('updateBar').style.top = '';
   $('newsBar').style.top = '';
+  $('noticeBar').style.top = '';
   if (!settings[curTip.key]) { settings[curTip.key] = true; saveSettings(); }
   $('featureTip').hidden = true;
   curTip = null;
@@ -6007,6 +6009,46 @@ let newsSince = null;
 $('newsBar').addEventListener('click', () => openNews(newsSince));
 $('newsDismiss').addEventListener('click', (e) => { e.stopPropagation(); $('newsBar').hidden = true; });
 $('newsClose').addEventListener('click', () => { $('newsModal').hidden = true; });
+
+// 作者からのお知らせ（v1.27.3）。サイトの notice.json を、開いたとき（と、10 分以上たって戻ってきたとき）に読む。
+// アプリを更新しなくても、notice.json を書き換えるだけで出し替えられる（消すときは notice.json を消すか、id を空に）。
+// { id: 'お知らせごとの名前', until: '…まで出す（ISO の時刻。無ければずっと）', ja: '…', en: '…', 'zh-Hant'・ko・es・fr・de: '…'（無ければ英語） }
+// ✕ で閉じたお知らせ（id）は、その端末ではもう出さない（rhre-notice-seen）
+const NOTICE_SEEN_KEY = 'rhre-notice-seen';
+let noticeCheckedAt = 0;
+async function checkNotice() {
+  noticeCheckedAt = Date.now();
+  try {
+    // ?t= を付けて、サービスワーカー・ブラウザに取ってある古いものを使わせない
+    const res = await fetch(`notice.json?t=${Date.now()}`, { cache: 'no-store' });
+    if (!res.ok) { $('noticeBar').hidden = true; return; }
+    const n = await res.json();
+    const id = n && typeof n.id === 'string' ? n.id.slice(0, 80) : '';
+    let seen = [];
+    try { seen = JSON.parse(localStorage.getItem(NOTICE_SEEN_KEY) || '[]'); } catch (_) { /* 読めなければ空 */ }
+    const l = getLang();
+    const text = id ? (n[l] || (l === 'ja' ? n.ja : n.en) || n.en || n.ja) : '';
+    if (!id || typeof text !== 'string' || !text.trim() || (n.until && Date.now() > Date.parse(n.until)) || (Array.isArray(seen) && seen.includes(id))) {
+      $('noticeBar').hidden = true;
+      return;
+    }
+    $('noticeText').textContent = text.trim().slice(0, 400);
+    $('noticeBar').dataset.id = id;
+    $('noticeBar').hidden = false;
+  } catch (_) { /* 読めなくてもアプリは使える */ }
+}
+setTimeout(checkNotice, 1500);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - noticeCheckedAt > 10 * 60_000) checkNotice(); });
+$('noticeDismiss').addEventListener('click', () => {
+  const id = $('noticeBar').dataset.id || '';
+  $('noticeBar').hidden = true;
+  if (!id) return;
+  try {
+    let seen = JSON.parse(localStorage.getItem(NOTICE_SEEN_KEY) || '[]');
+    if (!Array.isArray(seen)) seen = [];
+    localStorage.setItem(NOTICE_SEEN_KEY, JSON.stringify([...seen.filter((x) => x !== id), id].slice(-20)));
+  } catch (_) { /* 保存できない環境 */ }
+});
 
 // ---------------------------------------------------------------- 起動
 

@@ -248,6 +248,18 @@
   #newsBar button { height: 32px; padding: 0 12px; border-radius: 5px; border: 0; font-weight: 800; font-size: 14px; background: #4a9ac9; color: #08202f; }
   #newsBar #newsDismiss { width: 32px; padding: 0; display: grid; place-items: center; background: transparent; }
   #newsBar #newsDismiss svg { width: 18px; height: 18px; stroke: #cfe6f5; stroke-width: 2.6; fill: none; stroke-linecap: round; }
+  /* 作者からのお知らせ（notice.json）。更新・アップデートのお知らせと並ぶときは、その下に。長い文は折り返す */
+  #noticeBar {
+    position: absolute; left: 50%; top: 8px; transform: translateX(-50%); z-index: 6; display: flex; align-items: center; gap: 6px;
+    width: max-content; max-width: min(560px, calc(100% - 24px)); box-sizing: border-box;
+    padding: 6px 6px 6px 12px; border-radius: 8px; background: #5a4a12; border: 2px solid #e0b43a; font-weight: 700; font-size: 14px;
+    line-height: 1.45; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+  }
+  #updateBar:not([hidden]) ~ #noticeBar, #newsBar:not([hidden]) ~ #noticeBar { top: 62px; }
+  #updateBar:not([hidden]) ~ #newsBar:not([hidden]) ~ #noticeBar { top: 116px; }
+  #noticeText { word-break: auto-phrase; overflow-wrap: anywhere; }
+  #noticeBar #noticeDismiss { flex: none; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 5px; display: grid; place-items: center; background: transparent; }
+  #noticeBar #noticeDismiss svg { width: 18px; height: 18px; stroke: #fbecc0; stroke-width: 2.6; fill: none; stroke-linecap: round; }
   #newsList { max-height: min(60vh, 420px); overflow: auto; margin: 4px 0 8px; }
   #newsList h3 { margin: 10px 0 4px; font-size: 15px; }
   #newsList h3 small { margin-left: 8px; font-weight: 400; color: #9a9a9a; font-size: 12px; }
@@ -726,7 +738,7 @@
   #roomChatInput::placeholder { color: rgba(255, 255, 255, 0.5); }
   .presenting #roomChat, .pa-playing #roomChat { display: none; }
   #presentExit { display: none; }
-  .presenting #topbar, .presenting #panel, .presenting #panelToggle, .presenting #status, .presenting #updateBar, .presenting #newsBar { display: none !important; }
+  .presenting #topbar, .presenting #panel, .presenting #panelToggle, .presenting #status, .presenting #updateBar, .presenting #newsBar, .presenting #noticeBar { display: none !important; }
   .presenting #app { grid-template-rows: minmax(0, 1fr); }
   /* 左上の丸い ✕ だけ（文字なし。v1.9.21 で「終わる」の文字を消した） */
   .presenting #presentExit {
@@ -1165,6 +1177,7 @@
     <input id="tsEdit" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" enterkeyhint="done" aria-label="拍子" hidden>
     <div id="updateBar" role="status" hidden><span id="updateText">新しい版があります</span><button id="updateBtn">更新する</button><button id="updateLater" aria-label="あとで">あとで</button></div>
     <div id="newsBar" role="status" hidden><span id="newsText">アップデートしました！</span><button id="newsOpen">内容を確認</button><button id="newsDismiss" aria-label="閉じる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div id="noticeBar" role="status" hidden><span id="noticeText"></span><button id="noticeDismiss" aria-label="閉じる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <button id="panelToggle" title="ゲーム一覧を隠す／出す" aria-label="ゲーム一覧を隠す／出す" aria-expanded="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg><span>ゲームを選ぶ</span></button>
     <div id="loading">
       <div class="card">
@@ -1736,7 +1749,7 @@
       <li>ほかの人が再生している間は、その人の色の再生バーが名前と一緒に動きます（止めると消えます）</li>
       <li>管理者（はじめは部屋を作った人）は、部屋の名前を付ける（一覧にも出ます）、「みんなで再生」（全員の端末で同時に再生）、人を外す、締める（新しい人を入れない）ができます。外した人は「外した人」の一覧から「戻す」で、また入れるようになります。「音楽の開始位置は管理者だけ」をオンにすると、ほかの人は音楽の開始位置（赤い旗）を動かせません（テンポの自動検出でも動きません）</li>
       <li>「部屋にいる人」の「管理者にする」で、ほかの人に管理者を渡せます。管理者が抜けると、いちばん前からいる人が管理者になり、部屋を作った人（渡したときは渡された人）が戻ってくると、その人が管理者に戻ります</li>
-      <li>「部屋を巻き戻す」：部屋の中身は、編集があると 3 分ごとに部屋のサーバーに取っておかれます（新しい 10 個まで）。管理者は、その中から選んで、部屋の中身を全員の分戻せます。戻す前の中身も取っておくので、またあとで戻せます</li>
+      <li>「部屋を巻き戻す」：部屋の中身は、編集があると 3 分ごとに部屋のサーバーに取っておかれます（新しい 5 個まで）。管理者は、その中から選んで、部屋の中身を全員の分戻せます。戻す前の中身も取っておくので、またあとで戻せます</li>
       <li>開く・サンプル・新規作成（部屋のリミックスが全員の分入れ替わります）、部屋の曲を決める、トラックの数・上下反転は、管理者だけができます。ほかの人が押すと、管理者に許可をお願いできます</li>
       <li>チャット：部屋に入っている間、編集画面の右下に出ます。部屋の人どうしで短いメッセージを送り合えます（120 文字まで、10 秒に 5 回まで）。「チャット」を押すと畳んだり開いたりできます。部屋にいる人にだけ見え、部屋がなくなると消えます</li>
       <li>全員が抜けると 2 分で、だれも何もしない時間が 2 時間続くと、部屋はなくなります</li>
@@ -1810,7 +1823,7 @@
       <li>While someone else is playing, a playback bar in their color moves along with their name (it disappears when they stop).</li>
       <li>The host (at first, the person who made the room) can name the room (the name also shows in the list), use "Play together" (starts playback on everyone's device at the same time), remove people, and close the room to new people. Removed people can be let back in with "Restore" under "Removed people". With "Only the host moves the music start" on, other people can't move the music start (red flag), and tempo auto-detect won't move it either.</li>
       <li>"Make host" in "People in the room" hands the host role to someone else. When the host leaves, the person who has been there longest becomes the host, and when the person who made the room (or the person it was handed to) comes back, they become the host again.</li>
-      <li>"Rewind the room": while people edit, the room is saved on the room server every 3 minutes (the newest 10 are kept). The host can pick one and take the room back to it for everyone. What it was before is saved too, so you can go back again later.</li>
+      <li>"Rewind the room": while people edit, the room is saved on the room server every 3 minutes (the newest 5 are kept). The host can pick one and take the room back to it for everyone. What it was before is saved too, so you can go back again later.</li>
       <li>Chat: while you are in a room, it appears at the bottom right of the editor. People in the room can send each other short messages (up to 120 characters, 5 every 10 seconds). Tap "Chat" to fold or open it. Only people in the room see them, and they disappear with the room.</li>
       <li>Open, open sample and new (these replace the room's remix for everyone), choosing the room's song, the number of tracks and flipping tracks can only be done by the host. If someone else tries, they can ask the host for permission.</li>
       <li>A room disappears 2 minutes after everyone leaves, or after 2 hours with no activity.</li>
@@ -1836,7 +1849,7 @@
 <input type="file" id="customInput" accept="audio/*,.mp3,.ogg,.wav,.m4a,.aac,.flac" multiple hidden>
 <input type="file" id="customZipInput" accept=".zip,application/zip" multiple hidden>
 <input type="file" id="customDirInput" webkitdirectory hidden>
-<script type="module" src="js/app.js?v=168"></script>
+<script type="module" src="js/app.js?v=169"></script>
 <!-- アクセス数（GoatCounter：Cookie なし・個人を特定する情報は集めない）。
      更新したときの ?u=… などで別のページに分かれないように、ページ名は場所だけにする -->
 <script>window.goatcounter = { path: function () { return location.pathname || '/'; } };</script>
