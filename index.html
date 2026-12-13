@@ -900,6 +900,20 @@
   #tbAsk { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; background: rgba(0, 0, 0, 0.6); }
   #tbAsk[hidden] { display: none; }
   #tbAsk .card { width: min(420px, calc(100% - 40px)); }
+  /* 部屋の画像の確認（管理者だけ。v1.30.0） */
+  #imgOkModal .card { width: min(560px, calc(100% - 40px)); }
+  #imgOkList { display: flex; flex-direction: column; gap: 8px; margin: 8px 0; }
+  .img-ok-row { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 8px; background: rgba(127, 127, 127, 0.12); }
+  .img-ok-pic { flex: none; width: 140px; height: 88px; display: grid; place-items: center; border-radius: 6px; background: #111; color: #bbb; overflow: hidden; font-size: 12px; text-align: center; }
+  .img-ok-pic:has(img) { cursor: zoom-in; }
+  .img-ok-pic img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+  .img-ok-row.big { flex-wrap: wrap; }
+  .img-ok-row.big .img-ok-pic { width: 100%; height: auto; cursor: zoom-out; }
+  .img-ok-row.big .img-ok-pic img { max-height: 60vh; max-height: 60dvh; }
+  .img-ok-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .img-ok-info b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .img-ok-info span { font-size: 12px; opacity: 0.75; }
+  .img-ok-btns { flex: none; display: flex; gap: 6px; }
   /* 編集のキーボードの操作の一覧（メニュー） */
   #editKeysModal .card { width: min(640px, calc(100% - 40px)); }
   #editKeysRows { display: grid; grid-template-columns: fit-content(48%) 1fr; gap: 7px 14px; align-items: center; margin: 8px 0 10px; font-size: 14px; }
@@ -1705,6 +1719,15 @@
     </div>
   </div>
 </div>
+<div class="modal" id="imgOkModal" hidden role="dialog" aria-labelledby="imgOkTitle">
+  <div class="card">
+    <h2 id="imgOkTitle">画像の確認</h2>
+    <p class="hint">部屋の人が置いた画像です。許可すると、部屋の全員に見えます。拒否すると、置いた人の画面にだけ出ます。</p>
+    <div class="row" id="imgOkAll"><button class="btn" id="imgOkDenyAll" type="button">すべて拒否</button><button class="btn primary" id="imgOkAllowAll" type="button">すべて許可</button></div>
+    <div id="imgOkList"></div>
+    <div class="row"><button class="btn" id="imgOkClose" type="button">閉じる</button></div>
+  </div>
+</div>
 <div class="modal" id="editKeysModal" hidden role="dialog" aria-labelledby="editKeysTitle">
   <div class="card">
     <h2 id="editKeysTitle">キーボードの操作</h2>
@@ -1902,7 +1925,8 @@
       <li>公開の部屋：だれでも一覧から「入りたい」を送れて、管理者が「入れる」を押した人だけが入れます</li>
       <li>公開の部屋で、管理者が「許可なしで入れる」をオンにすると、入りたい人はだれでもすぐ入れます（一覧のボタンが「入る」になります）</li>
       <li>部屋にいるときにメニューの「音楽を選ぶ」で曲を選ぶと、部屋の曲にして送るか聞かれます（部屋の曲と同じ曲なら聞かれません。管理者でない人は、管理者に許可をお願いします）。部屋の曲は、部屋の人の端末どうしで直接届きます。届いた曲は部屋を抜けると消え、保存する .rhref にも入りません。届かないときは、同じ曲を自分で選んでください。部屋の曲と別のファイルでも、曲の始まりは部屋の曲に合わせます</li>
-      <li>ほかの人が選んでいるブロックには、その人の色の点線と名前が出ます。元に戻すで戻るのは自分の操作だけです。画像のブロックの絵とカスタム効果音は送られません</li>
+      <li>ほかの人が選んでいるブロックには、その人の色の点線と名前が出ます。元に戻すで戻るのは自分の操作だけです。カスタム効果音は送られません</li>
+      <li>画像のブロックの絵と、ゲームの表示の画像は、部屋の人の端末どうしで直接届きます。公開の部屋で管理者でない人が置いた画像は、管理者が見て「許可」するまで、ほかの人には見えません（管理者は、部屋の画面の「管理者の操作」にある「画像を確認」から一覧を開いて決めます。確認を待っている画像があると、画面の上に知らせます。知らせるのは、そこでオフにもできます。「拒否」した画像は、置いた人の画面にだけ出ます）。友だちだけの部屋では、すぐ届きます</li>
       <li>ほかの人が再生している間は、その人の色の再生バーが名前と一緒に動きます（止めると消えます）</li>
       <li>管理者（はじめは部屋を作った人）は、部屋の名前を付ける（一覧にも出ます）、「みんなで再生」（全員の端末で同時に再生）、人を外す、締める（新しい人を入れない）ができます。外した人は「外した人」の一覧から「戻す」で、また入れるようになります。「音楽の開始位置は管理者だけ」をオンにすると、ほかの人は音楽の開始位置（赤い旗）を動かせません（テンポの自動検出でも動きません）</li>
       <li>「部屋にいる人」の「管理者にする」で、ほかの人に管理者を渡せます。管理者が抜けると、いちばん前からいる人が管理者になり、部屋を作った人（渡したときは渡された人）が戻ってくると、その人が管理者に戻ります</li>
@@ -1978,7 +2002,8 @@
       <li>Public room: anyone can "Ask to join" from the list, and only the people the host lets in can join.</li>
       <li>In a public room, if the host turns on "Let people in without permission", anyone can join right away (the button in the list becomes "Join").</li>
       <li>When you choose a song with "Choose music" in the menu while in a room, you'll be asked whether to send it as the room's song (not if it's the same as the room's song; if you're not the host, this asks the host for permission). The room's song goes directly between the devices in the room. A song you receive disappears when you leave the room and is not included in .rhref files you save. If it doesn't arrive, choose the same song yourself. Even if your file is different from the room's song, its start is lined up with the room's song.</li>
-      <li>Blocks others have selected show a dotted outline in their color with their name. Undo only undoes your own changes. Image block pictures and custom sounds are not sent.</li>
+      <li>Blocks others have selected show a dotted outline in their color with their name. Undo only undoes your own changes. Custom sounds are not sent.</li>
+      <li>Image block pictures and images in game display blocks go directly between the devices in the room. In a public room, images placed by someone other than the host are not shown to others until the host looks at them and presses "Allow" (the host opens the list with "Check images" under "Host controls" in the room window; when images are waiting, a bar at the top of the screen tells the host, and this can be turned off there; denied images only show on the screen of the person who placed them). In friends-only rooms, they arrive right away.</li>
       <li>While someone else is playing, a playback bar in their color moves along with their name (it disappears when they stop).</li>
       <li>The host (at first, the person who made the room) can name the room (the name also shows in the list), use "Play together" (starts playback on everyone's device at the same time), remove people, and close the room to new people. Removed people can be let back in with "Restore" under "Removed people". With "Only the host moves the music start" on, other people can't move the music start (red flag), and tempo auto-detect won't move it either.</li>
       <li>"Make host" in "People in the room" hands the host role to someone else. When the host leaves, the person who has been there longest becomes the host, and when the person who made the room (or the person it was handed to) comes back, they become the host again.</li>
@@ -2008,7 +2033,7 @@
 <input type="file" id="customInput" accept="audio/*,.mp3,.ogg,.wav,.m4a,.aac,.flac" multiple hidden>
 <input type="file" id="customZipInput" accept=".zip,application/zip" multiple hidden>
 <input type="file" id="customDirInput" webkitdirectory hidden>
-<script type="module" src="js/app.js?v=176"></script>
+<script type="module" src="js/app.js?v=178"></script>
 <!-- アクセス数（GoatCounter：Cookie なし・個人を特定する情報は集めない）。
      更新したときの ?u=… などで別のページに分かれないように、ページ名は場所だけにする -->
 <script>window.goatcounter = { path: function () { return location.pathname || '/'; } };</script>

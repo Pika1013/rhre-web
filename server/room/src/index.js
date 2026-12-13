@@ -39,6 +39,13 @@
 //    管理者には kicked（外した人の一覧 { k, nick, at }）を送る（管理者が変わったとき・入ったとき・外した・戻したとき）
 //  lockstart（on：音楽の開始位置は管理者だけ。ほかの人の ops の g では musicStartSec を今のままにし、本人に g を返す）。
 //  ops の中身：{ k: 'put', uid, e }（ブロックを置く・変える）／ { k: 'del', uid }（消す）／ { k: 'g', v }（テンポ・拍子などをまとめて）
+//  部屋の画像（v1.30.0）：画像のブロック・ゲームの表示の画像。画像そのものは曲と同じく端末どうしで直接送り、ここには目印だけ置く。
+//    img（list：{ k：ブロックが使う画像の名前, c：中身の目印, size }。50 個まで。1 人 10 秒に 10 回まで）で部屋に載せる。
+//    公開の部屋では、管理者でない人の画像は許可待ち（ok: false）。管理者が imgok（ks・ok）で許可すると、みんなが受け取る。
+//    拒否した画像は、中身の目印を no に入れて、同じ画像をもう載せられないようにする。許可待ちは 1 人 30 個まで。
+//    合言葉の部屋と、管理者の画像は、すぐ許可（ok: true）。部屋の画像は 100 個まで（いっぱいのときは、使われていないものを外す）。
+//    許可待ちの画像を載せた人が抜けたら、その許可待ちは外す（つなぎ直したら、アプリがまた載せる）。
+//    変わるたびに、全員に imgs（list・no）を送る。入ってきた人にも送る
 import { DurableObject } from 'cloudflare:workers';
 import { sendPush } from './push.js';
 import { SafeStore } from './safestore.js';
@@ -78,6 +85,13 @@ const MAX_OPS = 2000;
 const STATE_CHUNK = 400;
 const MAX_SIG = 64_000;
 const HASH_RE = /^[0-9a-f]{16,64}$/;
+const TEX_RE = /^[A-Za-z0-9_.-]{1,64}$/; // 画像の名前（ブロックの texHash）
+const IMG_MAX = 100; // 部屋の画像の数（許可待ちも入れて）
+const IMG_PEND_MAX = 30; // 1 人の許可待ちの数
+const IMG_SIZE_MAX = 5_000_000; // 1 枚の大きさ（バイト）
+const IMG_NO_KEEP = 200; // 拒否した画像（中身の目印）を覚えておく数
+const IMG_RATE = 10; // 10 秒に送れる img の数
+const DISPLAY_KEY = 'rhreWebDisplay'; // ゲームの表示のブロックの中身（js/gamedisplay.js と同じ）
 // 部屋を作った人だけができること。ほかの人は「お願い」を送り、許可されたら 2 分間だけできる
 const ASK_KINDS = ['open', 'sample', 'new', 'song', 'tracks', 'flip'];
 const GRANT_MS = 120_000;
@@ -419,6 +433,16 @@ export class Room extends DurableObject {
     if (!meta.seeding) await this.sendState(ws, meta);
     const chat = (await this.st.get('chat')) || [];
     if (chat.length) this.send(ws, { t: 'chatlog', list: chat });
+    const im = await this.st.get('imgs');
+    if (im?.list?.length || im?.no?.length) {
+      // いない人の許可待ち（全員が抜けたときに残ったもの）は外す
+      const ids = new Set([a.id, ...others.map((m) => m.a.id)]);
+      if (im.list.some((x) => !x.ok && !ids.has(x.by))) {
+        im.list = im.list.filter((x) => x.ok || ids.has(x.by));
+        await this.st.put('imgs', im);
+        this.broadcast(this.imgView(im));
+      } else this.send(ws, this.imgView(im));
+    }
     this.sendMembers();
     if (a.host) this.sendHostThings(ws, meta, owner && others.length > 0);
     if (!meta.seeding) await this.updateLobby(meta);
@@ -454,6 +478,22 @@ export class Room extends DurableObject {
     meta.snapAt = Date.now();
     meta.snapSeq = meta.seq;
     return true;
+  }
+
+  // ---- 部屋の画像（v1.30.0）。imgs：{ list: [{ k, c, size, by, nick, ok, at }], no: [中身の目印] }
+  async getImgs() {
+    const im = await this.st.get('imgs');
+    return { list: Array.isArray(im?.list) ? im.list : [], no: Array.isArray(im?.no) ? im.no : [] };
+  }
+  imgView(im) { return { t: 'imgs', list: (im.list || []).map(({ k, c, size, by, nick, ok }) => ({ k, c, size, by, nick, ok: !!ok })), no: im.no || [] }; }
+  // 今のブロックが使っている画像の名前
+  async usedTex() {
+    const used = new Set();
+    for (const [, e] of await this.st.list({ prefix: 'e:' })) {
+      if (typeof e?.texHash === 'string') used.add(e.texHash);
+      if (typeof e?.[DISPLAY_KEY]?.texHash === 'string') used.add(e[DISPLAY_KEY].texHash);
+    }
+    return used;
   }
 
   // 部屋のリミックスを、入ってきた人に送る（ブロックは STATE_CHUNK 個ずつ）
@@ -595,6 +635,41 @@ export class Room extends DurableObject {
       this.broadcast({ t: 'pb', id: a.id, ...(pb || {}) }, ws);
       return;
     }
+    if (m.t === 'img') {
+      // 部屋の画像を載せる（画像そのものは送らない。v1.30.0）
+      if (meta.seeding || !Array.isArray(m.list)) return;
+      const now = Date.now();
+      const times = (a.imgAt || []).filter((x) => now - x < 10_000);
+      if (times.length >= IMG_RATE) return;
+      times.push(now);
+      a.imgAt = times;
+      ws.serializeAttachment(a);
+      const im = await this.getImgs();
+      const free = !meta.public || !!a.host; // 許可なしで載せられる
+      let pend = im.list.filter((x) => !x.ok && x.by === a.id).length;
+      let used = null, changed = false, full = false;
+      for (const x of m.list.slice(0, 50)) {
+        if (!x || !TEX_RE.test(x.k || '') || !HASH_RE.test(x.c || '') || !(x.size > 0 && x.size <= IMG_SIZE_MAX)) continue;
+        if (im.list.some((y) => y.k === x.k) || im.no.includes(x.c)) continue;
+        // 同じ中身の画像がもう許可されていれば、これも許可されたものにする
+        const ok = free || im.list.some((y) => y.c === x.c && y.ok);
+        if (!ok && pend >= IMG_PEND_MAX) { full = true; break; }
+        if (im.list.length >= IMG_MAX) {
+          used = used || await this.usedTex();
+          im.list = im.list.filter((y) => used.has(y.k));
+          if (im.list.length >= IMG_MAX) { full = true; break; }
+        }
+        im.list.push({ k: x.k, c: x.c, size: Math.floor(x.size), by: a.id, nick: a.nick, ok, at: now });
+        if (!ok) pend++;
+        changed = true;
+      }
+      if (changed) {
+        await this.st.put('imgs', im);
+        this.broadcast(this.imgView(im));
+      }
+      if (full) this.send(ws, { t: 'imgfull' });
+      return;
+    }
     if (m.t === 'sig') {
       // 端末どうしを直接つなぐための紹介（相手の住所など）。中身は見ずに、相手にだけ渡す
       if (typeof m.to !== 'string' || JSON.stringify(m.data || null).length > MAX_SIG) return;
@@ -672,6 +747,28 @@ export class Room extends DurableObject {
       this.sendHostThings(x.ws, meta);
       this.sendMembers();
       await this.updateLobby(meta);
+      return;
+    }
+    if (m.t === 'imgok') {
+      // 許可待ちの画像を許可する・拒否する（v1.30.0）
+      const ks = Array.isArray(m.ks) ? m.ks.filter((k) => typeof k === 'string').slice(0, IMG_MAX) : [];
+      const im = await this.getImgs();
+      let changed = false;
+      for (const k of ks) {
+        const x = im.list.find((y) => y.k === k && !y.ok);
+        if (!x) continue;
+        if (m.ok) {
+          for (const y of im.list) if (y.c === x.c) y.ok = true; // 同じ中身の許可待ちもまとめて
+        } else {
+          im.list = im.list.filter((y) => y.c !== x.c);
+          im.no = [...im.no.filter((c) => c !== x.c), x.c].slice(-IMG_NO_KEEP);
+        }
+        changed = true;
+      }
+      if (changed) {
+        await this.st.put('imgs', im);
+        this.broadcast(this.imgView(im));
+      }
       return;
     }
     if (m.t === 'unban') {
@@ -832,6 +929,13 @@ export class Room extends DurableObject {
       rest[0].a.host = true;
       rest[0].ws.serializeAttachment(rest[0].a);
       this.sendHostThings(rest[0].ws, meta);
+    }
+    // 抜けた人の許可待ちの画像は外す（その人しか持っていないので、見られない。つなぎ直したら、アプリがまた載せる）
+    const im = await this.st.get('imgs');
+    if (im?.list?.some((x) => !x.ok && x.by === a.id)) {
+      im.list = im.list.filter((x) => x.ok || x.by !== a.id);
+      await this.st.put('imgs', im);
+      this.broadcast(this.imgView(im), ws);
     }
     this.sendMembers(ws);
     await this.updateLobby(meta, ws);

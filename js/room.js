@@ -3,6 +3,7 @@
 //  handlers：hello(you, back, song, room) ／ state(msg) ／ seeded() ／ ops(msg, mine) ／ sel(id, uids) ／ members(list) ／ song(info) ／ sig(from, data)
 //            waiting() ／ knock(id, nick) ／ room(info) ／ play(msg) ／ stop() ／ ask(id, nick, kind) ／ grant(kind, ok) ／ remix(id, nick) ／ err(code) ／ drop()
 //            chat(item) ／ chatlog(list) ／ chatslow() ／ pb(msg)（ほかの人の再生バー）
+//            imgs(list, no)（部屋の画像の一覧と、拒否された画像。v1.30.0）／ imgfull()（部屋の画像がいっぱい）
 
 // 合言葉に使う文字（見分けにくい I・O・0・1 は使わない。サーバーと同じ）
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -120,6 +121,8 @@ export class RoomClient {
       case 'chatslow': this.h.chatslow?.(); break;
       case 'pb': this.h.pb?.(m); break;
       case 'g': this.h.g?.(m.g || null); break;
+      case 'imgs': this.h.imgs?.(Array.isArray(m.list) ? m.list : [], Array.isArray(m.no) ? m.no : []); break;
+      case 'imgfull': this.h.imgfull?.(); break;
       case 'time': {
         // 時計合わせ：行って帰ってくるのが一番速かったときの値を使う
         const now = Date.now();
@@ -200,6 +203,10 @@ export class RoomClient {
   stop() { this.send({ t: 'stop' }); }
   // 再生バー：再生している位置（秒）・速さ・サーバーの時計。止めたら引数なし
   playbar(s, r, at) { return this.send(s == null ? { t: 'pb' } : { t: 'pb', s, r, at }); }
+
+  // 部屋の画像を載せる（{ k, c, size } の並び。画像そのものは送らない）／ 許可待ちの画像を許可する・拒否する（管理者）
+  img(list) { for (let i = 0; i < list.length; i += 50) this.send({ t: 'img', list: list.slice(i, i + 50) }); }
+  imgOk(ks, ok) { this.send({ t: 'imgok', ks, ok: !!ok }); }
 
   // 端末どうしを直接つなぐための紹介を、相手に渡してもらう
   sendSig(to, data) { return this.send({ t: 'sig', to, data }); }

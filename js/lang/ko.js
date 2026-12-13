@@ -298,7 +298,6 @@ export default {
     "Public rooms": "공개 방 목록",
     "Public room": "공개 방",
     "Anyone can find a public room in the list and ask to join. Only the people you let in can join.": "공개 방은 누구나 목록에서 찾아 참가를 요청할 수 있어요. 들어올 수 있는 건 당신이 허락한 사람뿐이에요.",
-    "In public rooms, devices connect directly to each other to send the song. Because of this, others may be able to tell your rough area and internet provider (not your name or exact address).": "공개 방에서는 곡을 보내기 위해 기기끼리 직접 연결돼요. 그래서 상대가 대략적인 지역이나 인터넷 회사를 알 수 있어요(이름이나 자세한 주소는 알 수 없어요).",
     "Create": "만들기",
     "Let in": "들여보내기",
     "Decline": "거절",
@@ -893,6 +892,25 @@ export default {
     " (Only the host can choose the room's song, so this asks the host for permission.)": " (방의 곡은 방장이 정하므로, 방장에게 허락을 요청해요)",
     "None yet. When you choose a song with \"Choose music\" in the menu, you'll be asked whether to send it as the room's song.": "아직 없어요. 메뉴의 \"음악 선택\"으로 곡을 고르면, 방의 곡으로 보낼지 물어봐요.",
     "Don't send": "보내지 않기",
+    "Others in the room will see your image once the host allows it": "방장이 허락하면 방의 다른 사람에게도 이미지가 보여요",
+    "The host allowed your image. Others in the room can see it now": "방장이 이미지를 허락했어요. 방의 사람들에게도 보여요",
+    "The host didn't allow your image. Others can't see it": "방장이 이미지를 허락하지 않았어요. 다른 사람에게는 보이지 않아요",
+    "There are too many images, so some won't reach the others in the room": "이미지가 너무 많아서, 방의 사람에게 전달되지 않는 이미지가 있어요",
+    "{n} image(s) waiting for your permission": "이미지 {n}장이 허락을 기다리고 있어요",
+    "View": "보기",
+    "Tap to enlarge": "탭하면 크게 보기",
+    "Couldn't load": "볼 수 없었어요",
+    "Image from {name}": "{name}의 이미지",
+    "Deny": "거부",
+    "Check images": "이미지 확인",
+    "These are images placed by people in the room. If you allow one, everyone in the room can see it. If you deny it, it only shows on the screen of the person who placed it.": "방의 사람이 놓은 이미지예요. 허락하면 방의 모두에게 보여요. 거부하면 놓은 사람의 화면에만 나와요.",
+    "Deny all": "모두 거부",
+    "Allow all": "모두 허락",
+    "In public rooms, devices connect directly to each other to send songs and images. Because of this, others may be able to tell your rough area and internet provider (not your name or exact address).": "공개 방에서는 곡과 이미지를 보내기 위해 기기끼리 직접 연결돼요. 그래서 상대가 대략적인 지역이나 인터넷 회사를 알 수 있어요(이름이나 자세한 주소는 알 수 없어요).",
+    "Check images ({n})": "이미지 확인 ({n}장)",
+    "Tell me when images are waiting": "이미지가 기다리고 있으면 알려 주기",
+    "When on, a bar at the top of the screen tells you when images are waiting for you to check them.": "켜 두면, 확인을 기다리는 이미지가 있을 때 화면 위에 알려 줘요.",
+    "No images are waiting to be checked.": "확인을 기다리는 이미지가 없어요.",
   },
   ja: {"軽め":"약하게"},
   help: `
@@ -954,7 +972,8 @@ export default {
   <li>공개 방: 누구나 목록에서 "참가 요청"을 보낼 수 있고, 방장이 "들여보내기"를 누른 사람만 들어와요</li>
   <li>공개 방에서 방장이 "허락 없이 들어오기"를 켜면, 누구나 바로 들어올 수 있어요(목록의 버튼이 "들어가기"로 바뀌어요)</li>
   <li>방에 있을 때 메뉴의 "음악 선택"으로 곡을 고르면, 방의 곡으로 보낼지 물어봐요(방의 곡과 같은 곡이면 묻지 않아요. 방장이 아닌 사람은 방장에게 허락을 요청해요). 방의 곡은 방에 있는 사람들의 기기끼리 직접 보내요. 받은 곡은 방에서 나가면 사라지고, 저장하는 .rhref에도 들어가지 않아요. 도착하지 않으면 같은 곡을 직접 골라 주세요. 방의 곡과 다른 파일이어도, 곡의 시작은 방의 곡에 맞춰요</li>
-  <li>다른 사람이 선택한 블록에는 그 사람 색의 점선과 이름이 나와요. 실행 취소는 내 조작만 되돌려요. 이미지 블록의 그림과 커스텀 효과음은 보내지 않아요</li>
+  <li>다른 사람이 선택한 블록에는 그 사람 색의 점선과 이름이 나와요. 실행 취소는 내 조작만 되돌려요. 커스텀 효과음은 보내지 않아요</li>
+  <li>이미지 블록의 그림과 "게임 표시"의 이미지는 방의 기기끼리 직접 전달돼요. 공개 방에서 방장이 아닌 사람이 놓은 이미지는, 방장이 보고 "허락하기"를 누를 때까지 다른 사람에게 보이지 않아요(방장은 방 화면의 "방장 기능"에 있는 "이미지 확인"에서 목록을 열어요. 기다리는 이미지가 있으면 화면 위에 알려 주고, 거기서 끌 수도 있어요. 거부한 이미지는 놓은 사람의 화면에만 나와요). 친구 전용 방에서는 바로 전달돼요</li>
   <li>다른 사람이 재생하는 동안에는 그 사람 색의 재생 바가 이름과 함께 움직여요(멈추면 사라져요)</li>
   <li>방장은 방 이름 붙이기(목록에도 나와요), "함께 재생"(모든 기기에서 동시에 재생), 사람 내보내기, 닫기(새로운 사람 받지 않기)를 할 수 있어요. 내보낸 사람은 「내보낸 사람」 목록의 「되돌리기」로 다시 들어올 수 있게 돼요. 「음악 시작은 방장만」을 켜면 다른 사람은 음악 시작(빨간 깃발)을 움직일 수 없어요(템포 자동 감지로도 움직이지 않아요)</li>
   <li>「방에 있는 사람」의 「방장으로」로 다른 사람에게 방장을 넘길 수 있어요. 방장이 나가면 가장 오래 있던 사람이 방장이 되고, 방을 만든 사람(넘겼을 때는 넘겨받은 사람)이 돌아오면 그 사람이 다시 방장이 돼요</li>

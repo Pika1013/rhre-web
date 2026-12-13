@@ -298,7 +298,6 @@ export default {
     "Public rooms": "公開房間清單",
     "Public room": "公開房間",
     "Anyone can find a public room in the list and ask to join. Only the people you let in can join.": "任何人都能在清單中找到公開房間並申請加入。只有你允許的人才能進來。",
-    "In public rooms, devices connect directly to each other to send the song. Because of this, others may be able to tell your rough area and internet provider (not your name or exact address).": "在公開房間中，為了傳送歌曲，裝置之間會直接連線。因此對方可能會知道你大概的地區和網路業者（不會知道你的名字或詳細地址）。",
     "Create": "建立",
     "Let in": "允許加入",
     "Decline": "拒絕",
@@ -893,6 +892,25 @@ export default {
     " (Only the host can choose the room's song, so this asks the host for permission.)": "（房間的歌曲由房主決定，所以會向房主請求許可）",
     "None yet. When you choose a song with \"Choose music\" in the menu, you'll be asked whether to send it as the room's song.": "還沒有。用選單的「選擇音樂」選歌後，會問你要不要把它設為房間的歌曲並傳送。",
     "Don't send": "不傳送",
+    "Others in the room will see your image once the host allows it": "房主允許後，房間裡的其他人也會看到你的圖片",
+    "The host allowed your image. Others in the room can see it now": "房主允許了你的圖片，房間裡的人現在也看得到",
+    "The host didn't allow your image. Others can't see it": "房主沒有允許你的圖片，其他人看不到",
+    "There are too many images, so some won't reach the others in the room": "圖片太多，有些圖片無法傳給房間裡的人",
+    "{n} image(s) waiting for your permission": "有 {n} 張圖片在等待你的允許",
+    "View": "查看",
+    "Tap to enlarge": "點一下放大",
+    "Couldn't load": "無法顯示",
+    "Image from {name}": "{name} 的圖片",
+    "Deny": "拒絕",
+    "Check images": "確認圖片",
+    "These are images placed by people in the room. If you allow one, everyone in the room can see it. If you deny it, it only shows on the screen of the person who placed it.": "這些是房間裡的人放的圖片。允許後，房間裡的所有人都看得到；拒絕的話，只會出現在放圖片的人的畫面上。",
+    "Deny all": "全部拒絕",
+    "Allow all": "全部允許",
+    "In public rooms, devices connect directly to each other to send songs and images. Because of this, others may be able to tell your rough area and internet provider (not your name or exact address).": "在公開房間中，為了傳送歌曲和圖片，裝置之間會直接連線。因此對方可能會知道你大概的地區和網路業者（不會知道你的名字或詳細地址）。",
+    "Check images ({n})": "確認圖片（{n} 張）",
+    "Tell me when images are waiting": "有圖片在等待時通知我",
+    "When on, a bar at the top of the screen tells you when images are waiting for you to check them.": "開啟後，有圖片在等待確認時，畫面上方會通知你。",
+    "No images are waiting to be checked.": "沒有等待確認的圖片。",
   },
   ja: {"軽め":"輕"},
   help: `
@@ -954,7 +972,8 @@ export default {
   <li>公開房間：任何人都能從清單「申請加入」，只有房主按下「允許加入」的人才能進來</li>
   <li>在公開房間中，房主開啟「不需許可就能加入」後，任何人都能馬上加入（清單裡的按鈕會變成「加入」）</li>
   <li>在房間裡用選單的「選擇音樂」選歌後，會問你要不要把它設為房間的歌曲並傳送（和房間的歌曲相同時不會問。不是房主的人會向房主請求許可）。房間的歌曲會在房間裡的人的裝置之間直接傳送。收到的歌曲在離開房間後會消失，也不會放進儲存的 .rhref。沒有送達時，請自己選擇同一首歌。即使檔案和房間的歌曲不同，歌曲的開頭也會對齊房間的歌曲</li>
-  <li>其他人選取的方塊會顯示那個人顏色的虛線框和名字。「復原」只會復原自己的操作。圖片方塊的圖和自訂音效不會傳送</li>
+  <li>其他人選取的方塊會顯示那個人顏色的虛線框和名字。「復原」只會復原自己的操作。自訂音效不會傳送</li>
+  <li>圖片方塊的圖和「遊戲顯示」的圖片，會在房間裡的裝置之間直接傳送。在公開房間中，不是房主的人放的圖片，要等房主看過並按「允許」後，其他人才看得到（房主可以在房間畫面「房主的操作」中的「確認圖片」打開清單。有圖片在等待時，畫面上方會通知房主，也可以在那裡關掉。被拒絕的圖片只會出現在放圖片的人的畫面上）。在好友限定房間中，會馬上傳到</li>
   <li>其他人播放時，會有那個人顏色的播放列帶著名字移動（停止後就會消失）</li>
   <li>房主可以為房間取名（清單中也會顯示）、使用「一起播放」（所有人的裝置同時播放）、移出別人、關閉（不再讓新的人加入）。已移出的人可以在「已移出的人」中按「恢復」，讓他們能再次進入。開啟「音樂開始位置只限房主」後，其他人無法移動音樂開始位置（紅旗），自動偵測速度也不會移動它</li>
   <li>在「房間裡的人」按「設為房主」，可以把房主交給別人。房主離開時，待最久的人會成為房主；建立房間的人（交出時則是接手的人）回來時，會再成為房主</li>

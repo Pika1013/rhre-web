@@ -2,24 +2,24 @@ import { loadRemix, loadRemixJSON, emptyRemixJSON, cleanName, isMulti, DEFAULT_D
 import { analyzeTempo, tempoPlan, placeExactPlan, placeFromPosition } from './tempo.js?v=5';
 import { AudioEngine, Player, Previewer, renderWav, renderMix, mixEndSec, detectOnset, rhreMusicLeadIn, stretchedBuffer } from './audio.js?v=31';
 import { customRegistry, gameFromJSON, parseLenientJSON } from './db.js?v=13';
-import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=86';
+import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=88';
 import { EditorView, fmtTime, LABELS, applyTheme, FONT, setCanvasFont, loadIcon } from './view.js?v=51';
 import { makeZip, readZip } from './zip.js?v=6';
 import { PLAYALONG_GAME_ID, PlayalongJudge, WINDOW } from './playalong.js?v=4';
-import { openCalibration } from './calib.js?v=5';
-import { openTapBeats, alignLabel } from './tapbeats.js?v=2';
+import { openCalibration } from './calib.js?v=7';
+import { openTapBeats, alignLabel } from './tapbeats.js?v=4';
 import { canRenderFast, canRecord, renderVideoFast, recordVideoRealtime, makeVideoPreview } from './video.js?v=12';
-import { CHANGELOG } from './changelog.js?v=81';
+import { CHANGELOG } from './changelog.js?v=83';
 import { GAME_NAMES_JA } from './gamenames.js?v=2';
-import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=12';
-import { SongShare, songHash, canShareSongs } from './songshare.js?v=1';
+import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=13';
+import { SongShare, songHash, canShareSongs } from './songshare.js?v=2';
 import { extractMp4Audio } from './mp4audio.js?v=1';
 import { DISPLAY_GAME_ID, DISPLAY_TYPE, DISPLAY_KEY, displayOf } from './gamedisplay.js?v=1';
 
 // みんなで編集のリンク（?room=合言葉）で開いたときの合言葉。iPhone の「ホーム画面に追加」の案内にも出す
 const LINK_ROOM = (() => { const c = cleanRoomCode(new URLSearchParams(location.search).get('room')); return isRoomCode(c) ? c : ''; })();
 
-const VERSION = '1.29.1';
+const VERSION = '1.30.0';
 const t2 = t; // ループの変数名 t と重ならないように
 const CUSTOM_GAME_ID = 'custom_web';
 const $ = (id) => document.getElementById(id);
@@ -1511,7 +1511,7 @@ function buildRhref() {
   const music = musicFile && !musicFile.fromRoom ? musicFile : null;
   const json = remix.toJSON(music);
   // 画像のブロックと、ゲームの表示のブロック（自分で決めた画像）が使う画像
-  const used = new Set(remix.entities.map((e) => (e.type === DISPLAY_TYPE ? displayOf(e).texHash : e.extra?.texHash)).filter(Boolean));
+  const used = usedTexKeys();
   json.textures = [...used];
   const files = [{ name: 'remix.json', data: new TextEncoder().encode(JSON.stringify(json)) }];
   if (music) files.push({ name: 'music.bin', data: music.bytes });
@@ -5767,7 +5767,7 @@ window.addEventListener('resize', () => { if (guide.on) requestAnimationFrame(po
     menuModal: '[data-act="close"]', markerModal: '#markerCancel', textModal: '#textCancel', saveNameModal: '#saveNameCancel',
     tracksModal: '#tracksCancel', patternModal: '#patternCancel', iconModal: '#iconCancel', displayModal: '#dispClose', tempoMultiModal: '#tmCancel', musicModal: '#musicCancel', confirmModal: '#confirmCancel', exportModal: '#exportClose',
     saveModal: '#saveClose', settingsModal: '#settingsClose', helpModal: '#helpClose', videoModal: '#videoClose', videoOptModal: '#voClose', newsModal: '#newsClose',
-    songModal: '#songCancel', roomModal: '#roomClose', tempoAskModal: '#tempoAskSkip', tapTempoModal: '#tapClose', errModal: '#errOk', keysModal: '#keysOk', editKeysModal: '#editKeysClose',
+    songModal: '#songCancel', roomModal: '#roomClose', imgOkModal: '#imgOkClose', tempoAskModal: '#tempoAskSkip', tapTempoModal: '#tapClose', errModal: '#errOk', keysModal: '#keysOk', editKeysModal: '#editKeysClose',
   };
   for (const [mid, sel] of Object.entries(CLOSERS)) {
     const card = $(mid)?.querySelector('.card');
@@ -6382,10 +6382,23 @@ const room = {
   iconsAt: 0,
   iconsSig: '',
   lobby: null, // 開いている公開の部屋の一覧（null＝一覧を見ていない）
+  // 部屋の画像（v1.30.0）：画像のブロック・ゲームの表示の画像を、端末どうしで直接送る
+  imgs: [], // 部屋の画像の一覧 [{ k: ブロックが使う名前, c: 中身の目印, size, by: 載せた人, nick, ok: 許可されている }]
+  imgNo: new Set(), // 管理者が拒否した画像の中身の目印
+  imgSent: new Set(), // 部屋に載せたが、まだ一覧に入っていない画像（k）
+  imgMine: new Map(), // 自分が載せた許可待ち（k → c）。許可・拒否されたら知らせる
+  imgByC: new Map(), // 中身の目印 → 画像のバイト（自分の画像・届いた画像・管理者が見る許可待ち）
+  imgTried: new Map(), // 中身の目印 → 頼んで届かなかった人の番号
+  imgFetching: new Set(), // 受け取っている途中の中身の目印
+  imgJobs: 0, // 受け取りの数（同時に IMG_JOBS まで）
+  imgTimer: 0,
+  prev: new Map(), // 管理者：許可待ちの画像の見本（k → { url } か { failed: true }）
+  imgAnswered: new Set(), // 管理者：許可・拒否を押して、返事を待っている許可待ち（k）
+  imgBig: new Set(), // 管理者：確認のウィンドウで大きく見ている画像（k）
 };
 const ROOM_HTTP = ROOM_URL.replace(/^ws/, 'http').replace(/\/ws$/, '');
 const ROOM_MAX = 10;
-const PUBLIC_NOTE = () => t('公開の部屋では、曲を送るために相手の端末と直接つながります。そのため、相手にだいたいの地域や回線の会社が分かることがあります（名前や細かい住所は分かりません）。');
+const PUBLIC_NOTE = () => t('公開の部屋では、曲や画像を送るために相手の端末と直接つながります。そのため、相手にだいたいの地域や回線の会社が分かることがあります（名前や細かい住所は分かりません）。');
 const ROOM_G_KEYS = ['tempoTrackers', 'musicVolumes', 'timeSignatures', 'musicStartSec', 'defaultTempo', 'trackCount'];
 const roomG = (g) => ({ ...g, db: remix.db.commit, name: fileName });
 const roomWho = (m) => m?.nick || t('名前なし');
@@ -6436,6 +6449,7 @@ function roomLocalEdit(beforeStr) {
   roomSend(fwd);
   undoStack.push({ room: true, fwd, inv });
   roomSendIcons();
+  roomImgSoon(); // 画像を置いたら、部屋に載せる
 }
 
 function roomUndo(isRedo) {
@@ -6511,6 +6525,7 @@ async function roomApplyRemote(ops) {
     toast(t('ほかの人がこのブロックを消しました'), 2500, 'info');
   }
   afterRemoteEdit();
+  roomImgSoon(); // ほかの人が画像のブロックを置いたら、受け取る
 }
 
 // 公開の部屋：一覧に出す「使っているゲーム」（多い順に 4 つ）。部屋を作った人が、変わったときだけ（15 秒に 1 回まで）
@@ -6615,8 +6630,23 @@ function renderKnocks() {
   // 入った人（「許可なしで入れる」をオンにして入れた人など）は消す
   room.knocks = room.knocks.filter((k) => Date.now() - k.at < 120000 && !room.members.some((m) => m.id === k.id));
   room.asks = room.asks.filter((a) => Date.now() - a.at < 120000 && room.members.some((m) => m.id === a.id));
-  if ((!room.knocks.length && !room.asks.length) || !room.you?.host) { box.hidden = true; return; }
+  // 許可待ちの画像：確認のウィンドウを開いている間と、管理者の操作で「知らせる」をオフにしたときは出さない
+  const imgWait = $('imgOkModal').hidden && settings.roomImgNotify !== false ? roomImgOpen().length : 0;
+  if ((!room.knocks.length && !room.asks.length && !imgWait) || !room.you?.host) { box.hidden = true; return; }
   box.hidden = false;
+  // 許可待ちの画像（v1.30.0）：押すと確認のウィンドウ
+  if (imgWait) {
+    const row = document.createElement('div');
+    row.className = 'knock';
+    const p = document.createElement('span');
+    p.textContent = t('画像の許可を待っています（{n} 枚）', { n: imgWait });
+    const see = document.createElement('button');
+    see.className = 'btn primary';
+    see.textContent = t('見る');
+    see.addEventListener('click', openImgOk);
+    row.append(p, see);
+    box.append(row);
+  }
   // ほかの人からのお願い（部屋を作った人だけができること）
   for (const a of room.asks) {
     const row = document.createElement('div');
@@ -6808,6 +6838,7 @@ const roomHandlers = {
     clearTimeout(room.waitTimer);
     room.sentHave = ''; // つなぎ直すとサーバーは「持っている」を忘れるので、もう一度知らせる
     room.pbSent = null; // 再生中なら、もう一度知らせる
+    room.imgSent.clear(); // つなぎ直したら、許可待ちの画像はサーバーから外れているので、また載せる
     roomSetSong(song);
     if (room.creating && !back) {
       // 部屋を作った：今のリミックスを送る
@@ -6932,6 +6963,29 @@ const roomHandlers = {
     roomJobs(() => roomApplyRemote(m.ops || []));
   },
   g(g) { roomJobs(() => roomCheckG(g)); },
+  // 部屋の画像の一覧（v1.30.0）
+  imgs(list, no) {
+    const me = room.you?.id;
+    room.imgs = list.filter((x) => x && typeof x.k === 'string' && typeof x.c === 'string');
+    room.imgNo = new Set(no);
+    for (const x of room.imgs) room.imgSent.delete(x.k);
+    // 自分が載せた許可待ち：許可された・拒否されたら知らせる
+    let okN = 0, noN = 0, newN = 0;
+    for (const [k, c] of [...room.imgMine]) {
+      const x = room.imgs.find((y) => y.k === k);
+      if (x && !x.ok) continue;
+      room.imgMine.delete(k);
+      if (x?.ok) okN++;
+      else if (room.imgNo.has(c)) noN++;
+    }
+    for (const x of room.imgs) if (!x.ok && x.by === me && !room.imgMine.has(x.k)) { room.imgMine.set(x.k, x.c); newN++; }
+    if (newN && !room.you?.host) toast(t('画像は、管理者が許可すると、部屋の人にも見えます'), 3500, 'info');
+    if (okN) toast(t('管理者が画像を許可しました。部屋の人にも見えます'), 3000, 'info');
+    if (noN) toast(t('管理者が画像を許可しませんでした。ほかの人には見えません'), 3500, 'info');
+    roomImgReview();
+    roomImgSoon(0);
+  },
+  imgfull() { toast(t('画像が多すぎるので、部屋の人に届かない画像があります'), 3500, 'info'); },
   sel(id, uids) {
     const p = view.peers?.get(id);
     if (p) { p.uids = new Set(uids); view.dirty = true; }
@@ -6964,6 +7018,8 @@ const roomHandlers = {
     renderRoomUi();
     renderKnocks(); // 抜けた人のお願いは消す
     roomCheckSong();
+    roomImgReview(); // 管理者が変わったとき
+    roomImgSoon(); // 入ってきた人が画像を持っているかもしれない
   },
   err(code) {
     if (code === 'exists' && room.creating && room.tries++ < 3) { connectRoom(newRoomCode(), true); return; }
@@ -6990,7 +7046,7 @@ function connectRoom(code, create) {
   room.state = null;
   room.client = new RoomClient(ROOM_URL, roomHandlers);
   room.share?.closeAll();
-  room.share = canShareSongs() ? new SongShare((to, data) => room.client?.sendSig(to, data), roomGetSong) : null;
+  room.share = canShareSongs() ? new SongShare((to, data) => room.client?.sendSig(to, data), roomGetSong, roomGetImage) : null;
   room.client.connect(code, { create, nick: settings.nick || '', device: onlineDeviceId(), isPublic: room.isPublic, lang: getLang(), free: !!settings.roomFree });
   renderRoomUi();
 }
@@ -7057,6 +7113,7 @@ async function roomRebase(st) {
   afterRemoteEdit();
   renderRoomUi();
   roomAskG(3000); // 送り直した変更が届いたあとで、部屋の設定を比べ直す
+  roomImgSoon();
 }
 
 function roomStarted() {
@@ -7074,6 +7131,7 @@ function roomStarted() {
   renderRoomUi();
   roomCheckSong();
   roomAskG(3000); // 入ってすぐに、部屋の設定（トラックの数など）を比べ直す
+  roomImgSoon(500); // 部屋の画像を受け取る・自分の画像を載せる
 }
 
 function leaveRoom(reason) {
@@ -7106,6 +7164,7 @@ function leaveRoom(reason) {
   room.grants = {};
   room.kicked = [];
   room.snaps = null;
+  roomImgReset();
   roomAlignSong(); // 曲の始まりを、部屋の曲に合わせる前に戻す
   room.pendingRun = null;
   room.allowLoad = 0;
@@ -7415,6 +7474,243 @@ async function roomOfferSong(next) {
   confirmCancelAction = () => next(); // 左上の × で閉じたときも、テンポを聞く方へ進む
 }
 
+// ---- 部屋の画像（v1.30.0。本人「ミニゲームのプレイ画面とかを写したりしたかった」→「管理者の許可方式にしよっかな。管理者が画像を
+// プレビューするみたいな。大量に送られてきた時のために、判断が必要な画像を新しいポップアップでリスト形式に表示して、許可、拒否を選ぶ」）。
+// 画像のブロック・ゲームの表示の画像を、部屋の曲と同じく端末どうしで直接送る（サーバーには名前・中身の目印・大きさだけ）。
+// 合言葉の部屋と管理者の画像は、すぐみんなに届く。公開の部屋で管理者でない人が置いた画像は、管理者が見て許可するまで、ほかの人には届かない。
+// 受け取った画像は、中身の目印（SHA-256）が合うものだけ使う。許可待ちの画像は、管理者にだけ送る（roomGetImage）
+const IMG_JOBS = 2; // 同時に受け取る相手の数
+const IMG_SIZE_MAX = 5_000_000; // 部屋に載せる画像の大きさ（サーバーと同じ）
+const imgHashOf = new WeakMap(); // 画像のバイト → 中身の目印
+function localImage(k) { return extraFiles.find((f) => f.name === `${k}.png`)?.data || null; }
+// 今のリミックスが使っている画像の名前（画像のブロックと、ゲームの表示のブロックの自分で決めた画像）
+function usedTexKeys() { return new Set(remix.entities.map((e) => (e.type === DISPLAY_TYPE ? displayOf(e).texHash : e.extra?.texHash)).filter(Boolean)); }
+async function imageHash(bytes) {
+  let c = imgHashOf.get(bytes);
+  if (!c) { c = await songHash(bytes); imgHashOf.set(bytes, c); }
+  room.imgByC.set(c, bytes);
+  return c;
+}
+function roomImgSoon(ms = 300) {
+  clearTimeout(room.imgTimer);
+  room.imgTimer = setTimeout(() => { roomSyncImages().catch((e) => console.error(e)); }, ms);
+}
+// 管理者に見せる許可待ち（ほかの人が載せたもの）
+function roomImgPending() { return room.you?.host ? room.imgs.filter((x) => !x.ok && x.by !== room.you.id) : []; }
+
+// 自分の画像を部屋に載せ、部屋の画像で持っていないものを受け取る
+async function roomSyncImages() {
+  if (!room.active || !room.client || room.reconnecting || !remix) return;
+  const known = new Set(room.imgs.map((x) => x.k));
+  const add = [];
+  for (const k of usedTexKeys()) {
+    if (known.has(k) || room.imgSent.has(k)) continue;
+    const bytes = localImage(k);
+    if (!bytes || bytes.byteLength > IMG_SIZE_MAX) continue;
+    const c = await imageHash(bytes);
+    if (room.imgNo.has(c) || !room.active) continue;
+    add.push({ k, c, size: bytes.byteLength });
+  }
+  if (add.length) {
+    for (const x of add) room.imgSent.add(x.k);
+    room.client.img(add);
+  }
+  roomFetchImages();
+}
+
+function roomFetchImages() {
+  if (!room.active || !room.client || room.reconnecting) return;
+  const me = room.you?.id;
+  const isHost = !!room.you?.host;
+  // もう持っている中身は、そのまま使う
+  for (const x of room.imgs) {
+    const b = room.imgByC.get(x.c);
+    if (!b) continue;
+    if (x.ok) { if (!localImage(x.k)) roomInstallImage(x.k, b); }
+    else if (isHost && x.by !== me) roomSetPreview(x.k, b);
+  }
+  // 受け取るもの：頼む人ごとに、中身の目印をまとめる
+  const ids = room.members.map((m) => m.id);
+  const hostId = room.members.find((m) => m.host)?.id;
+  const jobs = new Map();
+  const plan = (c, order) => {
+    const tried = room.imgTried.get(c);
+    const who = order.find((id) => id && id !== me && ids.includes(id) && !tried?.has(id));
+    if (!who) return false;
+    if (!jobs.has(who)) jobs.set(who, []);
+    if (!jobs.get(who).includes(c)) jobs.get(who).push(c);
+    return true;
+  };
+  let changed = false;
+  for (const x of room.imgs) {
+    if (room.imgByC.has(x.c) || room.imgFetching.has(x.c)) continue;
+    if (x.ok) {
+      // 載せた人・管理者を先に、あとは受け取った人の中から（ばらばらの順で）
+      const rest = ids.filter((id) => id !== x.by && id !== hostId).sort(() => Math.random() - 0.5);
+      if (room.share) plan(x.c, [x.by, hostId, ...rest]);
+    } else if (isHost && x.by !== me && !room.prev.has(x.k)) {
+      // 許可待ち：持っているのは載せた人だけ
+      if (!room.share || !plan(x.c, [x.by])) { room.prev.set(x.k, { failed: true }); changed = true; }
+    }
+  }
+  if (changed) renderImgOk();
+  for (const [who, cs] of jobs) {
+    if (room.imgJobs >= IMG_JOBS) break;
+    room.imgJobs++;
+    for (const c of cs) room.imgFetching.add(c);
+    const checks = [];
+    room.share.fetchImages(who, cs, (c, bytes) => { checks.push(roomGotImage(c, bytes)); })
+      .catch(() => new Set())
+      .then(async () => {
+        await Promise.all(checks);
+        room.imgJobs = Math.max(0, room.imgJobs - 1);
+        for (const c of cs) {
+          room.imgFetching.delete(c);
+          if (!room.imgByC.has(c)) {
+            if (!room.imgTried.has(c)) room.imgTried.set(c, new Set());
+            room.imgTried.get(c).add(who);
+          }
+        }
+        roomImgSoon(300); // 届かなかったものは、ほかの人に頼む
+      });
+  }
+}
+
+// 届いた画像（中身の目印が合うものだけ使う）
+async function roomGotImage(c, bytes) {
+  if (!room.active || (await songHash(bytes).catch(() => '')) !== c) return;
+  imgHashOf.set(bytes, c);
+  room.imgByC.set(c, bytes);
+  const me = room.you?.id;
+  for (const x of room.imgs) {
+    if (x.c !== c) continue;
+    if (x.ok) await roomInstallImage(x.k, bytes);
+    else if (room.you?.host && x.by !== me) roomSetPreview(x.k, bytes);
+  }
+}
+// 許可された画像を、このリミックスの画像にする（保存するファイルにも入る）
+async function roomInstallImage(k, bytes) {
+  if (localImage(k)) return;
+  extraFiles.push({ name: `${k}.png`, data: bytes });
+  await addTextureImage(k, bytes);
+  view.dirty = true;
+}
+function roomSetPreview(k, bytes) {
+  if (room.prev.get(k)?.url) return;
+  room.prev.set(k, { url: URL.createObjectURL(new Blob([bytes], { type: 'image/png' })) });
+  renderImgOk();
+}
+// ほかの人に送ってよい画像：許可された画像はだれにでも、許可待ちは管理者にだけ（見て決めてもらうため）
+function roomGetImage(c, from) {
+  if (!room.active) return null;
+  const bytes = room.imgByC.get(c);
+  if (!bytes) return null;
+  const xs = room.imgs.filter((x) => x.c === c);
+  if (xs.some((x) => x.ok)) return bytes;
+  const host = room.members.find((m) => m.host);
+  return xs.length && host && host.id === from ? bytes : null;
+}
+
+// 管理者：許可待ちが変わった。見本を片付け、「画像を確認」の数と上の帯を合わせる
+// （確認のウィンドウは自分では開かない。管理者の操作の「画像を確認」か、上の帯の「見る」で開く）
+function roomImgReview() {
+  const pend = roomImgPending();
+  const keys = new Set(pend.map((x) => x.k));
+  for (const [k, p] of [...room.prev]) if (!keys.has(k)) { if (p.url) URL.revokeObjectURL(p.url); room.prev.delete(k); }
+  for (const k of [...room.imgAnswered]) if (!keys.has(k)) room.imgAnswered.delete(k);
+  for (const k of [...room.imgBig]) if (!keys.has(k)) room.imgBig.delete(k);
+  // 管理者になったとき、自分が前に載せた許可待ちがあれば許可する
+  if (room.you?.host) {
+    const mine = room.imgs.filter((x) => !x.ok && x.by === room.you.id).map((x) => x.k);
+    if (mine.length) room.client?.imgOk(mine, true);
+  }
+  if (!room.you?.host) $('imgOkModal').hidden = true;
+  roomImgBtn();
+  renderImgOk();
+  renderKnocks();
+}
+// 管理者の操作の「画像を確認」：待っている数を出す（部屋の画面を作り直さずに、文字だけ変える）
+function roomImgBtn() {
+  const b = $('roomImgBtn');
+  if (!b) return;
+  const n = roomImgOpen().length;
+  b.textContent = n ? t('画像を確認（{n} 枚）', { n }) : t('画像を確認');
+  b.className = n ? 'btn primary' : 'btn';
+}
+// 確認のウィンドウに出す許可待ち（許可・拒否を押したものは出さない）
+function roomImgOpen() { return roomImgPending().filter((x) => !room.imgAnswered.has(x.k)); }
+function openImgOk() {
+  if (!room.you?.host) return;
+  $('imgOkModal').hidden = false;
+  renderImgOk();
+  renderKnocks();
+}
+function roomImgAnswer(ks, ok) {
+  ks = ks.filter((k) => !room.imgAnswered.has(k));
+  if (!ks.length) return;
+  for (const k of ks) room.imgAnswered.add(k);
+  room.client?.imgOk(ks, ok);
+  if (!roomImgOpen().length) $('imgOkModal').hidden = true;
+  roomImgBtn();
+  renderImgOk();
+  renderKnocks();
+}
+function renderImgOk() {
+  if ($('imgOkModal').hidden) return;
+  const list = roomImgOpen();
+  const box = $('imgOkList');
+  box.textContent = '';
+  const mk = (tag, cls, text) => { const x = document.createElement(tag); if (cls) x.className = cls; if (text != null) x.textContent = text; return x; };
+  if (!list.length) box.append(mk('p', 'note', t('確認を待っている画像はありません')));
+  for (const x of list) {
+    const p = room.prev.get(x.k);
+    const row = mk('div', 'img-ok-row' + (room.imgBig.has(x.k) ? ' big' : ''));
+    const pic = mk('div', 'img-ok-pic');
+    if (p?.url) {
+      const img = document.createElement('img');
+      img.src = p.url;
+      img.alt = '';
+      pic.append(img);
+      pic.title = t('タップで大きく');
+      pic.addEventListener('click', () => { if (room.imgBig.has(x.k)) room.imgBig.delete(x.k); else room.imgBig.add(x.k); renderImgOk(); });
+    } else pic.textContent = p?.failed ? t('見られませんでした') : t('読み込み中…');
+    const info = mk('div', 'img-ok-info');
+    info.append(mk('b', '', t('{name}の画像', { name: x.nick || t('名前なし') })), mk('span', '', `${Math.max(1, Math.round(x.size / 1024))} KB`));
+    const btns = mk('div', 'img-ok-btns');
+    const no = mk('button', 'btn', t('拒否'));
+    no.type = 'button';
+    no.addEventListener('click', () => roomImgAnswer([x.k], false));
+    const ok = mk('button', 'btn primary', t('許可'));
+    ok.type = 'button';
+    ok.disabled = !p?.url; // 見られない画像は許可しない
+    ok.addEventListener('click', () => roomImgAnswer([x.k], true));
+    btns.append(no, ok);
+    row.append(pic, info, btns);
+    box.append(row);
+  }
+  $('imgOkAll').hidden = list.length < 2;
+  $('imgOkAllowAll').disabled = !list.some((x) => room.prev.get(x.k)?.url);
+}
+$('imgOkDenyAll').addEventListener('click', () => roomImgAnswer(roomImgOpen().map((x) => x.k), false));
+$('imgOkAllowAll').addEventListener('click', () => roomImgAnswer(roomImgOpen().filter((x) => room.prev.get(x.k)?.url).map((x) => x.k), true));
+$('imgOkClose').addEventListener('click', () => { $('imgOkModal').hidden = true; renderKnocks(); });
+function roomImgReset() {
+  clearTimeout(room.imgTimer);
+  for (const p of room.prev.values()) if (p.url) URL.revokeObjectURL(p.url);
+  room.imgs = [];
+  room.imgNo = new Set();
+  room.imgSent.clear();
+  room.imgMine.clear();
+  room.imgByC.clear();
+  room.imgTried.clear();
+  room.imgFetching.clear();
+  room.imgJobs = 0;
+  room.prev.clear();
+  room.imgAnswered.clear();
+  room.imgBig.clear();
+  $('imgOkModal').hidden = true;
+}
+
 const fmtMB = (n) => `${(n / 1048576).toFixed(1)} MB`;
 const roomHashing = new WeakSet(); // 目印を作っている途中の曲
 function roomSongStatus() {
@@ -7633,6 +7929,23 @@ function renderRoomUi() {
         room.client?.free(cb.checked);
       });
       body.append(fr, el('p', 'note', t('オンにすると、入りたい人を待たせずに、だれでもすぐ入れます（外した人は入れません）。次に作る公開の部屋も同じになります。')));
+      // 部屋の画像の確認（v1.30.0）：管理者でない人が置いた画像は、ここから一覧を開いて許可・拒否する
+      const ir = el('div', 'row');
+      const ib = el('button', 'btn');
+      ib.id = 'roomImgBtn';
+      ib.addEventListener('click', () => { $('roomModal').hidden = true; openImgOk(); });
+      ir.append(ib);
+      const nr = el('label', 'room-free');
+      const nsw = el('span', 'switch');
+      const ncb = el('input');
+      ncb.type = 'checkbox';
+      ncb.setAttribute('role', 'switch');
+      ncb.checked = settings.roomImgNotify !== false;
+      nsw.append(ncb, el('span'));
+      nr.append(el('span', null, t('許可待ちの画像を知らせる')), nsw);
+      ncb.addEventListener('change', () => { settings.roomImgNotify = ncb.checked; saveSettings(); renderKnocks(); });
+      body.append(ir, nr, el('p', 'note', t('オンにすると、確認を待っている画像があるとき、画面の上に知らせます。')));
+      roomImgBtn();
     }
     // 音楽の開始位置は管理者だけ（v1.27.0）
     {
@@ -7968,7 +8281,7 @@ if ((new URLSearchParams(location.search).get('demo') || window.RHRE_DEMO) === '
 }
 
 // 動作確認用（URL に ?debug を付けたときだけ）
-if (/[?&]debug\b/.test(location.search)) window.__rhre = { view, engine, player, get remix() { return remix; }, get judge() { return judge; }, get musicBuf() { return musicBuf; }, get videoBlob() { return videoBlob; }, get videoDiag() { return videoDiag; }, room, loadMusic: (bytes, name) => loadMusicBytes(bytes, name), askTempo: () => askTempo(null), addTexture: (hash, bytes) => addTextureImage(hash, bytes), edit: (fn) => edit(fn), undo: () => undo(), redo: () => redo(), createRoom: (pub) => createRoom(pub, true), joinRoom: (code) => joinRoom(code), leaveRoom: () => leaveRoom() };
+if (/[?&]debug\b/.test(location.search)) window.__rhre = { view, engine, player, get remix() { return remix; }, get judge() { return judge; }, get musicBuf() { return musicBuf; }, get videoBlob() { return videoBlob; }, get videoDiag() { return videoDiag; }, room, loadMusic: (bytes, name) => loadMusicBytes(bytes, name), askTempo: () => askTempo(null), addTexture: (hash, bytes) => addTextureImage(hash, bytes), pickTexture: (ent) => pickTexture(ent), edit: (fn) => edit(fn), undo: () => undo(), redo: () => redo(), createRoom: (pub) => createRoom(pub, true), joinRoom: (code) => joinRoom(code), leaveRoom: () => leaveRoom() };
 
 applySettings();
 setStatus(t('読み込み中…')); // index.html の最初の文字は日本語なので、画面の言語で出し直す

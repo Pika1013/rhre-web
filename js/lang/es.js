@@ -298,7 +298,6 @@ export default {
     "Public rooms": "Salas públicas",
     "Public room": "Sala pública",
     "Anyone can find a public room in the list and ask to join. Only the people you let in can join.": "Cualquiera puede encontrar una sala pública en la lista y pedir entrar. Solo pueden entrar las personas que dejes pasar.",
-    "In public rooms, devices connect directly to each other to send the song. Because of this, others may be able to tell your rough area and internet provider (not your name or exact address).": "En las salas públicas, los dispositivos se conectan directamente entre sí para enviar la canción. Por eso, otros podrían saber tu zona aproximada y tu proveedor de internet (no tu nombre ni tu dirección exacta).",
     "Create": "Crear",
     "Let in": "Dejar entrar",
     "Decline": "Rechazar",
@@ -893,6 +892,25 @@ export default {
     " (Only the host can choose the room's song, so this asks the host for permission.)": " (Solo el anfitrión puede elegir la canción de la sala, así que se le pedirá permiso.)",
     "None yet. When you choose a song with \"Choose music\" in the menu, you'll be asked whether to send it as the room's song.": "Todavía no hay. Al elegir una canción con \"Elegir música\" en el menú, se te preguntará si quieres enviarla como canción de la sala.",
     "Don't send": "No enviar",
+    "Others in the room will see your image once the host allows it": "Los demás en la sala verán tu imagen cuando el anfitrión la permita",
+    "The host allowed your image. Others in the room can see it now": "El anfitrión permitió tu imagen. Ya la pueden ver los demás en la sala",
+    "The host didn't allow your image. Others can't see it": "El anfitrión no permitió tu imagen. Los demás no pueden verla",
+    "There are too many images, so some won't reach the others in the room": "Hay demasiadas imágenes, así que algunas no llegarán a los demás en la sala",
+    "{n} image(s) waiting for your permission": "{n} imagen(es) esperando tu permiso",
+    "View": "Ver",
+    "Tap to enlarge": "Toca para ampliar",
+    "Couldn't load": "No se pudo cargar",
+    "Image from {name}": "Imagen de {name}",
+    "Deny": "Rechazar",
+    "Check images": "Revisar imágenes",
+    "These are images placed by people in the room. If you allow one, everyone in the room can see it. If you deny it, it only shows on the screen of the person who placed it.": "Son imágenes que puso alguien de la sala. Si permites una, todos en la sala la verán. Si la rechazas, solo aparecerá en la pantalla de quien la puso.",
+    "Deny all": "Rechazar todas",
+    "Allow all": "Permitir todas",
+    "In public rooms, devices connect directly to each other to send songs and images. Because of this, others may be able to tell your rough area and internet provider (not your name or exact address).": "En las salas públicas, los dispositivos se conectan directamente entre sí para enviar canciones e imágenes. Por eso, otros podrían saber tu zona aproximada y tu proveedor de internet (no tu nombre ni tu dirección exacta).",
+    "Check images ({n})": "Revisar imágenes ({n})",
+    "Tell me when images are waiting": "Avisarme cuando haya imágenes esperando",
+    "When on, a bar at the top of the screen tells you when images are waiting for you to check them.": "Si está activado, una barra arriba de la pantalla te avisa cuando hay imágenes esperando a que las revises.",
+    "No images are waiting to be checked.": "No hay imágenes esperando revisión.",
   },
   ja: {"軽め":"Suave"},
   help: `
@@ -954,7 +972,8 @@ export default {
   <li>Sala pública: cualquiera puede "Pedir entrar" desde la lista, y solo entran las personas que el anfitrión deje pasar.</li>
   <li>En una sala pública, si el anfitrión activa "Dejar entrar sin permiso", cualquiera puede entrar enseguida (el botón de la lista pasa a ser "Entrar").</li>
   <li>Si eliges una canción con "Elegir música" en el menú estando en una sala, se te preguntará si quieres enviarla como canción de la sala (no si es la misma que la de la sala; si no eres el anfitrión, se le pide permiso). La canción de la sala se envía directamente entre los dispositivos de la sala. La canción recibida desaparece al salir de la sala y no se incluye en los .rhref que guardes. Si no llega, elige tú la misma canción. Aunque tu archivo sea distinto de la canción de la sala, su inicio se alinea con la canción de la sala.</li>
-  <li>Los bloques que otros tienen seleccionados muestran un contorno punteado de su color con su nombre. Deshacer solo deshace tus propios cambios. No se envían las imágenes de los bloques de imagen ni los sonidos personalizados.</li>
+  <li>Los bloques que otros tienen seleccionados muestran un contorno punteado de su color con su nombre. Deshacer solo deshace tus propios cambios. No se envían los sonidos personalizados.</li>
+  <li>Las imágenes de los bloques de imagen y de «Indicador de juego» van directamente entre los dispositivos de la sala. En una sala pública, las imágenes que pone alguien que no es el anfitrión no las ven los demás hasta que el anfitrión las mira y pulsa «Permitir» (el anfitrión abre la lista con «Revisar imágenes» en «Controles del anfitrión» de la ventana de la sala; cuando hay imágenes esperando, una barra arriba de la pantalla le avisa, y se puede desactivar ahí mismo; las imágenes rechazadas solo se ven en la pantalla de quien las puso). En las salas solo para amigos, llegan enseguida.</li>
   <li>Mientras otra persona reproduce, una barra de reproducción de su color se mueve con su nombre (desaparece cuando se detiene).</li>
   <li>El anfitrión puede poner nombre a la sala (también aparece en la lista), usar "Reproducir juntos" (reproduce en todos los dispositivos a la vez), sacar a gente y cerrar la sala a gente nueva. A las personas expulsadas se les puede dejar volver con «Restaurar» en «Personas expulsadas». Con «Solo el anfitrión mueve el inicio de la música» activado, los demás no pueden mover el inicio de la música (bandera roja), ni con la detección automática del tempo.</li>
   <li>Con «Hacer anfitrión» en la lista de personas de la sala, pasas el papel de anfitrión a otra persona. Si el anfitrión sale, pasa a serlo quien lleva más tiempo; y cuando vuelve quien creó la sala (o a quien se le pasó), vuelve a ser el anfitrión.</li>

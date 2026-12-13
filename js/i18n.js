@@ -12,6 +12,23 @@ const EN = {
   "この曲（{f}）を部屋の曲にして、部屋の人に送りますか？送るのは、送ってもよい曲だけにしてください。": "Make this song ({f}) the room's song and send it to the people in the room? Only send songs that you are allowed to share.",
   "（部屋の曲を決めるのは管理者なので、管理者に許可をお願いします）": " (Only the host can choose the room's song, so this asks the host for permission.)",
   "まだありません。メニューの「音楽を選ぶ」で曲を選ぶと、部屋の曲にして送るか聞かれます。": "None yet. When you choose a song with \"Choose music\" in the menu, you'll be asked whether to send it as the room's song.",
+  // 部屋の画像（v1.30.0）
+  "画像を確認": "Check images",
+  "画像を確認（{n} 枚）": "Check images ({n})",
+  "許可待ちの画像を知らせる": "Tell me when images are waiting",
+  "オンにすると、確認を待っている画像があるとき、画面の上に知らせます。": "When on, a bar at the top of the screen tells you when images are waiting for you to check them.",
+  "確認を待っている画像はありません": "No images are waiting to be checked.",
+  "画像は、管理者が許可すると、部屋の人にも見えます": "Others in the room will see your image once the host allows it",
+  "管理者が画像を許可しました。部屋の人にも見えます": "The host allowed your image. Others in the room can see it now",
+  "管理者が画像を許可しませんでした。ほかの人には見えません": "The host didn't allow your image. Others can't see it",
+  "画像が多すぎるので、部屋の人に届かない画像があります": "There are too many images, so some won't reach the others in the room",
+  "画像の許可を待っています（{n} 枚）": "{n} image(s) waiting for your permission",
+  "見る": "View",
+  "タップで大きく": "Tap to enlarge",
+  "見られませんでした": "Couldn't load",
+  "{name}の画像": "Image from {name}",
+  "拒否": "Deny",
+  "許可": "Allow",
   // タップで拍を合わせる（v1.29.0）
   "▶ で曲を流して、拍に合わせて「タップ」を押してください。タップした所の拍が置き換わります。": "Press ▶ to play the song, then press \"Tap\" on each beat. The beats where you tap are replaced.",
   "▶ で曲を流して、拍に合わせて「タップ」を押してください（J・F キーでも押せます）。タップした所の拍が置き換わります。": "Press ▶ to play the song, then press \"Tap\" on each beat (the J and F keys work too). The beats where you tap are replaced.",
@@ -348,8 +365,8 @@ const EN = {
   'まだありません。メニューの「音楽を選ぶ」で曲を選ぶと、ここから部屋の人に送れます。': 'None yet. Choose a song with "Choose music" in the menu, then you can send it to the room from here.',
   '自分の曲を部屋の曲にする': 'Make my song the room\'s song', '部屋の曲を受け取る': "Get the room's song", '部屋の曲とちがう曲を使っています': "You're using a different song from the room's", 'この曲を部屋の人に送る': 'Send this song to the room', '公開の部屋を作る': 'Create a public room', '公開の部屋をさがす': 'Find public rooms', '公開の部屋': 'Public room', '公開の部屋の一覧': 'Public rooms',
   '公開の部屋は、だれでも一覧から見つけて「入りたい」を押せます。入れるのは、あなたが「入れる」を押した人だけです。': 'Anyone can find a public room in the list and ask to join. Only the people you let in can join.',
-  '公開の部屋では、曲を送るために相手の端末と直接つながります。そのため、相手にだいたいの地域や回線の会社が分かることがあります（名前や細かい住所は分かりません）。':
-    'In public rooms, devices connect directly to each other to send the song. Because of this, others may be able to tell your rough area and internet provider (not your name or exact address).',
+  '公開の部屋では、曲や画像を送るために相手の端末と直接つながります。そのため、相手にだいたいの地域や回線の会社が分かることがあります（名前や細かい住所は分かりません）。':
+    'In public rooms, devices connect directly to each other to send songs and images. Because of this, others may be able to tell your rough area and internet provider (not your name or exact address).',
   '作る': 'Create', '入れる': 'Let in', 'ことわる': 'Decline', '{name}が入りたがっています': '{name} wants to join', '返事を待っています…': 'Waiting for an answer…',
   '管理者の返事を待っています…': 'Waiting for the host to let you in…', '返事がありませんでした': 'There was no answer',
   '入れませんでした（管理者がことわりました）': "You couldn't join (the host declined)", '部屋から外されました': 'You were removed from the room',
@@ -503,11 +520,11 @@ const EN = {
 export const LANGS = [
   { code: 'ja', name: '日本語' },
   { code: 'en', name: 'English' },
-  { code: 'zh-Hant', name: '繁體中文', v: 39 },
-  { code: 'ko', name: '한국어', v: 39 },
-  { code: 'es', name: 'Español', v: 39 },
-  { code: 'fr', name: 'Français', v: 39 },
-  { code: 'de', name: 'Deutsch', v: 39 },
+  { code: 'zh-Hant', name: '繁體中文', v: 41 },
+  { code: 'ko', name: '한국어', v: 41 },
+  { code: 'es', name: 'Español', v: 41 },
+  { code: 'fr', name: 'Français', v: 41 },
+  { code: 'de', name: 'Deutsch', v: 41 },
 ];
 const CODES = LANGS.map((l) => l.code);
 export const validLang = (l) => (CODES.includes(l) ? l : null);
@@ -698,6 +715,11 @@ const STATIC_EN = {
   "拡大": "Zoom in",
   "縮小": "Zoom out",
   "曲の中の位置": "Position in the song",
+  // 部屋の画像の確認（v1.30.0）
+  "画像の確認": "Check images",
+  "部屋の人が置いた画像です。許可すると、部屋の全員に見えます。拒否すると、置いた人の画面にだけ出ます。": "These are images placed by people in the room. If you allow one, everyone in the room can see it. If you deny it, it only shows on the screen of the person who placed it.",
+  "すべて拒否": "Deny all",
+  "すべて許可": "Allow all",
   // テンポの変更をまとめて変える（v1.28.0）
   "テンポの変更をまとめて変える": "Edit tempo changes together",
   "そのまま": "Keep",

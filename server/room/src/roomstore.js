@@ -4,13 +4,13 @@
 //
 // ・ブロック（e:<uid>）は、メモリーに全部持ち、保存はいくつかのまとまり（b:<i>。uid のハッシュで分ける）にして書く。
 //   まとまりの数は bk に置く（はじめは 4。1 つが CHUNK_MAX を超えたら倍にして分け直す）
-// ・meta・g・chat・active も、メモリーに持って、まとめて書く
+// ・meta・g・chat・active・imgs（部屋の画像の一覧。v1.30.0）も、メモリーに持って、まとめて書く
 // ・書くのは、変わってから FLUSH_MS あと（その間の変更はまとめて 1 回）。ほかの人に届けるのは今までどおりすぐ（保存とは別）
 // ・部屋のほかの値（song・snaps・snap:* など）と alarm は、そのまま下（SafeStore）に渡す
 // 部屋のコードからは、今までの ctx.storage と同じように使える（get・put・delete・list・deleteAll・setAlarm）。
 // 書く前にサーバーが止まると、最後の FLUSH_MS の間の変更は残らない（出し直したときなど）。
 // 書くのを待っている間はタイマーがあるので、部屋は休まない（休む前に必ず書き終わる）。
-const LAZY_KEYS = new Set(['meta', 'g', 'chat', 'active']);
+const LAZY_KEYS = new Set(['meta', 'g', 'chat', 'active', 'imgs']);
 const FIRST_K = 4;
 const MAX_K = 128;
 const CHUNK_MAX = 1_000_000; // 1 つのまとまりの大きさ（JSON の文字数）。値は 2 MB までなので、余裕をみて

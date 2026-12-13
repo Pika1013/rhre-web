@@ -4,6 +4,30 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.30.0', date: '2026-12-13',
+    ja: [
+      "みんなで編集の部屋で、画像のブロックの絵と、ゲームの表示の画像が、部屋の人にも見えるようにしました。画像は部屋の人の端末どうしで直接届きます。公開の部屋では、管理者でない人が置いた画像は、管理者が「管理者の操作」の「画像を確認」で見て「許可」するまで、ほかの人には見えません。一覧で 1 枚ずつ、またはまとめて許可・拒否できます。確認を待っている画像があると、画面の上に知らせます（オフにもできます）。友だちだけの部屋では、すぐ届きます。",
+    ],
+    en: [
+      "In Edit together, image block pictures and images in game display blocks now show for everyone in the room. Images go directly between the devices in the room. In public rooms, images placed by someone other than the host stay hidden from others until the host looks at them with \"Check images\" in \"Host controls\" and presses \"Allow\". You can allow or deny them one by one or all at once from the list. When images are waiting, a bar at the top of the screen tells the host (this can be turned off). In friends-only rooms, they arrive right away.",
+    ],
+    'zh-Hant': [
+      "在「一起編輯」的房間裡，圖片方塊的圖和「遊戲顯示」的圖片，現在房間裡的人也看得到了。圖片會在房間裡的裝置之間直接傳送。在公開房間中，不是房主的人放的圖片，要等房主在「房主的操作」的「確認圖片」看過並按「允許」後，其他人才看得到。可以在清單中一張一張或一次全部允許、拒絕。有圖片在等待時，畫面上方會通知房主（也可以關掉）。在好友限定房間中，會馬上傳到。",
+    ],
+    ko: [
+      "\"함께 편집\"의 방에서 이미지 블록의 그림과 \"게임 표시\"의 이미지가 방의 사람에게도 보이게 했어요. 이미지는 방의 기기끼리 직접 전달돼요. 공개 방에서는 방장이 아닌 사람이 놓은 이미지는, 방장이 \"방장 기능\"의 \"이미지 확인\"에서 보고 \"허락하기\"를 누를 때까지 다른 사람에게 보이지 않아요. 목록에서 한 장씩 또는 한꺼번에 허락·거부할 수 있어요. 기다리는 이미지가 있으면 화면 위에 알려 줘요(끌 수도 있어요). 친구 전용 방에서는 바로 전달돼요.",
+    ],
+    es: [
+      "En «Editar juntos», las imágenes de los bloques de imagen y de «Indicador de juego» ahora las ven todos en la sala. Las imágenes van directamente entre los dispositivos de la sala. En las salas públicas, las imágenes que pone alguien que no es el anfitrión no las ven los demás hasta que el anfitrión las mira con «Revisar imágenes» en «Controles del anfitrión» y pulsa «Permitir». Puedes permitirlas o rechazarlas una por una o todas a la vez desde la lista. Cuando hay imágenes esperando, una barra arriba de la pantalla avisa al anfitrión (se puede desactivar). En las salas solo para amigos, llegan enseguida.",
+    ],
+    fr: [
+      "Dans « Éditer ensemble », les images des blocs d'image et de « Affichage du jeu » sont maintenant visibles par tout le salon. Les images passent directement entre les appareils du salon. Dans les salons publics, les images placées par quelqu'un d'autre que l'hôte restent cachées aux autres jusqu'à ce que l'hôte les voie avec « Vérifier les images » dans « Commandes de l'hôte » et appuie sur « Autoriser ». Vous pouvez les autoriser ou les refuser une par une ou toutes à la fois dans la liste. Quand des images attendent, une barre en haut de l'écran prévient l'hôte (désactivable). Dans les salons entre amis, elles arrivent tout de suite.",
+    ],
+    de: [
+      "Bei „Gemeinsam bearbeiten“ sehen jetzt alle im Raum die Bilder von Bildblöcken und von „Spielanzeige“. Die Bilder gehen direkt zwischen den Geräten im Raum. In öffentlichen Räumen sehen die anderen Bilder, die nicht vom Gastgeber platziert wurden, erst, wenn der Gastgeber sie mit „Bilder prüfen“ unter „Gastgeber-Steuerung“ angesehen und „Erlauben“ gedrückt hat. In der Liste kannst du sie einzeln oder alle auf einmal erlauben oder ablehnen. Wenn Bilder warten, zeigt eine Leiste oben auf dem Bildschirm das dem Gastgeber an (abschaltbar). In Räumen nur für Freunde kommen sie sofort an.",
+    ],
+  },
+  {
     v: '1.29.1', date: '2026-12-13',
     ja: [
       "「音を聞いて合わせる」（プレイアロングのタイミング調整）の音を入れ替えました。1・2・3 が低い音、4 が高い音になります。",

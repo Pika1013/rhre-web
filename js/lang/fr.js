@@ -298,7 +298,6 @@ export default {
     "Public rooms": "Salons publics",
     "Public room": "Salon public",
     "Anyone can find a public room in the list and ask to join. Only the people you let in can join.": "Tout le monde peut trouver un salon public dans la liste et demander à entrer. Seules les personnes que vous laissez entrer peuvent le rejoindre.",
-    "In public rooms, devices connect directly to each other to send the song. Because of this, others may be able to tell your rough area and internet provider (not your name or exact address).": "Dans les salons publics, les appareils se connectent directement entre eux pour envoyer la chanson. Les autres peuvent donc connaître votre région approximative et votre fournisseur d'accès (pas votre nom ni votre adresse exacte).",
     "Create": "Créer",
     "Let in": "Laisser entrer",
     "Decline": "Refuser",
@@ -893,6 +892,25 @@ export default {
     " (Only the host can choose the room's song, so this asks the host for permission.)": " (Seul l'hôte peut choisir la chanson du salon, donc l'autorisation lui sera demandée.)",
     "None yet. When you choose a song with \"Choose music\" in the menu, you'll be asked whether to send it as the room's song.": "Pas encore. Quand vous choisissez une chanson avec « Choisir la musique » dans le menu, on vous demande si vous voulez l'envoyer comme chanson du salon.",
     "Don't send": "Ne pas envoyer",
+    "Others in the room will see your image once the host allows it": "Les autres membres du salon verront votre image quand l'hôte l'aura autorisée",
+    "The host allowed your image. Others in the room can see it now": "L'hôte a autorisé votre image. Les autres membres du salon la voient maintenant",
+    "The host didn't allow your image. Others can't see it": "L'hôte n'a pas autorisé votre image. Les autres ne la voient pas",
+    "There are too many images, so some won't reach the others in the room": "Il y a trop d'images : certaines n'arriveront pas aux autres membres du salon",
+    "{n} image(s) waiting for your permission": "{n} image(s) en attente de votre autorisation",
+    "View": "Voir",
+    "Tap to enlarge": "Touchez pour agrandir",
+    "Couldn't load": "Impossible d'afficher",
+    "Image from {name}": "Image de {name}",
+    "Deny": "Refuser",
+    "Check images": "Vérifier les images",
+    "These are images placed by people in the room. If you allow one, everyone in the room can see it. If you deny it, it only shows on the screen of the person who placed it.": "Ce sont des images placées par des membres du salon. Si vous en autorisez une, tout le salon la verra. Si vous la refusez, elle ne s'affichera que sur l'écran de la personne qui l'a placée.",
+    "Deny all": "Tout refuser",
+    "Allow all": "Tout autoriser",
+    "In public rooms, devices connect directly to each other to send songs and images. Because of this, others may be able to tell your rough area and internet provider (not your name or exact address).": "Dans les salons publics, les appareils se connectent directement entre eux pour envoyer les chansons et les images. Les autres peuvent donc connaître votre région approximative et votre fournisseur d'accès (pas votre nom ni votre adresse exacte).",
+    "Check images ({n})": "Vérifier les images ({n})",
+    "Tell me when images are waiting": "Me prévenir quand des images attendent",
+    "When on, a bar at the top of the screen tells you when images are waiting for you to check them.": "Si c'est activé, une barre en haut de l'écran vous prévient quand des images attendent votre vérification.",
+    "No images are waiting to be checked.": "Aucune image n'attend de vérification.",
   },
   ja: {"軽め":"Léger"},
   help: `
@@ -954,7 +972,8 @@ export default {
   <li>Salon public : tout le monde peut « Demander à entrer » depuis la liste, et seules les personnes que l'hôte laisse entrer peuvent le rejoindre.</li>
   <li>Dans un salon public, si l'hôte active « Laisser entrer sans autorisation », tout le monde peut entrer tout de suite (le bouton de la liste devient « Entrer »).</li>
   <li>Si vous choisissez une chanson avec « Choisir la musique » dans le menu dans un salon, on vous demande si vous voulez l'envoyer comme chanson du salon (pas si c'est la même que celle du salon ; si vous n'êtes pas l'hôte, l'autorisation lui est demandée). La chanson du salon est envoyée directement entre les appareils du salon. Une chanson reçue disparaît quand vous quittez le salon et n'est pas incluse dans les .rhref que vous enregistrez. Si elle n'arrive pas, choisissez vous-même la même chanson. Même si votre fichier est différent du morceau du salon, son début est aligné sur celui du salon.</li>
-  <li>Les blocs sélectionnés par les autres affichent un contour pointillé de leur couleur avec leur nom. Annuler n'annule que vos propres modifications. Les images des blocs d'image et les sons personnalisés ne sont pas envoyés.</li>
+  <li>Les blocs sélectionnés par les autres affichent un contour pointillé de leur couleur avec leur nom. Annuler n'annule que vos propres modifications. Les sons personnalisés ne sont pas envoyés.</li>
+  <li>Les images des blocs d'image et de « Affichage du jeu » passent directement entre les appareils du salon. Dans un salon public, les images placées par quelqu'un d'autre que l'hôte ne sont visibles par les autres qu'une fois que l'hôte les a vues et a appuyé sur « Autoriser » (l'hôte ouvre la liste avec « Vérifier les images » dans « Commandes de l'hôte » de la fenêtre du salon ; quand des images attendent, une barre en haut de l'écran le prévient, ce qu'on peut désactiver au même endroit ; une image refusée ne s'affiche que sur l'écran de la personne qui l'a placée). Dans un salon entre amis, elles arrivent tout de suite.</li>
   <li>Pendant qu'une autre personne lit le remix, une barre de lecture de sa couleur se déplace avec son nom (elle disparaît quand elle s'arrête).</li>
   <li>L'hôte peut nommer le salon (le nom apparaît aussi dans la liste), utiliser « Lire ensemble » (lance la lecture sur tous les appareils en même temps), retirer des personnes et fermer le salon aux nouveaux. Les personnes retirées peuvent être réadmises avec « Restaurer » dans « Personnes retirées ». Avec « Seul l'hôte déplace le début de la musique » activé, les autres ne peuvent pas déplacer le début de la musique (drapeau rouge), même avec la détection auto du tempo.</li>
   <li>« Nommer hôte » dans la liste des personnes du salon confie le rôle d'hôte à quelqu'un d'autre. Quand l'hôte part, la personne présente depuis le plus longtemps devient hôte, et quand la personne qui a créé le salon (ou à qui le rôle a été confié) revient, elle redevient hôte.</li>

@@ -298,7 +298,6 @@ export default {
     "Public rooms": "Öffentliche Räume",
     "Public room": "Öffentlicher Raum",
     "Anyone can find a public room in the list and ask to join. Only the people you let in can join.": "Jeder kann einen öffentlichen Raum in der Liste finden und um Beitritt bitten. Nur die Leute, die du hereinlässt, können beitreten.",
-    "In public rooms, devices connect directly to each other to send the song. Because of this, others may be able to tell your rough area and internet provider (not your name or exact address).": "In öffentlichen Räumen verbinden sich die Geräte direkt miteinander, um das Lied zu senden. Deshalb können andere deine ungefähre Gegend und deinen Internetanbieter erkennen (nicht deinen Namen oder deine genaue Adresse).",
     "Create": "Erstellen",
     "Let in": "Hereinlassen",
     "Decline": "Ablehnen",
@@ -893,6 +892,25 @@ export default {
     " (Only the host can choose the room's song, so this asks the host for permission.)": " (Nur der Gastgeber kann das Lied des Raums wählen, daher wird er um Erlaubnis gebeten.)",
     "None yet. When you choose a song with \"Choose music\" in the menu, you'll be asked whether to send it as the room's song.": "Noch keins. Wenn du im Menü mit „Musik wählen“ ein Lied wählst, wirst du gefragt, ob du es als Lied des Raums senden willst.",
     "Don't send": "Nicht senden",
+    "Others in the room will see your image once the host allows it": "Die anderen im Raum sehen dein Bild, sobald der Gastgeber es erlaubt",
+    "The host allowed your image. Others in the room can see it now": "Der Gastgeber hat dein Bild erlaubt. Die anderen im Raum sehen es jetzt",
+    "The host didn't allow your image. Others can't see it": "Der Gastgeber hat dein Bild nicht erlaubt. Die anderen sehen es nicht",
+    "There are too many images, so some won't reach the others in the room": "Zu viele Bilder – manche kommen bei den anderen im Raum nicht an",
+    "{n} image(s) waiting for your permission": "{n} Bild(er) warten auf deine Erlaubnis",
+    "View": "Ansehen",
+    "Tap to enlarge": "Tippen zum Vergrößern",
+    "Couldn't load": "Konnte nicht geladen werden",
+    "Image from {name}": "Bild von {name}",
+    "Deny": "Ablehnen",
+    "Check images": "Bilder prüfen",
+    "These are images placed by people in the room. If you allow one, everyone in the room can see it. If you deny it, it only shows on the screen of the person who placed it.": "Das sind Bilder, die jemand im Raum platziert hat. Wenn du eins erlaubst, sehen es alle im Raum. Wenn du es ablehnst, erscheint es nur auf dem Bildschirm der Person, die es platziert hat.",
+    "Deny all": "Alle ablehnen",
+    "Allow all": "Alle erlauben",
+    "In public rooms, devices connect directly to each other to send songs and images. Because of this, others may be able to tell your rough area and internet provider (not your name or exact address).": "In öffentlichen Räumen verbinden sich die Geräte direkt miteinander, um Lieder und Bilder zu senden. Deshalb können andere deine ungefähre Gegend und deinen Internetanbieter erkennen (nicht deinen Namen oder deine genaue Adresse).",
+    "Check images ({n})": "Bilder prüfen ({n})",
+    "Tell me when images are waiting": "Mich benachrichtigen, wenn Bilder warten",
+    "When on, a bar at the top of the screen tells you when images are waiting for you to check them.": "Wenn eingeschaltet, zeigt dir eine Leiste oben auf dem Bildschirm, dass Bilder auf deine Prüfung warten.",
+    "No images are waiting to be checked.": "Keine Bilder warten auf Prüfung.",
   },
   ja: {"軽め":"Leicht"},
   help: `
@@ -954,7 +972,8 @@ export default {
   <li>Öffentlicher Raum: jeder kann in der Liste „Beitritt anfragen“, und nur wen der Gastgeber hereinlässt, kann beitreten.</li>
   <li>Wenn der Gastgeber in einem öffentlichen Raum „Ohne Erlaubnis hereinlassen“ einschaltet, kann jeder sofort beitreten (der Knopf in der Liste wird zu „Beitreten“).</li>
   <li>Wenn du im Raum im Menü mit „Musik wählen“ ein Lied wählst, wirst du gefragt, ob du es als Lied des Raums senden willst (nicht, wenn es dasselbe wie das Lied des Raums ist; wenn du nicht der Gastgeber bist, wird er um Erlaubnis gebeten). Das Lied des Raums wird direkt zwischen den Geräten im Raum gesendet. Ein empfangenes Lied verschwindet, wenn du den Raum verlässt, und wird nicht in gespeicherte .rhref-Dateien aufgenommen. Wenn es nicht ankommt, wähle selbst dasselbe Lied. Auch wenn deine Datei eine andere als das Lied des Raums ist, wird ihr Anfang an das Lied des Raums angepasst.</li>
-  <li>Blöcke, die andere ausgewählt haben, zeigen eine gepunktete Umrandung in ihrer Farbe mit ihrem Namen. Rückgängig macht nur deine eigenen Änderungen rückgängig. Bilder von Bildblöcken und eigene Sounds werden nicht gesendet.</li>
+  <li>Blöcke, die andere ausgewählt haben, zeigen eine gepunktete Umrandung in ihrer Farbe mit ihrem Namen. Rückgängig macht nur deine eigenen Änderungen rückgängig. Eigene Sounds werden nicht gesendet.</li>
+  <li>Bilder von Bildblöcken und von „Spielanzeige“ gehen direkt zwischen den Geräten im Raum. In einem öffentlichen Raum sehen die anderen Bilder, die nicht vom Gastgeber platziert wurden, erst, wenn der Gastgeber sie angesehen und „Erlauben“ gedrückt hat (der Gastgeber öffnet die Liste mit „Bilder prüfen“ unter „Gastgeber-Steuerung“ im Raumfenster; wenn Bilder warten, zeigt eine Leiste oben auf dem Bildschirm das an, was sich dort auch ausschalten lässt; abgelehnte Bilder erscheinen nur auf dem Bildschirm der Person, die sie platziert hat). In Räumen nur für Freunde kommen sie sofort an.</li>
   <li>Während jemand anderes abspielt, bewegt sich eine Wiedergabeleiste in seiner Farbe mit seinem Namen (sie verschwindet, wenn gestoppt wird).</li>
   <li>Der Gastgeber kann dem Raum einen Namen geben (er erscheint auch in der Liste), „Gemeinsam abspielen“ (startet die Wiedergabe auf allen Geräten gleichzeitig) nutzen, Leute entfernen und den Raum für Neue schließen. Entfernte Personen können unter „Entfernte Personen“ mit „Wiederherstellen“ wieder zugelassen werden. Ist „Nur der Gastgeber verschiebt den Musikstart“ an, können andere den Musikstart (rote Flagge) nicht verschieben, auch nicht per automatischer Tempoerkennung.</li>
   <li>Mit „Zum Gastgeber machen“ unter „Personen im Raum“ gibst du die Gastgeber-Rolle weiter. Wenn der Gastgeber geht, wird die Person Gastgeber, die am längsten da ist; kommt die Person zurück, die den Raum erstellt hat (oder der die Rolle übergeben wurde), wird sie wieder Gastgeber.</li>
