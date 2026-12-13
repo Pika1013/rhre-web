@@ -914,6 +914,13 @@
   .img-ok-info b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .img-ok-info span { font-size: 12px; opacity: 0.75; }
   .img-ok-btns { flex: none; display: flex; gap: 6px; }
+  /* 前のリミックス（v1.31.0） */
+  #prevModal .card { width: min(520px, calc(100% - 40px)); }
+  #prevList { display: flex; flex-direction: column; gap: 8px; margin: 8px 0; }
+  .prev-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; background: rgba(127, 127, 127, 0.12); }
+  .prev-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .prev-info b, .prev-info span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .prev-info span { font-size: 12px; opacity: 0.75; }
   /* 編集のキーボードの操作の一覧（メニュー） */
   #editKeysModal .card { width: min(640px, calc(100% - 40px)); }
   #editKeysRows { display: grid; grid-template-columns: fit-content(48%) 1fr; gap: 7px 14px; align-items: center; margin: 8px 0 10px; font-size: 14px; }
@@ -1406,6 +1413,7 @@
       <button class="btn" data-act="new">新規作成</button>
       <button class="btn" data-act="open">開く（.rhref）</button>
       <button class="btn" data-act="sample">サンプルを開く</button>
+      <button class="btn" data-act="prev">前のリミックス</button>
       <button class="btn primary" data-act="save">保存（.rhref）</button>
       <button class="btn" data-act="export">音声のみ書き出す</button>
       <button class="btn" data-act="video">動画で書き出す</button>
@@ -1728,6 +1736,14 @@
     <div class="row"><button class="btn" id="imgOkClose" type="button">閉じる</button></div>
   </div>
 </div>
+<div class="modal" id="prevModal" hidden role="dialog" aria-labelledby="prevTitle">
+  <div class="card">
+    <h2 id="prevTitle">前のリミックス</h2>
+    <p class="hint">新規作成・開く・サンプルを開くなどで入れ替わる前のリミックスを、新しい 3 つまで端末に取ってあります。開くと、今のリミックスもここに取っておきます。</p>
+    <div id="prevList"></div>
+    <div class="row"><button class="btn" id="prevClose" type="button">閉じる</button></div>
+  </div>
+</div>
 <div class="modal" id="editKeysModal" hidden role="dialog" aria-labelledby="editKeysTitle">
   <div class="card">
     <h2 id="editKeysTitle">キーボードの操作</h2>
@@ -1894,10 +1910,11 @@
       <li>削除・複製・音程・音量：選ぶと上のツールバーが青い編集バーに変わります（✕ で戻る）</li>
       <li>テンポ・拍子・音楽の音量：トラックの下（♩=…の段）をタップ。上の切り替えで種類を選びます。テンポは「変化にかける拍数」で徐々に変えたり、スウィングも付けられます。印は長押しでつかんで動かせ、拍子の大きな数字はタップで直接入力できます</li>
       <li>テンポの変更をまとめて変える：範囲選択の枠を ♩=… の段までなぞると、その範囲のテンポの変更も選べます（段の空いている所を長押ししてなぞっても選べます。パソコンはそのままドラッグ）。「複数選択」中に印をタップすると、1 つずつ選ぶ・外すができます（パソコンは Shift＋クリック）。編集バーの「テンポ N 個」で、スウィングをまとめて変えたり、まとめて削除したりできます</li>
-      <li>字幕・画像・画面揺れ・プレイアロング：「特殊」タブから置きます。字幕と画像は、選ぶと「文字を編集」「画像を選ぶ」が出ます。画像はトラックの上に、ブロックと同じ幅で出ます。Song Title・Song Artist は、再生中に左右から帯で出ます。画面揺れは、音程を上げるほど強く揺れます</li>
+      <li>字幕・画像・画面揺れ・プレイアロング：「特殊」タブから置きます。字幕と画像は、選ぶと「文字を編集」「画像を選ぶ」が出ます。画像はトラックの上に出ます。拡大・縮小しても大きさは変わらず、ブロックの長さの所で切れます。「絵の大きさ」の − ＋ で 10% から 100% まで変えられます（100% はトラックの段ぜんぶの高さ）。絵の下の端はブロックの下にそろえます。Song Title・Song Artist は、再生中に左右から帯で出ます。画面揺れは、音程を上げるほど強く揺れます</li>
       <li>ゲームの表示（RHRE Web だけ）：「特殊」タブの一番下から置きます。ブロックがある間だけ、プレゼンテーションと動画の左上の今のゲームを、選んだゲームや自分で決めた名前・画像に変えたり、隠したり（すぐ消える・フェード）できます。選ぶと「表示を変える」が出ます。設定の「トラックの後ろにゲームのアイコン」をオンにしているときは、後ろのアイコンも変わります。RHRE fresh で開くと、このブロックは無いものとして扱われます</li>
       <li>カスタム効果音：「カスタム」タブで自分の音声ファイルを追加。RHRE fresh の customSounds の中のフォルダも、フォルダごと（「＋ フォルダを追加」。iPhone は iOS 18.4 以降。Android などでは zip にして「＋ zip を追加」）追加できます（data.json・icon.png にも対応。パソコンではフォルダや zip を画面に落としても追加できます）</li>
       <li>保存：保存ボタン（またはメニューの「保存」）を押して名前を決めます。iPhone は共有メニューから「ファイルに保存」</li>
+      <li>前のリミックス：新規作成・開く・サンプルを開くなどでリミックスが入れ替わる前のものを、新しい 3 つまで端末に取ってあります。メニューの「前のリミックス」から開けます。作業中のリミックスは端末に自動で保存されますが、ブラウザのデータを消したときなどは消えるので、大事なものは「保存」で .rhref にしてください</li>
       <li>作業中は自動で保存され、次に開くと続きから始まります</li>
       <li>パソコンでは、RHRE fresh と同じキーでも操作できます（A・D か ←・→ で左右に動く、W・S か ↑・↓ で音程、スペースで再生・停止、Ctrl+C・Ctrl+V など）。一覧はメニューの「キーボードの操作」で見られます</li>
     </ul>
@@ -1971,10 +1988,11 @@
       <li>Delete, duplicate, pitch, volume: selecting a block turns the top bar into the blue edit bar (✕ to go back).</li>
       <li>Tempo, time signature, music volume: tap the row under the tracks (♩=…) and choose the kind at the top. Tempo can change gradually ("beats to change over") and can have swing. Long-press a marker to drag it, and tap the big time signature numbers to type them.</li>
       <li>Edit tempo changes together: drag a range selection down into the ♩=… row to also select the tempo changes in that range (or long-press an empty spot in the row and slide; on a computer, just drag). While "Multi-select" is on, tap a marker to select or deselect it (Shift+click on a computer). The "Tempo (N)" button in the edit bar changes their swing or deletes them together.</li>
-      <li>Subtitles, images, screen shake, Playalong: place them from the "Special" tab. Selecting a subtitle or image shows "Edit text" or "Choose image". Images are drawn over the tracks, as wide as the block. Song Title and Song Artist slide in as banners from the left and right during playback. Screen shake gets stronger as you raise its pitch.</li>
+      <li>Subtitles, images, screen shake, Playalong: place them from the "Special" tab. Selecting a subtitle or image shows "Edit text" or "Choose image". Images are drawn over the tracks, keep their size when you zoom, and are cut off where the block ends. Use − / + next to "Picture size" to set 10% to 100% (100% is the height of all the tracks). The bottom of the picture lines up with the bottom of the block. Song Title and Song Artist slide in as banners from the left and right during playback. Screen shake gets stronger as you raise its pitch.</li>
       <li>Game display (RHRE Web only): place it from the bottom of the "Special" tab. While the block lasts, it changes the current game shown at the top left in presentation mode and videos to a game you choose or your own name and image, or hides it (instantly or with a fade). Selecting it shows "Change display". When "Game icons behind the tracks" is on in Settings, the icons behind the tracks change too. RHRE fresh ignores this block when it opens the remix.</li>
       <li>Custom sounds: add your own audio files in the "Custom" tab. You can also add whole folders from RHRE fresh's customSounds folder with "+ Add a folder" (iPhone needs iOS 18.4 or later; on Android and others, compress it into a .zip and use "+ Add a .zip"). data.json and icon.png work too. On a computer, you can also drop a folder or .zip onto the page.</li>
       <li>Save: press the save button (or "Save" in the menu) and choose a name. On iPhone, pick "Save to Files" in the share menu.</li>
+      <li>Previous remixes: the remix from before it was replaced by New, Open, Open sample and so on is kept on this device (the newest 3). Open them from "Previous remixes" in the menu. Your current remix is saved on this device automatically, but it can disappear if you clear browser data, so save important work as .rhref with "Save".</li>
       <li>Your work is saved automatically and continues next time you open the app.</li>
       <li>On a computer you can also use the same keys as RHRE fresh (A/D or ←/→ to move, W/S or ↑/↓ for pitch, Space to play and stop, Ctrl+C, Ctrl+V and more). See the full list with "Keyboard shortcuts" in the menu.</li>
     </ul>
@@ -2033,7 +2051,7 @@
 <input type="file" id="customInput" accept="audio/*,.mp3,.ogg,.wav,.m4a,.aac,.flac" multiple hidden>
 <input type="file" id="customZipInput" accept=".zip,application/zip" multiple hidden>
 <input type="file" id="customDirInput" webkitdirectory hidden>
-<script type="module" src="js/app.js?v=178"></script>
+<script type="module" src="js/app.js?v=181"></script>
 <!-- アクセス数（GoatCounter：Cookie なし・個人を特定する情報は集めない）。
      更新したときの ?u=… などで別のページに分かれないように、ページ名は場所だけにする -->
 <script>window.goatcounter = { path: function () { return location.pathname || '/'; } };</script>

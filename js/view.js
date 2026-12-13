@@ -54,6 +54,10 @@ export function fmtTime(sec) {
 }
 
 // キャンバスに描く言葉（設定で英語にできる）
+// 画像のブロックの絵の大きさ（v1.31.0、RHRE Web だけ）：トラックの段ぜんぶの高さに対する %（10〜100）。
+// ent.extra に入れるので .rhref のブロックにそのまま書かれる（RHRE fresh は知らない値なので読み飛ばす）。無ければ 100
+export const TEX_SIZE_KEY = 'rhreWebTexSize';
+export const texSizeOf = (e) => Math.min(100, Math.max(10, Math.round(Number(e.extra?.[TEX_SIZE_KEY]) || 100)));
 export const LABELS = { music: '音楽開始', playback: '再生開始', volume: '音量', tempoHint: 'ここをタップでテンポ、拍子、音量を変更できます→', noTexture: '<画像なし>' };
 
 // プレゼンテーション（と動画）では出さないブロック（RHRE fresh の hideInPresentationMode）
@@ -782,7 +786,7 @@ export class EditorView {
       this.drawEntity(g, e, L, now);
     }
     g.globalAlpha = 1;
-    // 画像は、ほかのブロックと拍の線の上に描く（RHRE fresh の renderOnTop）。横はブロックの幅、縦は縦横比のまま上へ伸ばす
+    // 画像は、ほかのブロックと拍の線の上に描く（RHRE fresh の renderOnTop）。大きさは拡大縮小で変わらず、ブロックの長さの所で切る
     for (const e of R.entities) {
       if (e.type === 'textureEntity' && e.beat <= b1) this.drawTexture(g, e, L);
     }
@@ -996,21 +1000,29 @@ export class EditorView {
     if (moving) this.dirty = true;
   }
 
-  // 画像（RHRE fresh の TextureEntity.renderWithGlass）：左下をブロックの左下に合わせ、横はブロックの幅、縦は縦横比のまま。
+  // 画像（v1.31.0 から。RHRE fresh の TextureEntity.renderWithGlass は横をブロックの幅に合わせるので、拡大縮小で大きさが変わった）：
+  // 高さはトラックの段ぜんぶの「大きさ」%（拡大縮小しても変わらない）、横は縦横比のまま。
+  // 左下をブロックの左下に合わせて上へ（トラックの段より上にはみ出すときは、下にずらして段の中に収める）。ブロックの長さの所で切る。
   // 選んでいるときは、ブロックの上に選択の色を掛けた絵を薄く（25%）
-  drawTexture(g, e, L) {
+  textureRect(e, L) {
     const img = this.h.textureImage?.(e);
     const nw = img?.naturalWidth || img?.width, nh = img?.naturalHeight || img?.height;
-    if (!img || !nw || !nh) return;
-    const x = this.x(e.beat), w = e.width * this.ppb;
-    if (x > this.W || x + w < 0) return;
-    const h = (w * nh) / nw;
-    const bottom = this.trackY(e.track, e.height, L) + e.height * L.rowH - 1;
+    if (!img || !nw || !nh) return null;
+    const h = ((L.tracksBottom - L.tracksTop) * texSizeOf(e)) / 100;
+    const bottom = this.trackY(e.track, e.height, L) + e.height * L.rowH;
+    return { img, nh, x: this.x(e.beat), y: Math.max(L.tracksTop, bottom - h), w: (h * nw) / nh, h, bw: e.width * this.ppb };
+  }
+  drawTexture(g, e, L) {
+    const r = this.textureRect(e, L);
+    if (!r || r.x > this.W || r.x + Math.min(r.w, r.bw) < 0) return;
     const sel = this.selection.has(e);
     g.save();
-    g.imageSmoothingEnabled = w / nw < 2; // ドット絵のような小さい画像は、ぼやけないように
+    g.beginPath();
+    g.rect(r.x, r.y, Math.min(r.w, r.bw), r.h);
+    g.clip();
+    g.imageSmoothingEnabled = r.h / r.nh < 2; // ドット絵のような小さい画像は、ぼやけないように
     if (sel) g.globalAlpha = 0.25;
-    g.drawImage(sel ? tintedImage(img) : img, x, bottom - h, w, h);
+    g.drawImage(sel ? tintedImage(r.img) : r.img, r.x, r.y, r.w, r.h);
     g.restore();
   }
 
@@ -1518,10 +1530,11 @@ export class EditorView {
 
   drawEntity(g, e, L, now) {
     if (e.type === 'endEntity') { this.drawEndRemix(g, e, L); return; }
-    // 画像が読めているときは、選んでいなければブロックは描かず、絵だけ（あとで drawTexture）
+    // 画像が読めていて、絵がブロックの長さいっぱいにあるときは、選んでいなければブロックは描かず、絵だけ（あとで drawTexture）。
+    // 絵がブロックより短い（拡大したとき・長いブロック）ときは、絵の無い所でブロックの終わりが分かるようにブロックも描く
     if (e.type === 'textureEntity' && !this.selection.has(e)) {
-      const img = this.h.textureImage?.(e);
-      if (img && (img.naturalWidth || img.width)) return;
+      const r = this.textureRect(e, L);
+      if (r && r.w >= r.bw - 0.5) return;
     }
     const x = this.x(e.beat);
     const w = Math.max(3, e.width * this.ppb);

@@ -911,6 +911,16 @@ export default {
     "Tell me when images are waiting": "이미지가 기다리고 있으면 알려 주기",
     "When on, a bar at the top of the screen tells you when images are waiting for you to check them.": "켜 두면, 확인을 기다리는 이미지가 있을 때 화면 위에 알려 줘요.",
     "No images are waiting to be checked.": "확인을 기다리는 이미지가 없어요.",
+    "Picture size": "그림 크기",
+    "Nothing yet.": "아직 없어요.",
+    "Opened a previous remix": "이전 리믹스를 열었어요",
+    "Couldn't open your last remix, so it was kept in \"Previous remixes\" in the menu": "지난번 리믹스를 열 수 없어서, 메뉴의 \"이전 리믹스\"에 보관해 두었어요",
+    "Close the current remix and start a new one? You can get the current remix back from \"Previous remixes\" in the menu.": "지금 리믹스를 닫고 새로 시작할까요? 지금 리믹스는 메뉴의 \"이전 리믹스\"에서 되돌릴 수 있어요.",
+    "Close the current remix and open the sample? You can get the current remix back from \"Previous remixes\" in the menu.": "지금 리믹스를 닫고 샘플을 열까요? 지금 리믹스는 메뉴의 \"이전 리믹스\"에서 되돌릴 수 있어요.",
+    "Go back to the remix you had before joining? If you press \"Keep the room's remix\", you can keep editing the room's remix (your earlier remix is kept in \"Previous remixes\" in the menu).": "방에 들어가기 전의 리믹스로 돌아갈까요? \"방의 리믹스 계속하기\"를 누르면 방의 리믹스를 그대로 편집할 수 있어요(들어가기 전의 리믹스는 메뉴의 \"이전 리믹스\"에 보관해요).",
+    "The app was closed while you were in a room, so your remix from before joining was kept. Go back to it? If you press \"Keep this remix\", the kept remix is moved to \"Previous remixes\" in the menu.": "방에 있는 채로 앱을 닫아서, 들어가기 전의 리믹스를 보관해 두었어요. 그 리믹스로 돌아갈까요? \"지금 리믹스 계속하기\"를 누르면 보관한 리믹스는 메뉴의 \"이전 리믹스\"로 옮겨요.",
+    "Previous remixes": "이전 리믹스",
+    "Remixes from before they were replaced by New, Open, Open sample and so on are kept on this device (the newest 3). When you open one, your current remix is kept here too.": "새로 만들기·열기·샘플 열기 등으로 바뀌기 전의 리믹스를, 이 기기에 최근 3개까지 보관해요. 하나를 열면 지금 리믹스도 여기에 보관해요.",
   },
   ja: {"軽め":"약하게"},
   help: `
@@ -941,10 +951,11 @@ export default {
   <li>삭제·복제·음정·음량: 선택하면 위쪽 툴바가 파란 편집 바로 바뀌어요(✕로 돌아가기)</li>
   <li>템포·박자표·음악 음량: 트랙 아래(♩=… 줄)를 탭하고 위쪽에서 종류를 골라요. 템포는 "변화에 걸리는 박 수"로 서서히 바꾸거나 스윙을 줄 수도 있어요. 표시는 길게 눌러 잡고 움직일 수 있고, 박자표의 큰 숫자는 탭해서 바로 입력할 수 있어요</li>
   <li>템포 변경을 한꺼번에 바꾸기: 범위 선택 틀을 ♩=… 줄까지 끌면 그 범위의 템포 변경도 선택돼요(줄의 빈 곳을 길게 누른 뒤 밀어도 돼요. 컴퓨터는 그냥 드래그). "여러 개 선택" 중에 표시를 탭하면 하나씩 선택・해제할 수 있어요(컴퓨터는 Shift+클릭). 편집 바의 "템포 N개"로 스윙을 한꺼번에 바꾸거나 한꺼번에 삭제할 수 있어요</li>
-  <li>자막·이미지·화면 흔들림·플레이얼롱: "특수" 탭에서 놓아요. 자막과 이미지는 선택하면 "글자 편집" "이미지 선택"이 나와요. 이미지는 블록과 같은 폭으로 트랙 위에 그려져요. Song Title·Song Artist는 재생 중에 좌우에서 띠로 미끄러져 나와요. 화면 흔들림은 음정을 올릴수록 세게 흔들려요</li>
+  <li>자막·이미지·화면 흔들림·플레이얼롱: "특수" 탭에서 놓아요. 자막과 이미지는 선택하면 "글자 편집" "이미지 선택"이 나와요. 이미지는 트랙 위에 그려지고, 확대·축소해도 크기가 변하지 않으며, 블록이 끝나는 곳에서 잘려요. "그림 크기"의 − ＋로 10%부터 100%까지 바꿀 수 있어요(100%는 트랙 전체의 높이). 그림의 아래쪽 끝은 블록의 아래쪽에 맞춰요. Song Title·Song Artist는 재생 중에 좌우에서 띠로 미끄러져 나와요. 화면 흔들림은 음정을 올릴수록 세게 흔들려요</li>
   <li>게임 표시(RHRE Web 전용): "특수" 탭 맨 아래에서 놓아요. 블록이 있는 동안만 프레젠테이션 모드와 동영상 왼쪽 위의 지금 게임을 고른 게임이나 직접 정한 이름·이미지로 바꾸거나 숨길(바로 사라짐·페이드) 수 있어요. 선택하면 "표시 바꾸기"가 나와요. 설정에서 "트랙 뒤에 게임 아이콘"을 켜 두면 뒤의 아이콘도 바뀌어요. RHRE fresh에서 열면 이 블록은 없는 것으로 취급돼요</li>
   <li>커스텀 효과음: "커스텀" 탭에서 내 오디오 파일을 넣어요. RHRE fresh의 customSounds 안의 폴더도 폴더째 넣을 수 있어요("+ 폴더 추가". iPhone은 iOS 18.4 이상. Android 등에서는 zip으로 압축해서 "+ .zip 추가"). data.json·icon.png도 지원해요. 컴퓨터에서는 폴더나 zip을 화면에 끌어다 놓아도 돼요</li>
   <li>저장: 저장 버튼(또는 메뉴의 "저장")을 누르고 이름을 정해요. iPhone은 공유 메뉴에서 "파일에 저장"</li>
+  <li>이전 리믹스: 새로 만들기·열기·샘플 열기 등으로 바뀌기 전의 리믹스를 이 기기에 최근 3개까지 보관해요. 메뉴의 "이전 리믹스"에서 열 수 있어요. 작업 중인 리믹스는 기기에 자동으로 저장되지만, 브라우저 데이터를 지우면 사라지니 중요한 것은 "저장"으로 .rhref로 저장하세요</li>
   <li>작업은 자동으로 저장되고, 다음에 열면 이어서 시작해요</li>
   <li>컴퓨터에서는 RHRE fresh와 같은 키로도 조작할 수 있어요(A/D 또는 ←/→로 이동, W/S 또는 ↑/↓로 음정, 스페이스로 재생/정지, Ctrl+C, Ctrl+V 등). 전체 목록은 메뉴의 "키보드 조작"에서 볼 수 있어요</li>
 </ul>

@@ -2,14 +2,14 @@ import { loadRemix, loadRemixJSON, emptyRemixJSON, cleanName, isMulti, DEFAULT_D
 import { analyzeTempo, tempoPlan, placeExactPlan, placeFromPosition } from './tempo.js?v=5';
 import { AudioEngine, Player, Previewer, renderWav, renderMix, mixEndSec, detectOnset, rhreMusicLeadIn, stretchedBuffer } from './audio.js?v=31';
 import { customRegistry, gameFromJSON, parseLenientJSON } from './db.js?v=13';
-import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=88';
-import { EditorView, fmtTime, LABELS, applyTheme, FONT, setCanvasFont, loadIcon } from './view.js?v=51';
+import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=90';
+import { EditorView, fmtTime, LABELS, applyTheme, FONT, setCanvasFont, loadIcon, TEX_SIZE_KEY, texSizeOf } from './view.js?v=53';
 import { makeZip, readZip } from './zip.js?v=6';
 import { PLAYALONG_GAME_ID, PlayalongJudge, WINDOW } from './playalong.js?v=4';
-import { openCalibration } from './calib.js?v=7';
-import { openTapBeats, alignLabel } from './tapbeats.js?v=4';
+import { openCalibration } from './calib.js?v=9';
+import { openTapBeats, alignLabel } from './tapbeats.js?v=6';
 import { canRenderFast, canRecord, renderVideoFast, recordVideoRealtime, makeVideoPreview } from './video.js?v=12';
-import { CHANGELOG } from './changelog.js?v=83';
+import { CHANGELOG } from './changelog.js?v=86';
 import { GAME_NAMES_JA } from './gamenames.js?v=2';
 import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=13';
 import { SongShare, songHash, canShareSongs } from './songshare.js?v=2';
@@ -19,7 +19,7 @@ import { DISPLAY_GAME_ID, DISPLAY_TYPE, DISPLAY_KEY, displayOf } from './gamedis
 // みんなで編集のリンク（?room=合言葉）で開いたときの合言葉。iPhone の「ホーム画面に追加」の案内にも出す
 const LINK_ROOM = (() => { const c = cleanRoomCode(new URLSearchParams(location.search).get('room')); return isRoomCode(c) ? c : ''; })();
 
-const VERSION = '1.30.0';
+const VERSION = '1.31.0';
 const t2 = t; // ループの変数名 t と重ならないように
 const CUSTOM_GAME_ID = 'custom_web';
 const $ = (id) => document.getElementById(id);
@@ -455,6 +455,7 @@ function warmStretchSoon() {
 }
 
 function afterEdit() {
+  remixKeep = true;
   for (const e of [...view.selection]) if (!remix.entities.includes(e)) view.selection.delete(e);
   if (mode === 'paused') { mode = 'stopped'; view.playhead = null; }
   view.dirty = true;
@@ -553,13 +554,75 @@ function storeFailed(key, e) {
 }
 
 let autosaveTimer = 0;
+// 今のリミックスを取っておく価値があるか（v1.31.0）：開いただけのサンプル・新規は false。編集したら true
+let remixKeep = true;
 function scheduleAutosave() {
   clearTimeout(autosaveTimer);
   autosaveTimer = setTimeout(() => {
     if (!remix) return;
-    store.set('remix', { json: remix.toJSON(musicFile), name: fileName, extra: extraFiles, savedAt: Date.now() });
+    store.set('remix', { json: remix.toJSON(musicFile), name: fileName, extra: extraFiles, savedAt: Date.now(), keep: remixKeep });
   }, 700);
 }
+
+// ---- 前のリミックス（v1.31.0）：本人「データが消えにくく直して」。自動保存は 1 つ分しかないので、
+// 新規作成・開く・サンプルを開くなどでリミックスが入れ替わる前に、前のものを端末に取っておく（新しい 3 つまで）。
+// 起動したときに自動保存を開けなかったときも、サンプルで上書きする前にここへ移すので消えない。メニューの「前のリミックス」から戻せる
+const PREV_KEY = 'remixHistory';
+const PREV_MAX = 3;
+async function keepPrevRemix() {
+  let rec, music;
+  if (remix) {
+    if (!remixKeep) return;
+    rec = { json: remix.toJSON(musicFile), name: fileName, extra: extraFiles, savedAt: Date.now(), keep: true };
+    music = musicFile && !musicFile.fromRoom ? musicFile : null;
+  } else {
+    // 開く前（起動したときに自動保存を開けなかったなど）：端末にある自動保存をそのまま移す
+    rec = await store.get('remix');
+    if (!rec?.json || rec.keep === false) return;
+    music = (await store.get('music')) || null;
+  }
+  await pushPrevRemix(rec, music);
+}
+async function pushPrevRemix(rec, music) {
+  if (!rec?.json) return;
+  const same = JSON.stringify(rec.json);
+  const list = ((await store.get(PREV_KEY)) || []).filter((h) => h?.rec?.json && JSON.stringify(h.rec.json) !== same);
+  list.unshift({ rec, music: music || null, at: Date.now() });
+  await store.set(PREV_KEY, list.slice(0, PREV_MAX));
+}
+async function openPrevList() {
+  const list = (await store.get(PREV_KEY)) || [];
+  const box = $('prevList');
+  box.textContent = '';
+  const mk = (tag, cls, text) => { const x = document.createElement(tag); if (cls) x.className = cls; if (text != null) x.textContent = text; return x; };
+  if (!list.length) box.append(mk('p', 'note', t('まだありません')));
+  for (const h of list) {
+    const row = mk('div', 'prev-row');
+    const info = mk('div', 'prev-info');
+    let when = '';
+    try { when = new Date(h.at).toLocaleString(getLang(), { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch (_) { when = new Date(h.at).toLocaleString(); }
+    const n = (h.rec.json.entities || []).length;
+    info.append(mk('b', '', h.rec.name || 'remix.rhref'), mk('span', '', `${when} ・ ${t('ブロック {n} 個', { n })}${h.music?.filename ? ` ・ ${h.music.filename}` : ''}`));
+    const b = mk('button', 'btn primary', t('開く'));
+    b.type = 'button';
+    b.addEventListener('click', () => { $('prevModal').hidden = true; openPrevRemix(h.at); });
+    row.append(info, b);
+    box.append(row);
+  }
+  $('prevModal').hidden = false;
+}
+async function openPrevRemix(at) {
+  const h = ((await store.get(PREV_KEY)) || []).find((x) => x.at === at);
+  if (!h) return;
+  const name = h.rec.name || 'remix.rhref';
+  // 今のリミックスは withLoading の始めに一覧へ入る。開けたら、開いたものを一覧から外す
+  await withLoading(name, async (onStatus) => {
+    const res = await loadRemixJSON(h.rec.json, { onStatus });
+    await applyLoaded(res, name, { music: h.music || null, extra: h.rec.extra || [], note: '前のリミックスを開きました' });
+    await store.set(PREV_KEY, ((await store.get(PREV_KEY)) || []).filter((x) => x.at !== at));
+  });
+}
+$('prevClose').addEventListener('click', () => { $('prevModal').hidden = true; });
 function saveMusicToStore() { store.set('music', musicFile && !musicFile.fromRoom ? musicFile : null); }
 
 // ---------------------------------------------------------------- 選ぶ・置く・動かす
@@ -908,6 +971,19 @@ function changeSemitone(d) {
   previewSelection();
 }
 
+// 画像のブロックの絵の大きさ（v1.31.0）：トラックの段ぜんぶの高さに対する %。100 のときは書かない（前と同じファイルのまま）
+function changeTexSize(d) {
+  const targets = [...view.selection].filter((e) => e.type === 'textureEntity');
+  if (!targets.length) return;
+  edit(() => {
+    for (const e of targets) {
+      const v = Math.min(100, Math.max(10, texSizeOf(e) + d));
+      e.extra = e.extra || {};
+      if (v === 100) delete e.extra[TEX_SIZE_KEY];
+      else e.extra[TEX_SIZE_KEY] = v;
+    }
+  });
+}
 function changeVolume(d) {
   const targets = [...view.selection].filter((e) => remix.hasVolume(e));
   if (!targets.length) { toast(t('選んだブロックは音量を変えられません'), 2200, 'info'); return; }
@@ -964,6 +1040,12 @@ function updateCtxbar() {
   // 字幕・画像を1つ選んでいるときは、それ専用のボタン
   if (one?.type === 'subtitleEntity') html += grp(`<button class="txtbtn" data-c="text"${playing ? ' disabled' : ''}>${esc(t('文字を編集'))}</button>`);
   if (one?.type === 'textureEntity') html += grp(`<button class="txtbtn" data-c="image"${playing ? ' disabled' : ''}>${esc(t('画像を選ぶ'))}</button>`);
+  // 画像の絵の大きさ（v1.31.0）：トラックの段ぜんぶの高さを 100% として、10% ずつ
+  if (sel.some((e) => e.type === 'textureEntity')) {
+    const ts = sel.filter((e) => e.type === 'textureEntity').map(texSizeOf);
+    const val = ts.every((v) => v === ts[0]) ? `${ts[0]}%` : '…';
+    html += grp(`<span class="hint">${esc(t('絵の大きさ'))}</span>${btn('tex-', ICON.minus, '絵の大きさ')}<span class="val"><small>${esc(t('絵の大きさ'))}</small>${val}</span>${btn('tex+', ICON.plus, '絵の大きさ')}`);
+  }
   if (one?.type === DISPLAY_TYPE) html += grp(`<button class="txtbtn" data-c="display"${playing ? ' disabled' : ''}>${esc(t('表示を変える'))}</button>`);
   // 音程・音量は、変えられるブロックがあるときだけ
   if ((!sel.length && !tsel) || sel.some((e) => remix.canRepitch(e))) {
@@ -1015,6 +1097,8 @@ $('ctxbar').addEventListener('click', (e) => {
     case 'semi+': changeSemitone(1); break;
     case 'vol-': changeVolume(-10); break;
     case 'vol+': changeVolume(10); break;
+    case 'tex-': changeTexSize(-10); break;
+    case 'tex+': changeTexSize(10); break;
     case 'multi': multiSelect = !multiSelect; updateCtxbar(); if (multiSelect) setStatus(t('範囲を指でなぞって選んでください')); break;
     case 'more': { const m = $('moreMenu'); if (!m.hidden) closeMore(); else openMore(e.target.closest('[data-c]')); break; }
     case 'text': openTextEditor([...view.selection][0]); break;
@@ -1442,7 +1526,7 @@ function loadStatusText(msg) {
   const m = /^ミニゲームの定義を読み込み中 (\d+)\/(\d+)（(.*)）$/.exec(msg);
   return m ? t('ミニゲームの定義を読み込み中 {d}/{n}（{g}）', { d: m[1], n: m[2], g: m[3] }) : t(msg);
 }
-async function withLoading(name, job, bytes, { roomJob = false } = {}) {
+async function withLoading(name, job, bytes, { roomJob = false, keep = true, backup = true } = {}) {
   const replacing = room.active && !roomJob;
   if (replacing && !(room.allowLoad > Date.now())) { toast(t('部屋にいる間は、ほかのリミックスを開けません。先に「みんなで編集」から部屋を抜けてください。'), 4000, 'info'); return; }
   room.allowLoad = 0;
@@ -1451,7 +1535,10 @@ async function withLoading(name, job, bytes, { roomJob = false } = {}) {
   updateButtons();
   showLoading(name, t('開いています…'), 0);
   try {
+    // 入れ替わる前のリミックスを「前のリミックス」に取っておく（部屋にいる間は、部屋の巻き戻しと入る前のリミックスがあるので取らない）
+    if (backup && !roomJob && !room.client) await keepPrevRemix().catch((e) => console.error('keepPrevRemix', e));
     await job((msg, f) => showLoading(name, loadStatusText(msg), f * 0.25));
+    remixKeep = keep;
     scheduleAutosave();
     saveMusicToStore();
     // 部屋にいるとき：開いたリミックスを、部屋のリミックスとして全員に送る
@@ -1466,19 +1553,19 @@ async function withLoading(name, job, bytes, { roomJob = false } = {}) {
   }
 }
 
-function openBuffer(ab, name) {
+function openBuffer(ab, name, opts = {}) {
   name = normalizeRemixName(name);
   return withLoading(name, async (onStatus) => {
     const res = await loadRemix(ab, { onStatus });
     await applyLoaded(res, name, { music: res.music, extra: res.extraFiles });
-  }, new Uint8Array(ab, 0, Math.min(ab.byteLength, 64)));
+  }, new Uint8Array(ab, 0, Math.min(ab.byteLength, 64)), opts);
 }
 
 async function openSample() {
   try {
     const res = await fetch('samples/sample.rhref');
     if (!res.ok) throw new Error(`サンプルが見つかりません (${res.status})`);
-    await openBuffer(await res.arrayBuffer(), 'sample.rhref');
+    await openBuffer(await res.arrayBuffer(), 'sample.rhref', { keep: false });
   } catch (e) {
     showErrorBox(t('開けませんでした'), isNetworkError(e) ? t('サンプルをダウンロードできませんでした。インターネットにつながっているか確かめてください。') : t('サンプルを開けませんでした。'), e);
   }
@@ -1490,7 +1577,7 @@ function newRemix() {
     await applyLoaded(res, 'remix.rhref', { note: '新しいリミックスです。下の「GBA」などのタブからミニゲームを選んで置いてください。' });
     currentTab = 'tengoku';
     renderGrid();
-  });
+  }, undefined, { keep: false });
 }
 
 async function openAutosave() {
@@ -1500,7 +1587,7 @@ async function openAutosave() {
   await withLoading(rec.name || 'remix.rhref', async (onStatus) => {
     const res = await loadRemixJSON(rec.json, { onStatus });
     await applyLoaded(res, rec.name || 'remix.rhref', { music: music || null, extra: rec.extra || [], note: '前回の続きを開きました（自動保存）' });
-  });
+  }, undefined, { backup: false, keep: rec.keep !== false });
   return !!remix;
 }
 
@@ -1987,7 +2074,7 @@ function doAction(act) {
   switch (act) {
     case 'new':
       if (room.active) { roomNeedHost('new', () => { roomAllowLoad(); newRemix(); }); break; }
-      confirmBox(t('新規作成'), t('今のリミックスを閉じて、新しく始めますか？保存していない変更は消えます（自動保存も新しい方に変わります）。'), t('新規作成'), () => newRemix());
+      confirmBox(t('新規作成'), t('今のリミックスを閉じて、新しく始めますか？今のリミックスは、メニューの「前のリミックス」から戻せます。'), t('新規作成'), () => newRemix());
       break;
     case 'open':
       if (room.active) { roomNeedHost('open', () => { roomAllowLoad(); $('fileInput').click(); }, { gesture: true }); break; }
@@ -1995,8 +2082,9 @@ function doAction(act) {
       break;
     case 'sample':
       if (room.active) { roomNeedHost('sample', () => { roomAllowLoad(); openSample(); }); break; }
-      confirmBox(t('サンプルを開く'), t('今のリミックスを閉じて、サンプルを開きますか？保存していない変更は消えます。'), t('開く'), () => openSample());
+      confirmBox(t('サンプルを開く'), t('今のリミックスを閉じて、サンプルを開きますか？今のリミックスは、メニューの「前のリミックス」から戻せます。'), t('開く'), () => openSample());
       break;
+    case 'prev': openPrevList(); break;
     case 'save': openSave(); break;
     case 'export': exportWav(); break;
     case 'video': openVideoExport(); break;
@@ -5767,7 +5855,7 @@ window.addEventListener('resize', () => { if (guide.on) requestAnimationFrame(po
     menuModal: '[data-act="close"]', markerModal: '#markerCancel', textModal: '#textCancel', saveNameModal: '#saveNameCancel',
     tracksModal: '#tracksCancel', patternModal: '#patternCancel', iconModal: '#iconCancel', displayModal: '#dispClose', tempoMultiModal: '#tmCancel', musicModal: '#musicCancel', confirmModal: '#confirmCancel', exportModal: '#exportClose',
     saveModal: '#saveClose', settingsModal: '#settingsClose', helpModal: '#helpClose', videoModal: '#videoClose', videoOptModal: '#voClose', newsModal: '#newsClose',
-    songModal: '#songCancel', roomModal: '#roomClose', imgOkModal: '#imgOkClose', tempoAskModal: '#tempoAskSkip', tapTempoModal: '#tapClose', errModal: '#errOk', keysModal: '#keysOk', editKeysModal: '#editKeysClose',
+    songModal: '#songCancel', roomModal: '#roomClose', imgOkModal: '#imgOkClose', prevModal: '#prevClose', tempoAskModal: '#tempoAskSkip', tapTempoModal: '#tapClose', errModal: '#errOk', keysModal: '#keysOk', editKeysModal: '#editKeysClose',
   };
   for (const [mid, sel] of Object.entries(CLOSERS)) {
     const card = $(mid)?.querySelector('.card');
@@ -6822,6 +6910,7 @@ async function roomStash() {
 }
 async function roomUnstash(useIt) {
   const s = await store.get('remixBeforeRoom');
+  if (s && !useIt) await pushPrevRemix(s.rec, s.music).catch(() => {}); // 消さずに「前のリミックス」へ（v1.31.0）
   await store.set('remixBeforeRoom', null);
   if (!useIt || !s) return;
   await store.set('remix', s.rec);
@@ -7195,7 +7284,7 @@ function leaveRoom(reason) {
   // 左上の × で閉じたときは決めずに残す（次に開いたときに、もう一度聞く）
   store.get('remixBeforeRoom').then((s) => {
     if (!s) return;
-    confirmBox(t('部屋を抜けました'), t('部屋に入る前のリミックスに戻りますか？「部屋のリミックスを続ける」を押すと、部屋のリミックスをこのまま編集できますが、入る前のリミックスは消えます。'), t('前のリミックスに戻る'),
+    confirmBox(t('部屋を抜けました'), t('部屋に入る前のリミックスに戻りますか？「部屋のリミックスを続ける」を押すと、部屋のリミックスをこのまま編集できます（入る前のリミックスは、メニューの「前のリミックス」に取っておきます）。'), t('前のリミックスに戻る'),
       () => roomUnstash(true), () => roomUnstash(false), t('部屋のリミックスを続ける'));
   });
 }
@@ -7212,7 +7301,7 @@ async function askBeforeRoomRemix() {
   }
   const s = await store.get('remixBeforeRoom');
   if (!s || room.client) return;
-  confirmBox(t('部屋に入る前のリミックス'), t('部屋に入ったままアプリを閉じたので、入る前のリミックスを取ってあります。そちらに戻りますか？「今のリミックスを続ける」を押すと、取ってあったリミックスは消えます。'), t('前のリミックスに戻る'),
+  confirmBox(t('部屋に入る前のリミックス'), t('部屋に入ったままアプリを閉じたので、入る前のリミックスを取ってあります。そちらに戻りますか？「今のリミックスを続ける」を押すと、取ってあったリミックスはメニューの「前のリミックス」に移します。'), t('前のリミックスに戻る'),
     () => roomUnstash(true), () => roomUnstash(false), t('今のリミックスを続ける'));
 }
 
@@ -8290,8 +8379,16 @@ langLate?.then((l) => { if (l && uiLang() === l) refreshLanguage(); });
 (async () => {
   await restoreCustomSounds().catch(() => {});
   await restoreCustomPacks().catch(() => {});
+  const hadSave = !!(await store.get('remix'))?.json;
   const restored = await openAutosave().catch(() => false);
-  if (!restored) await openSample();
+  if (!restored) {
+    await openSample(); // 開けなかった自動保存は、上書きする前に「前のリミックス」へ移る（withLoading）
+    if (hadSave) toast(t('前回のリミックスを開けなかったので、メニューの「前のリミックス」に取っておきました'), 7000, 'info');
+  }
+  // ブラウザに、このサイトのデータを消さないようお願いする（v1.31.0。Firefox は確かめの画面が出るので頼まない）
+  try {
+    if (navigator.storage?.persist && !/Firefox\//.test(navigator.userAgent)) navigator.storage.persisted().then((p) => p || navigator.storage.persist()).catch(() => {});
+  } catch (_) { /* 使えない */ }
   maybeStartTour();
   maybeJoinRoom();
   // 通知を押して開いたとき（?lobby）：公開の部屋の一覧を開く

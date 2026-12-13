@@ -12,6 +12,16 @@ const EN = {
   "この曲（{f}）を部屋の曲にして、部屋の人に送りますか？送るのは、送ってもよい曲だけにしてください。": "Make this song ({f}) the room's song and send it to the people in the room? Only send songs that you are allowed to share.",
   "（部屋の曲を決めるのは管理者なので、管理者に許可をお願いします）": " (Only the host can choose the room's song, so this asks the host for permission.)",
   "まだありません。メニューの「音楽を選ぶ」で曲を選ぶと、部屋の曲にして送るか聞かれます。": "None yet. When you choose a song with \"Choose music\" in the menu, you'll be asked whether to send it as the room's song.",
+  // 前のリミックス（v1.31.0）
+  "まだありません": "Nothing yet.",
+  "前のリミックスを開きました": "Opened a previous remix",
+  "前回のリミックスを開けなかったので、メニューの「前のリミックス」に取っておきました": "Couldn't open your last remix, so it was kept in \"Previous remixes\" in the menu",
+  "今のリミックスを閉じて、新しく始めますか？今のリミックスは、メニューの「前のリミックス」から戻せます。": "Close the current remix and start a new one? You can get the current remix back from \"Previous remixes\" in the menu.",
+  "今のリミックスを閉じて、サンプルを開きますか？今のリミックスは、メニューの「前のリミックス」から戻せます。": "Close the current remix and open the sample? You can get the current remix back from \"Previous remixes\" in the menu.",
+  "部屋に入る前のリミックスに戻りますか？「部屋のリミックスを続ける」を押すと、部屋のリミックスをこのまま編集できます（入る前のリミックスは、メニューの「前のリミックス」に取っておきます）。": "Go back to the remix you had before joining? If you press \"Keep the room's remix\", you can keep editing the room's remix (your earlier remix is kept in \"Previous remixes\" in the menu).",
+  "部屋に入ったままアプリを閉じたので、入る前のリミックスを取ってあります。そちらに戻りますか？「今のリミックスを続ける」を押すと、取ってあったリミックスはメニューの「前のリミックス」に移します。": "The app was closed while you were in a room, so your remix from before joining was kept. Go back to it? If you press \"Keep this remix\", the kept remix is moved to \"Previous remixes\" in the menu.",
+  // 画像のブロックの絵の大きさ（v1.31.0）
+  "絵の大きさ": "Picture size",
   // 部屋の画像（v1.30.0）
   "画像を確認": "Check images",
   "画像を確認（{n} 枚）": "Check images ({n})",
@@ -520,11 +530,11 @@ const EN = {
 export const LANGS = [
   { code: 'ja', name: '日本語' },
   { code: 'en', name: 'English' },
-  { code: 'zh-Hant', name: '繁體中文', v: 41 },
-  { code: 'ko', name: '한국어', v: 41 },
-  { code: 'es', name: 'Español', v: 41 },
-  { code: 'fr', name: 'Français', v: 41 },
-  { code: 'de', name: 'Deutsch', v: 41 },
+  { code: 'zh-Hant', name: '繁體中文', v: 43 },
+  { code: 'ko', name: '한국어', v: 43 },
+  { code: 'es', name: 'Español', v: 43 },
+  { code: 'fr', name: 'Français', v: 43 },
+  { code: 'de', name: 'Deutsch', v: 43 },
 ];
 const CODES = LANGS.map((l) => l.code);
 export const validLang = (l) => (CODES.includes(l) ? l : null);
@@ -715,6 +725,9 @@ const STATIC_EN = {
   "拡大": "Zoom in",
   "縮小": "Zoom out",
   "曲の中の位置": "Position in the song",
+  // 前のリミックス（v1.31.0）
+  "前のリミックス": "Previous remixes",
+  "新規作成・開く・サンプルを開くなどで入れ替わる前のリミックスを、新しい 3 つまで端末に取ってあります。開くと、今のリミックスもここに取っておきます。": "Remixes from before they were replaced by New, Open, Open sample and so on are kept on this device (the newest 3). When you open one, your current remix is kept here too.",
   // 部屋の画像の確認（v1.30.0）
   "画像の確認": "Check images",
   "部屋の人が置いた画像です。許可すると、部屋の全員に見えます。拒否すると、置いた人の画面にだけ出ます。": "These are images placed by people in the room. If you allow one, everyone in the room can see it. If you deny it, it only shows on the screen of the person who placed it.",

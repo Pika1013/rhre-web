@@ -4,6 +4,37 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.31.0', date: '2026-12-13',
+    ja: [
+      "データが消えにくくなるようにしました。新規作成・開く・サンプルを開くなどでリミックスが入れ替わる前のものを、新しい 3 つまで端末に取っておき、メニューの「前のリミックス」から戻せます。アプリを開いたときに前回のリミックスを開けなかった場合も、サンプルで上書きせずにここへ取っておきます。部屋を抜けて「部屋のリミックスを続ける」を選んだときの、入る前のリミックスも同じです。ブラウザに、このサイトのデータを消さないようにお願いもします。",
+      "画像のブロックの絵が、トラックを拡大・縮小しても同じ大きさのままになるようにしました。絵はブロックの長さの所で切れます（1 小節のブロックなら、その 1 小節の所だけに出ます）。画像のブロックを選ぶと出る「絵の大きさ」の − ＋ で、大きさを 10% から 100% まで変えられます（100% はトラックの段ぜんぶの高さ）。絵の下の端は、ブロックの下にそろえます。",
+    ],
+    en: [
+      "Your work is now harder to lose. When the remix is replaced by New, Open, Open sample and so on, the one from before is kept on this device (the newest 3), and you can get it back from \"Previous remixes\" in the menu. If your last remix can't be opened when the app starts, it is kept there instead of being overwritten by the sample. The same goes for your remix from before joining a room when you choose \"Keep the room's remix\". The app also asks the browser not to delete this site's data.",
+      "Image block pictures now stay the same size when you zoom the tracks in or out, and are cut off where the block ends (a 1-measure block only shows the picture within that measure). Select an image block and use − / + next to \"Picture size\" to change the size from 10% to 100% (100% is the height of all the tracks). The bottom of the picture lines up with the bottom of the block.",
+    ],
+    'zh-Hant': [
+      "讓資料更不容易消失。用新建、開啟、開啟範例等替換混音時，之前的混音會在這台裝置上保留最新的 3 個，可以從選單的「之前的混音」找回。App 開啟時如果無法開啟上次的混音，也不會被範例覆蓋，而是保留在這裡。離開房間時選「繼續使用房間的混音」，加入前的混音也一樣。另外也會請瀏覽器不要刪除這個網站的資料。",
+      "圖片方塊的圖，現在放大或縮小音軌時也會保持一樣的大小，並在方塊結束的地方切掉（1 小節的方塊只會在那 1 小節顯示）。選取圖片方塊後，可以用「圖的大小」的 − ＋ 把大小調成 10% 到 100%（100% 是全部音軌的高度）。圖的下緣會對齊方塊的下緣。",
+    ],
+    ko: [
+      "데이터가 잘 사라지지 않게 했어요. 새로 만들기·열기·샘플 열기 등으로 리믹스가 바뀌기 전의 것을 이 기기에 최근 3개까지 보관하고, 메뉴의 \"이전 리믹스\"에서 되돌릴 수 있어요. 앱을 열 때 지난번 리믹스를 열 수 없으면, 샘플로 덮어쓰지 않고 여기에 보관해요. 방에서 나갈 때 \"방의 리믹스 계속하기\"를 고른 경우의 들어가기 전 리믹스도 마찬가지예요. 브라우저에 이 사이트의 데이터를 지우지 않도록 요청도 해요.",
+      "이미지 블록의 그림이 트랙을 확대·축소해도 같은 크기로 유지되고, 블록이 끝나는 곳에서 잘려요(1마디 블록이면 그 1마디에만 나와요). 이미지 블록을 선택하면 나오는 \"그림 크기\"의 − ＋로 크기를 10%부터 100%까지 바꿀 수 있어요(100%는 트랙 전체의 높이). 그림의 아래쪽 끝은 블록의 아래쪽에 맞춰요.",
+    ],
+    es: [
+      "Ahora es más difícil perder tu trabajo. Cuando el remix se cambia con Nuevo, Abrir, Abrir ejemplo, etc., el anterior se guarda en este dispositivo (los 3 más recientes) y puedes recuperarlo desde «Remixes anteriores» en el menú. Si al abrir la app no se puede abrir tu último remix, se guarda ahí en lugar de sobrescribirse con el ejemplo. Lo mismo pasa con tu remix de antes de entrar en una sala cuando eliges «Seguir con el remix de la sala». La app también pide al navegador que no borre los datos de este sitio.",
+      "Las imágenes de los bloques de imagen ahora mantienen el mismo tamaño al acercar o alejar las pistas, y se cortan donde termina el bloque (un bloque de 1 compás solo muestra la imagen en ese compás). Selecciona un bloque de imagen y usa − / + de «Tamaño de la imagen» para cambiar el tamaño del 10% al 100% (100% es la altura de todas las pistas). La parte de abajo de la imagen se alinea con la parte de abajo del bloque.",
+    ],
+    fr: [
+      "Votre travail est maintenant plus difficile à perdre. Quand le remix est remplacé par Nouveau, Ouvrir, Ouvrir l'exemple, etc., le précédent est gardé sur cet appareil (les 3 plus récents) et vous pouvez le récupérer depuis « Remix précédents » dans le menu. Si votre dernier remix ne peut pas s'ouvrir au lancement de l'app, il est gardé là au lieu d'être écrasé par l'exemple. C'est pareil pour votre remix d'avant un salon quand vous choisissez « Garder le remix du salon ». L'app demande aussi au navigateur de ne pas effacer les données de ce site.",
+      "Les images des blocs d'image gardent maintenant la même taille quand vous zoomez sur les pistes, et sont coupées là où le bloc se termine (un bloc d'une mesure n'affiche l'image que sur cette mesure). Sélectionnez un bloc d'image et utilisez − / + de « Taille de l'image » pour régler la taille de 10 % à 100 % (100 % correspond à la hauteur de toutes les pistes). Le bas de l'image s'aligne sur le bas du bloc.",
+    ],
+    de: [
+      "Deine Arbeit geht jetzt schwerer verloren. Wenn der Remix durch Neu, Öffnen, Beispiel öffnen usw. ersetzt wird, wird der vorherige auf diesem Gerät aufbewahrt (die neuesten 3), und du bekommst ihn im Menü unter „Frühere Remixe“ zurück. Lässt sich dein letzter Remix beim Start der App nicht öffnen, wird er dort aufbewahrt, statt vom Beispiel überschrieben zu werden. Dasselbe gilt für deinen Remix von vor dem Raumbeitritt, wenn du „Remix des Raums behalten“ wählst. Außerdem bittet die App den Browser, die Daten dieser Seite nicht zu löschen.",
+      "Bilder von Bildblöcken behalten jetzt ihre Größe, wenn du die Spuren vergrößerst oder verkleinerst, und werden dort abgeschnitten, wo der Block endet (ein Block von 1 Takt zeigt das Bild nur in diesem Takt). Wähle einen Bildblock und ändere mit − / + bei „Bildgröße“ die Größe von 10 % bis 100 % (100 % ist die Höhe aller Spuren). Die Unterkante des Bildes liegt an der Unterkante des Blocks.",
+    ],
+  },
+  {
     v: '1.30.0', date: '2026-12-13',
     ja: [
       "みんなで編集の部屋で、画像のブロックの絵と、ゲームの表示の画像が、部屋の人にも見えるようにしました。画像は部屋の人の端末どうしで直接届きます。公開の部屋では、管理者でない人が置いた画像は、管理者が「管理者の操作」の「画像を確認」で見て「許可」するまで、ほかの人には見えません。一覧で 1 枚ずつ、またはまとめて許可・拒否できます。確認を待っている画像があると、画面の上に知らせます（オフにもできます）。友だちだけの部屋では、すぐ届きます。",

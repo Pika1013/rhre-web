@@ -911,6 +911,16 @@ export default {
     "Tell me when images are waiting": "有圖片在等待時通知我",
     "When on, a bar at the top of the screen tells you when images are waiting for you to check them.": "開啟後，有圖片在等待確認時，畫面上方會通知你。",
     "No images are waiting to be checked.": "沒有等待確認的圖片。",
+    "Picture size": "圖的大小",
+    "Nothing yet.": "還沒有。",
+    "Opened a previous remix": "已開啟之前的混音",
+    "Couldn't open your last remix, so it was kept in \"Previous remixes\" in the menu": "無法開啟上次的混音，已保留在選單的「之前的混音」中",
+    "Close the current remix and start a new one? You can get the current remix back from \"Previous remixes\" in the menu.": "要關閉目前的混音並重新開始嗎？目前的混音可以從選單的「之前的混音」找回。",
+    "Close the current remix and open the sample? You can get the current remix back from \"Previous remixes\" in the menu.": "要關閉目前的混音並開啟範例嗎？目前的混音可以從選單的「之前的混音」找回。",
+    "Go back to the remix you had before joining? If you press \"Keep the room's remix\", you can keep editing the room's remix (your earlier remix is kept in \"Previous remixes\" in the menu).": "要回到加入房間前的混音嗎？按「繼續使用房間的混音」就能繼續編輯房間的混音（加入前的混音會保留在選單的「之前的混音」中）。",
+    "The app was closed while you were in a room, so your remix from before joining was kept. Go back to it? If you press \"Keep this remix\", the kept remix is moved to \"Previous remixes\" in the menu.": "你在房間裡時關閉了 App，所以保留了加入前的混音。要回到那個混音嗎？按「繼續使用目前的混音」的話，保留的混音會移到選單的「之前的混音」。",
+    "Previous remixes": "之前的混音",
+    "Remixes from before they were replaced by New, Open, Open sample and so on are kept on this device (the newest 3). When you open one, your current remix is kept here too.": "用新建、開啟、開啟範例等替換之前的混音，會在這台裝置上保留最新的 3 個。開啟其中一個時，目前的混音也會保留在這裡。",
   },
   ja: {"軽め":"輕"},
   help: `
@@ -941,10 +951,11 @@ export default {
   <li>刪除、複製、音高、音量：選取後，上方工具列會變成藍色的編輯列（按 ✕ 返回）</li>
   <li>速度、拍號、音樂音量：點音軌下方（♩=… 那一欄），在上方切換種類。速度可以用「變化所需拍數」慢慢改變，也能加上搖擺。標記可以長按抓住移動，拍號的大數字可以點擊直接輸入</li>
   <li>一次修改多個速度變化：把範圍選擇的框拉到 ♩=… 那一欄，就能一起選擇範圍內的速度變化（也可以長按那一欄的空白處再滑動；電腦直接拖曳）。「多選」開啟時點擊標記，可以一個一個選擇・取消（電腦是 Shift＋點擊）。用編輯列的「速度 N 個」，可以一次修改搖擺或一次刪除</li>
-  <li>字幕、圖片、畫面震動、Playalong：從「特殊」分頁放置。選取字幕或圖片後，會出現「編輯文字」「選擇圖片」。圖片會以和方塊相同的寬度畫在音軌上。Song Title、Song Artist 會在播放時以橫條從左右滑入。畫面震動的音高調得越高，震動越強</li>
+  <li>字幕、圖片、畫面震動、Playalong：從「特殊」分頁放置。選取字幕或圖片後，會出現「編輯文字」「選擇圖片」。圖片會畫在音軌上，放大或縮小也不會改變大小，並在方塊結束的地方切掉。用「圖的大小」的 − ＋ 可以調成 10% 到 100%（100% 是全部音軌的高度），圖的下緣對齊方塊的下緣。Song Title、Song Artist 會在播放時以橫條從左右滑入。畫面震動的音高調得越高，震動越強</li>
   <li>遊戲顯示（只有 RHRE Web）：從「特殊」分頁的最下面放置。在方塊的期間，可以把展示模式和影片左上角的目前遊戲，換成選擇的遊戲或自己決定的名稱與圖片，或是隱藏（立刻消失・淡出）。選取後會出現「更改顯示」。在設定中開啟「音軌後面的遊戲圖示」時，後面的圖示也會改變。用 RHRE fresh 開啟時，這個方塊會被當成不存在。</li>
   <li>自訂音效：在「自訂」分頁加入自己的音訊檔。RHRE fresh 的 customSounds 裡的資料夾也能整個加入（「+ 新增資料夾」。iPhone 需要 iOS 18.4 以上。Android 等請壓縮成 zip，用「+ 新增 .zip」）。也支援 data.json、icon.png。電腦上也可以把資料夾或 zip 拖進畫面</li>
   <li>儲存：按儲存按鈕（或選單的「儲存」）並取名。iPhone 請在分享選單選「儲存到檔案」</li>
+  <li>之前的混音：用新建、開啟、開啟範例等替換之前的混音，會在這台裝置上保留最新的 3 個，可以從選單的「之前的混音」開啟。正在編輯的混音會自動儲存在裝置上，但清除瀏覽器資料等情況下會消失，重要的混音請用「儲存」存成 .rhref</li>
   <li>作業中會自動儲存，下次開啟時會從上次的地方繼續</li>
   <li>在電腦上，也能用和 RHRE fresh 相同的按鍵操作（A／D 或 ←／→ 移動、W／S 或 ↑／↓ 改音高、空白鍵播放／停止、Ctrl+C、Ctrl+V 等）。完整清單請看選單的「鍵盤操作」</li>
 </ul>
