@@ -4,6 +4,30 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.29.1', date: '2026-12-13',
+    ja: [
+      "「音を聞いて合わせる」（プレイアロングのタイミング調整）の音を入れ替えました。1・2・3 が低い音、4 が高い音になります。",
+    ],
+    en: [
+      "Swapped the sounds in \"Calibrate by listening\" (Playalong timing offsets): 1, 2 and 3 are now the low sound, and 4 is the high sound.",
+    ],
+    'zh-Hant': [
+      "對調了「聽聲音來調整」（Playalong 的時機調整）的聲音。現在 1、2、3 是低音，4 是高音。",
+    ],
+    ko: [
+      "\"소리를 듣고 맞추기\"(플레이얼롱 타이밍 조정)의 소리를 바꿨어요. 1, 2, 3이 낮은 소리, 4가 높은 소리가 돼요.",
+    ],
+    es: [
+      "Se intercambiaron los sonidos de «Ajustar escuchando» (ajustes de tiempo de Playalong): ahora 1, 2 y 3 suenan graves y 4 suena agudo.",
+    ],
+    fr: [
+      "Les sons de « Régler à l'oreille » (décalages de Playalong) ont été inversés : 1, 2 et 3 sont maintenant le son grave, et 4 le son aigu.",
+    ],
+    de: [
+      "Die Töne bei „Nach Gehör einstellen“ (Timing-Ausgleich von Playalong) wurden getauscht: 1, 2 und 3 sind jetzt der tiefe Ton, 4 der hohe.",
+    ],
+  },
+  {
     v: '1.29.0', date: '2026-12-13',
     ja: [
       "メニューに「タップで拍を合わせる」を足しました。自動検出でもテンポが合わないときに、曲を流しながら拍に合わせて「タップ」を押すと、1 拍ごとにテンポの変更を置けます。曲の波形と拍の線を見ながら、途中だけタップし直したり、1 つの拍を 0.01 秒ずつ動かしたり、消したりできます。スマホでも使いやすい大きさです。",

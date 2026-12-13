@@ -25,7 +25,7 @@ let cur = null; // 開いている調整
 export const calibState = () => cur; // 試すとき用（?debug で import して中を見る）
 
 // ---------------------------------------------------------------- 音（効果音のデータベースを使わず、その場で作る）
-// 1・2・3 は高い「ピ」、4 は 1 オクターブ低い「ポ」、拍の間に小さな「チッ」
+// 1・2・3 は低い「ポ」、4 は 1 オクターブ高い「ピ」、拍の間に小さな「チッ」（v1.29.1 で入れ替え。本人「1,2,3と4の時の音を逆にして欲しい」）
 function tone(ctx, dest, when, freq, len, vol, type) {
   const o = ctx.createOscillator();
   const g = ctx.createGain();
@@ -63,7 +63,7 @@ function tick(ctx, dest, when) {
   return s;
 }
 function playBeat(ctx, dest, when, n) {
-  return n === 4 ? tone(ctx, dest, when, 659.26, 0.22, 0.55, 'triangle') : tone(ctx, dest, when, 1318.51, 0.12, 0.4, 'sine');
+  return n === 4 ? tone(ctx, dest, when, 1318.51, 0.12, 0.4, 'sine') : tone(ctx, dest, when, 659.26, 0.22, 0.55, 'triangle');
 }
 
 // ---------------------------------------------------------------- 数えて決める
