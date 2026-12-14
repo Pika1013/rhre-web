@@ -4,6 +4,30 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.32.0', date: '2026-12-14',
+    ja: [
+      "パソコンの Chrome・Edge・Brave など（Chromium を使ったブラウザ）で、みんなで編集のチャットを別の小さなウィンドウに出せるようにしました。チャットの「常識の範囲内で！」の右のボタンを押してください。ほかのウィンドウより上に出るので、編集しながら読めます。閉じると元の場所に戻ります。",
+    ],
+    en: [
+      "In Chrome, Edge, Brave and other Chromium-based browsers on a computer, you can now open the Edit together chat in a small separate window. Press the button to the right of \"Use common sense!\" in the chat. It stays on top of other windows, so you can read it while you edit. Close it to put the chat back.",
+    ],
+    'zh-Hant': [
+      "在電腦的 Chrome、Edge、Brave 等（以 Chromium 為基礎的瀏覽器）上，現在可以把「一起編輯」的聊天開在另一個小視窗。請按聊天「請遵守常識！」右邊的按鈕。它會顯示在其他視窗上面，可以一邊編輯一邊看。關閉後會回到原來的位置。",
+    ],
+    ko: [
+      "컴퓨터의 Chrome·Edge·Brave 등(Chromium 기반 브라우저)에서 함께 편집의 채팅을 다른 작은 창에 열 수 있게 했어요. 채팅의 \"상식적인 선에서!\" 오른쪽 버튼을 누르세요. 다른 창보다 위에 떠서 편집하면서 읽을 수 있어요. 닫으면 원래 자리로 돌아가요.",
+    ],
+    es: [
+      "En Chrome, Edge, Brave y otros navegadores basados en Chromium en el ordenador, ahora puedes abrir el chat de Editar juntos en una pequeña ventana aparte. Pulsa el botón a la derecha de «¡Con sentido común!» en el chat. Queda encima de las demás ventanas, así que puedes leerlo mientras editas. Ciérrala para devolver el chat a su sitio.",
+    ],
+    fr: [
+      "Dans Chrome, Edge, Brave et les autres navigateurs basés sur Chromium sur ordinateur, vous pouvez maintenant ouvrir le chat d'Éditer ensemble dans une petite fenêtre à part. Appuyez sur le bouton à droite de « Avec bon sens ! » dans le chat. Elle reste au-dessus des autres fenêtres, pour lire pendant que vous éditez. Fermez-la pour remettre le chat à sa place.",
+    ],
+    de: [
+      "In Chrome, Edge, Brave und anderen Chromium-Browsern am Computer kannst du den Chat von „Gemeinsam bearbeiten“ jetzt in einem kleinen eigenen Fenster öffnen. Drücke im Chat den Knopf rechts neben „Bitte mit Vernunft!“. Es bleibt über anderen Fenstern, so kannst du beim Bearbeiten mitlesen. Schließe es, um den Chat zurückzuholen.",
+    ],
+  },
+  {
     v: '1.31.0', date: '2026-12-13',
     ja: [
       "データが消えにくくなるようにしました。新規作成・開く・サンプルを開くなどでリミックスが入れ替わる前のものを、新しい 3 つまで端末に取っておき、メニューの「前のリミックス」から戻せます。アプリを開いたときに前回のリミックスを開けなかった場合も、サンプルで上書きせずにここへ取っておきます。部屋を抜けて「部屋のリミックスを続ける」を選んだときの、入る前のリミックスも同じです。ブラウザに、このサイトのデータを消さないようにお願いもします。",

@@ -12,6 +12,9 @@ const EN = {
   "この曲（{f}）を部屋の曲にして、部屋の人に送りますか？送るのは、送ってもよい曲だけにしてください。": "Make this song ({f}) the room's song and send it to the people in the room? Only send songs that you are allowed to share.",
   "（部屋の曲を決めるのは管理者なので、管理者に許可をお願いします）": " (Only the host can choose the room's song, so this asks the host for permission.)",
   "まだありません。メニューの「音楽を選ぶ」で曲を選ぶと、部屋の曲にして送るか聞かれます。": "None yet. When you choose a song with \"Choose music\" in the menu, you'll be asked whether to send it as the room's song.",
+  // チャットを別のウィンドウに出す（v1.32.0）
+  "チャットを別のウィンドウに出せませんでした": "Couldn't open the chat in a separate window",
+  "チャット": "Chat",
   // 前のリミックス（v1.31.0）
   "まだありません": "Nothing yet.",
   "前のリミックスを開きました": "Opened a previous remix",
@@ -530,11 +533,11 @@ const EN = {
 export const LANGS = [
   { code: 'ja', name: '日本語' },
   { code: 'en', name: 'English' },
-  { code: 'zh-Hant', name: '繁體中文', v: 43 },
-  { code: 'ko', name: '한국어', v: 43 },
-  { code: 'es', name: 'Español', v: 43 },
-  { code: 'fr', name: 'Français', v: 43 },
-  { code: 'de', name: 'Deutsch', v: 43 },
+  { code: 'zh-Hant', name: '繁體中文', v: 44 },
+  { code: 'ko', name: '한국어', v: 44 },
+  { code: 'es', name: 'Español', v: 44 },
+  { code: 'fr', name: 'Français', v: 44 },
+  { code: 'de', name: 'Deutsch', v: 44 },
 ];
 const CODES = LANGS.map((l) => l.code);
 export const validLang = (l) => (CODES.includes(l) ? l : null);
@@ -725,6 +728,8 @@ const STATIC_EN = {
   "拡大": "Zoom in",
   "縮小": "Zoom out",
   "曲の中の位置": "Position in the song",
+  // チャットを別のウィンドウに出す（v1.32.0）
+  "チャットを別のウィンドウに出す": "Open chat in a separate window",
   // 前のリミックス（v1.31.0）
   "前のリミックス": "Previous remixes",
   "新規作成・開く・サンプルを開くなどで入れ替わる前のリミックスを、新しい 3 つまで端末に取ってあります。開くと、今のリミックスもここに取っておきます。": "Remixes from before they were replaced by New, Open, Open sample and so on are kept on this device (the newest 3). When you open one, your current remix is kept here too.",

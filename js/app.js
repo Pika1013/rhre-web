@@ -2,14 +2,14 @@ import { loadRemix, loadRemixJSON, emptyRemixJSON, cleanName, isMulti, DEFAULT_D
 import { analyzeTempo, tempoPlan, placeExactPlan, placeFromPosition } from './tempo.js?v=5';
 import { AudioEngine, Player, Previewer, renderWav, renderMix, mixEndSec, detectOnset, rhreMusicLeadIn, stretchedBuffer } from './audio.js?v=31';
 import { customRegistry, gameFromJSON, parseLenientJSON } from './db.js?v=13';
-import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=90';
+import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=91';
 import { EditorView, fmtTime, LABELS, applyTheme, FONT, setCanvasFont, loadIcon, TEX_SIZE_KEY, texSizeOf } from './view.js?v=53';
 import { makeZip, readZip } from './zip.js?v=6';
 import { PLAYALONG_GAME_ID, PlayalongJudge, WINDOW } from './playalong.js?v=4';
-import { openCalibration } from './calib.js?v=9';
-import { openTapBeats, alignLabel } from './tapbeats.js?v=6';
+import { openCalibration } from './calib.js?v=10';
+import { openTapBeats, alignLabel } from './tapbeats.js?v=7';
 import { canRenderFast, canRecord, renderVideoFast, recordVideoRealtime, makeVideoPreview } from './video.js?v=12';
-import { CHANGELOG } from './changelog.js?v=86';
+import { CHANGELOG } from './changelog.js?v=87';
 import { GAME_NAMES_JA } from './gamenames.js?v=2';
 import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=13';
 import { SongShare, songHash, canShareSongs } from './songshare.js?v=2';
@@ -19,10 +19,12 @@ import { DISPLAY_GAME_ID, DISPLAY_TYPE, DISPLAY_KEY, displayOf } from './gamedis
 // みんなで編集のリンク（?room=合言葉）で開いたときの合言葉。iPhone の「ホーム画面に追加」の案内にも出す
 const LINK_ROOM = (() => { const c = cleanRoomCode(new URLSearchParams(location.search).get('room')); return isRoomCode(c) ? c : ''; })();
 
-const VERSION = '1.31.0';
+const VERSION = '1.32.0';
 const t2 = t; // ループの変数名 t と重ならないように
 const CUSTOM_GAME_ID = 'custom_web';
-const $ = (id) => document.getElementById(id);
+// チャットを別のウィンドウに出している間（chatPip）は、そのウィンドウの中の要素も探す
+let chatPip = null;
+const $ = (id) => document.getElementById(id) || chatPip?.document.getElementById(id) || null;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const isTouch = window.matchMedia('(pointer: coarse)').matches;
@@ -2943,7 +2945,7 @@ window.addEventListener('keydown', (e) => {
   const key = e.key.toLowerCase();
   const stopped = !playMode && mode !== 'playing';
   // みんなで編集の部屋にいるとき：Enter でチャットに書き始める（畳んでいれば開く。Enter で送る・Esc でやめる）
-  if (e.key === 'Enter' && !mod && !e.altKey && !e.shiftKey && tag !== 'BUTTON' && !playMode && !modalOpen() && room.active && !$('roomChat').hidden) {
+  if (e.key === 'Enter' && !mod && !e.altKey && !e.shiftKey && tag !== 'BUTTON' && !playMode && !modalOpen() && room.active && !chatPip && !$('roomChat').hidden) {
     e.preventDefault();
     if (!roomChatOpen()) setRoomChatOpen(true);
     $('roomChatInput').focus();
@@ -6203,6 +6205,7 @@ function applySettings() {
   LABELS.tempoHint = t('ここをタップでテンポ、拍子、音量を変更できます→');
   LABELS.noTexture = t('<画像なし>');
   applyStatic(document.body);
+  if (chatPip) { applyStatic(chatPip.document.body); chatPip.document.documentElement.lang = getLang(); }
   for (const b of document.querySelectorAll('#tabs .tab')) b.textContent = t(b.dataset.ja);
   const sp = Number(settings.speed) || 1;
   $('speedVal').textContent = `${sp.toFixed(sp * 10 % 1 ? 2 : 1)}×`;
@@ -7028,7 +7031,7 @@ const roomHandlers = {
   // チャット：畳んでいれば、「チャット」の横に届いた数を出す
   chat(m) {
     roomChatAdd(m);
-    if (!roomChatOpen() && m.id !== room.you?.id) {
+    if (!chatShown() && m.id !== room.you?.id) {
       room.unread++;
       renderRoomChatHead();
     }
@@ -7310,6 +7313,7 @@ async function askBeforeRoomRemix() {
 // #roomChat は描き直さない（書きかけが消えないよう、中の一覧だけ書き換える）
 const ROOM_CHAT_MAX = 120;
 const roomChatOpen = () => settings.roomChatOpen !== false;
+const chatShown = () => !!chatPip || roomChatOpen(); // 別のウィンドウに出している間は、いつも開いている
 function roomChatAdd(m, quiet = false) {
   if (!m || typeof m.text !== 'string') return;
   room.chat.push({ id: m.id, nick: m.nick || '', color: Number(m.color) || 0, text: m.text, at: m.at || Date.now() });
@@ -7318,7 +7322,7 @@ function roomChatAdd(m, quiet = false) {
 }
 const chatTime = (ms) => { const d = new Date(ms); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 function renderRoomChatHead() {
-  const open = roomChatOpen();
+  const open = chatShown();
   $('roomChat').classList.toggle('collapsed', !open);
   $('roomChatToggle').setAttribute('aria-expanded', String(open));
   const u = $('roomChatUnread');
@@ -7363,7 +7367,70 @@ function setRoomChatOpen(open) {
   if (open) $('roomChatLog').scrollTop = $('roomChatLog').scrollHeight;
   else $('roomChatInput').blur();
 }
-$('roomChatToggle').addEventListener('click', () => setRoomChatOpen(!roomChatOpen()));
+// 上の段のどこを押しても畳む・開く（別のウィンドウに出すボタンと、別のウィンドウの中では畳まない）
+$('roomChatHead').addEventListener('click', (e) => {
+  if (chatPip || e.target.closest('#roomChatPop')) return;
+  setRoomChatOpen(!roomChatOpen());
+});
+
+// ---- チャットを別のウィンドウに出す（v1.32.0）：本人「3 です。パソコンでの Chromium 系に対応して。僕は Brave 使ってます」。
+// パソコンの Chrome・Edge・Brave など（Document Picture-in-Picture がある Chromium）だけ、「常識の範囲内で！」の右にボタン。
+// ほかのウィンドウより上に出る小さなウィンドウへ #roomChat をそのまま移す（書きかけ・一覧・ボタンの動きはそのまま）。
+// ウィンドウを閉じると元の場所（編集画面の右下）に戻す。部屋を抜けたら閉じる
+const canChatPip = !isTouch && 'documentPictureInPicture' in window;
+$('roomChatPop').hidden = !canChatPip;
+let chatHome = null; // 戻す場所
+async function openChatPip() {
+  if (chatPip || !canChatPip || !room.active) return;
+  let w;
+  try {
+    w = await window.documentPictureInPicture.requestWindow({ width: 340, height: 440 });
+  } catch (e) {
+    console.error('chat pip', e);
+    toast(t('チャットを別のウィンドウに出せませんでした'), 3000, 'info');
+    return;
+  }
+  const d = w.document;
+  // 見た目：アプリの CSS（index.html の <style> と文字の <link>）と、テーマ・文字の設定を写す
+  for (const n of document.querySelectorAll('style, link[rel="stylesheet"]')) d.head.appendChild(n.cloneNode(true));
+  const root = document.documentElement;
+  d.documentElement.lang = root.lang;
+  d.documentElement.className = 'chat-pip';
+  if (root.dataset.theme) d.documentElement.dataset.theme = root.dataset.theme;
+  const font = root.style.getPropertyValue('--font');
+  if (font) d.documentElement.style.setProperty('--font', font);
+  d.title = `${t('チャット')} - RHRE Web`;
+  const chat = $('roomChat');
+  chatHome = { parent: chat.parentNode, next: chat.nextSibling };
+  chatPip = w;
+  chat.classList.add('in-pip');
+  d.body.appendChild(chat);
+  room.unread = 0;
+  renderRoomChat();
+  $('roomChatLog').scrollTop = $('roomChatLog').scrollHeight;
+  w.addEventListener('pagehide', chatPipBack, { once: true });
+}
+// 別のウィンドウが閉じた：チャットを元の場所に戻す
+function chatPipBack() {
+  const w = chatPip;
+  if (!w) return;
+  const chat = w.document.getElementById('roomChat');
+  chatPip = null;
+  if (chat && chatHome) {
+    chat.classList.remove('in-pip');
+    chatHome.parent.insertBefore(chat, chatHome.next && chatHome.next.parentNode === chatHome.parent ? chatHome.next : null);
+  }
+  chatHome = null;
+  renderRoomChat();
+  if (chatShown()) $('roomChatLog').scrollTop = $('roomChatLog').scrollHeight;
+}
+function closeChatPip() {
+  const w = chatPip;
+  if (!w) return;
+  chatPipBack();
+  try { w.close(); } catch (_) { /* もう閉じている */ }
+}
+$('roomChatPop').addEventListener('click', (e) => { e.stopPropagation(); openChatPip(); });
 const roomChatTimes = []; // 自分が送った時刻（10 秒に 5 回まで。サーバーも同じように数える）
 function roomSendChat() {
   const inp = $('roomChatInput');
@@ -7876,6 +7943,7 @@ function renderRoomUi() {
     }
   }
   const chatOn = !!(room.client && room.active); // チャットは部屋に入っている間だけ
+  if (!chatOn && chatPip) closeChatPip(); // 部屋を抜けたら、別のウィンドウのチャットも閉じる
   if (chatOn && $('roomChat').hidden) renderRoomChat();
   $('roomChat').hidden = !chatOn;
   const body = $('roomBody');

@@ -921,6 +921,8 @@ export default {
     "The app was closed while you were in a room, so your remix from before joining was kept. Go back to it? If you press \"Keep this remix\", the kept remix is moved to \"Previous remixes\" in the menu.": "你在房間裡時關閉了 App，所以保留了加入前的混音。要回到那個混音嗎？按「繼續使用目前的混音」的話，保留的混音會移到選單的「之前的混音」。",
     "Previous remixes": "之前的混音",
     "Remixes from before they were replaced by New, Open, Open sample and so on are kept on this device (the newest 3). When you open one, your current remix is kept here too.": "用新建、開啟、開啟範例等替換之前的混音，會在這台裝置上保留最新的 3 個。開啟其中一個時，目前的混音也會保留在這裡。",
+    "Couldn't open the chat in a separate window": "無法在另一個視窗開啟聊天",
+    "Open chat in a separate window": "在另一個視窗開啟聊天",
   },
   ja: {"軽め":"輕"},
   help: `
@@ -989,7 +991,7 @@ export default {
   <li>房主可以為房間取名（清單中也會顯示）、使用「一起播放」（所有人的裝置同時播放）、移出別人、關閉（不再讓新的人加入）。已移出的人可以在「已移出的人」中按「恢復」，讓他們能再次進入。開啟「音樂開始位置只限房主」後，其他人無法移動音樂開始位置（紅旗），自動偵測速度也不會移動它</li>
   <li>在「房間裡的人」按「設為房主」，可以把房主交給別人。房主離開時，待最久的人會成為房主；建立房間的人（交出時則是接手的人）回來時，會再成為房主</li>
   <li>「倒回房間」：編輯期間，房間的伺服器每 3 分鐘保存一次房間的內容（保留最新的 5 個）。房主可以從中選擇，為所有人倒回房間。倒回前的內容也會保存，之後還能再倒回</li>
-  <li>聊天：在房間裡時，會顯示在編輯畫面的右下角。房間裡的人可以互傳簡短訊息（最多 120 字，每 10 秒最多 5 則）。按「聊天」可以收合或展開。只有房間裡的人看得到，房間消失時也會一起消失</li>
+  <li>聊天：在房間裡時，會顯示在編輯畫面的右下角。房間裡的人可以互傳簡短訊息（最多 120 字，每 10 秒最多 5 則）。按「聊天」可以收合或展開。只有房間裡的人看得到，房間消失時也會一起消失。在電腦的 Chrome、Edge、Brave 等（以 Chromium 為基礎的瀏覽器）上，按「請遵守常識！」右邊的按鈕，可以在另一個小視窗開啟聊天（會顯示在其他視窗上面，關閉後回到原來的位置）</li>
   <li>開啟、開啟範例、新建（會替所有人替換房間的混音）、決定房間的歌曲、音軌數量、上下翻轉音軌，只有房主能做。其他人按下時，可以向房主請求許可</li>
   <li>所有人都離開 2 分鐘後，或 2 小時沒有任何操作時，房間就會消失</li>
   <li>聊天和「一起編輯」中的往來，請使用者自行負責。作者不會看聊天內容，也無法為使用者之間發生的問題負責。請不要寫下名字、住址、聯絡方式等能認出你的資訊。遇到造成困擾的人時，請離開房間，或請房主將對方移出。</li>
