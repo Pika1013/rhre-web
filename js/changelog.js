@@ -4,6 +4,30 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.34.0', date: '2026-12-15',
+    ja: [
+      "「使用中」タブに、置いてある End Remix とプレイアロングも並ぶようにしました（ミニゲームの後ろ）。押すとその一覧が開き、そのブロックの所へ動きます。",
+    ],
+    en: [
+      "The \"In use\" tab now also shows End Remix and Playalong when you have placed them (after the minigames). Tap one to open its list and jump to that block.",
+    ],
+    'zh-Hant': [
+      "「使用中」分頁現在也會顯示已放置的 End Remix 和 Playalong（在小遊戲後面）。按下後會開啟它的清單，並移動到那個方塊的位置。",
+    ],
+    ko: [
+      "\"사용 중\" 탭에 놓아 둔 End Remix와 플레이얼롱도 나오게 했어요(미니게임 뒤). 누르면 그 목록이 열리고 그 블록 위치로 이동해요.",
+    ],
+    es: [
+      "La pestaña \"En uso\" ahora también muestra End Remix y Playalong cuando los has colocado (después de los minijuegos). Tócalos para abrir su lista e ir a ese bloque.",
+    ],
+    fr: [
+      "L'onglet « Utilisés » affiche maintenant aussi End Remix et Playalong quand vous les avez placés (après les mini-jeux). Touchez-les pour ouvrir leur liste et aller à ce bloc.",
+    ],
+    de: [
+      "Der Tab „Verwendet“ zeigt jetzt auch End Remix und Playalong, wenn du sie platziert hast (hinter den Minispielen). Tippe darauf, um ihre Liste zu öffnen und zu diesem Block zu springen.",
+    ],
+  },
+  {
     v: '1.33.0', date: '2026-12-15',
     ja: [
       "スナップ（置く・動かす間隔）に、3 連符の 1/6 と 1/12 を足しました。スナップの表の横線の下にあります。",

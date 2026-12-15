@@ -9,7 +9,7 @@ import { PLAYALONG_GAME_ID, PlayalongJudge, WINDOW } from './playalong.js?v=4';
 import { openCalibration } from './calib.js?v=11';
 import { openTapBeats, alignLabel } from './tapbeats.js?v=8';
 import { canRenderFast, canRecord, renderVideoFast, recordVideoRealtime, makeVideoPreview } from './video.js?v=12';
-import { CHANGELOG } from './changelog.js?v=88';
+import { CHANGELOG } from './changelog.js?v=89';
 import { GAME_NAMES_JA } from './gamenames.js?v=2';
 import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=13';
 import { SongShare, songHash, canShareSongs } from './songshare.js?v=2';
@@ -19,7 +19,7 @@ import { DISPLAY_GAME_ID, DISPLAY_TYPE, DISPLAY_KEY, displayOf } from './gamedis
 // みんなで編集のリンク（?room=合言葉）で開いたときの合言葉。iPhone の「ホーム画面に追加」の案内にも出す
 const LINK_ROOM = (() => { const c = cleanRoomCode(new URLSearchParams(location.search).get('room')); return isRoomCode(c) ? c : ''; })();
 
-const VERSION = '1.33.0';
+const VERSION = '1.34.0';
 const t2 = t; // ループの変数名 t と重ならないように
 const CUSTOM_GAME_ID = 'custom_web';
 // チャットを別のウィンドウに出している間（chatPip）は、そのウィンドウの中の要素も探す
@@ -1144,6 +1144,20 @@ function usedGames() {
   }
   return [...seen.values()];
 }
+// 「使用中」の最後に並べる、ミニゲームでないもの（v1.34.0。本人「End Remix とプレイアロングも「使用中」タブに表示するようにして」）。
+// 置いてあるときだけ。押すとその一覧を開き、いちばん前のブロックの所へ動く。ミニゲームの数には入れない
+function usedSpecials() {
+  if (!remix) return [];
+  let pa = null, end = null;
+  for (const e of remix.entities) {
+    if (e.type === 'playalongEntity' || e.game?.id === PLAYALONG_GAME_ID) { if (pa == null || e.beat < pa) pa = e.beat; }
+    else if (e.type === 'endEntity') { if (end == null || e.beat < end) end = e.beat; }
+  }
+  const out = [];
+  if (pa != null) out.push({ key: '__playalong', label: t('プレイアロング'), first: pa, open: () => openPlayalongList() });
+  if (end != null) out.push({ key: '__special', label: 'End Remix', first: end, open: () => openSpecial() });
+  return out;
+}
 
 // 同じミニゲームの言語違い（Air Rally の EN / JA など）は1つのアイコンにまとめる（デスクトップ版の group と同じ）
 const LANG_LABEL = { ja: '日本語', en: 'English', ko: '한국어', es: 'Español', fr: 'Français', it: 'Italiano', de: 'Deutsch' };
@@ -1192,9 +1206,11 @@ function renderGrid() {
   if (!remix) return;
   const used = new Set(usedGames().map((g) => g.id));
   let tiles; // [{ id, name, first?, variants? }]
+  let specialTiles = []; // 「使用中」の最後の End Remix・プレイアロング
   if (!q && currentTab === 'used') {
     tiles = usedGames();
-    if (!tiles.length) { grid.innerHTML = `<div class="empty">${esc(t('まだ何も置いていません。上のタブからミニゲームを選んでください。'))}</div>`; return; }
+    specialTiles = usedSpecials();
+    if (!tiles.length && !specialTiles.length) { grid.innerHTML = `<div class="empty">${esc(t('まだ何も置いていません。上のタブからミニゲームを選んでください。'))}</div>`; return; }
   } else if (!q && currentTab === 'special') {
     const b = document.createElement('button');
     b.className = 'game txt';
@@ -1236,7 +1252,7 @@ function renderGrid() {
     // 検索では、フォルダごと入れたカスタム効果音も名前で引く
     if (q) tiles.unshift(...customRegistry.packs.filter((g) => (g.name.toLowerCase().includes(q) || g.id.toLowerCase().includes(q)) && !tiles.some((x) => x.id === g.id)).map((g) => ({ id: g.id, name: g.name })));
   }
-  if (!tiles.length) { grid.innerHTML = `<div class="empty">${esc(t('見つかりませんでした。'))}</div>`; return; }
+  if (!tiles.length && !specialTiles.length) { grid.innerHTML = `<div class="empty">${esc(t('見つかりませんでした。'))}</div>`; return; }
   const shownKey = shownGame ? variantsOf(shownGame.id).map((v) => v.id) : [];
   for (const t of tiles) {
     const ids = t.variants ? t.variants.map((v) => v.id) : [t.id];
@@ -1257,6 +1273,17 @@ function renderGrid() {
     if (currentTab !== 'used' && ids.some((id) => used.has(id))) { const m = document.createElement('span'); m.className = 'mark'; b.appendChild(m); }
     if (t.variants && t.variants.length > 1) { const n = document.createElement('span'); n.className = 'vcount'; n.textContent = t.variants.length; b.appendChild(n); }
     b.addEventListener('click', () => openGame(t.id, !q && currentTab === 'used' ? t.first : null));
+    grid.appendChild(b);
+  }
+  for (const sp of specialTiles) {
+    const b = document.createElement('button');
+    b.className = 'game txt' + (shownGame?.id === sp.key ? ' sel' : '');
+    b.textContent = sp.label;
+    b.dataset.gids = sp.key; // 開いている一覧の枠（showGameList が付け外しする）
+    b.addEventListener('click', () => {
+      sp.open();
+      view.centerOn(sp.first + view.visibleBeats * 0.3);
+    });
     grid.appendChild(b);
   }
 }
