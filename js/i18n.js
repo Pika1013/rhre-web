@@ -213,7 +213,7 @@ const EN = {
   'テンポ・拍子・音量': 'Tempo, time signature, volume',
   'トラックの下の段をタップすると、テンポ・拍子・音楽の音量を変えられます。印は長押ししてからドラッグで動かせます。大きな拍子の数字をタップすると、その場で書きかえられます。': 'Tap the row under the tracks to change tempo, time signature or music volume. Long-press a marker, then drag to move it. Tap the big time-signature numbers to edit them in place.',
   'スナップ': 'Snap',
-  'ブロックを置く・動かすときの目盛りの細かさです。1 拍から 1/32 拍まで選べます。': 'How finely blocks snap when placing or moving: from 1 beat down to 1/32.',
+  'ブロックを置く・動かすときの目盛りの細かさです。1 拍から 1/32 拍までと、3 連符の 1/6・1/12 拍を選べます。': 'How finely blocks snap when placing or moving: from 1 beat down to 1/32, plus the triplet steps 1/6 and 1/12.',
   'メニュー': 'Menu',
   '保存・開く・音楽を選ぶ・音声のみ書き出す・動画で書き出す・トラックの数・プレゼンテーション・プレイモードなどはここです。このチュートリアルも、ここからもう一度見られます。': 'Save, open, choose music, export audio only, export video, track count, presentation and play mode live here. You can replay this tutorial from here too.',
   '設定': 'Settings',
@@ -533,11 +533,11 @@ const EN = {
 export const LANGS = [
   { code: 'ja', name: '日本語' },
   { code: 'en', name: 'English' },
-  { code: 'zh-Hant', name: '繁體中文', v: 44 },
-  { code: 'ko', name: '한국어', v: 44 },
-  { code: 'es', name: 'Español', v: 44 },
-  { code: 'fr', name: 'Français', v: 44 },
-  { code: 'de', name: 'Deutsch', v: 44 },
+  { code: 'zh-Hant', name: '繁體中文', v: 45 },
+  { code: 'ko', name: '한국어', v: 45 },
+  { code: 'es', name: 'Español', v: 45 },
+  { code: 'fr', name: 'Français', v: 45 },
+  { code: 'de', name: 'Deutsch', v: 45 },
 ];
 const CODES = LANGS.map((l) => l.code);
 export const validLang = (l) => (CODES.includes(l) ? l : null);

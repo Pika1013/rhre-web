@@ -2,14 +2,14 @@ import { loadRemix, loadRemixJSON, emptyRemixJSON, cleanName, isMulti, DEFAULT_D
 import { analyzeTempo, tempoPlan, placeExactPlan, placeFromPosition } from './tempo.js?v=5';
 import { AudioEngine, Player, Previewer, renderWav, renderMix, mixEndSec, detectOnset, rhreMusicLeadIn, stretchedBuffer } from './audio.js?v=31';
 import { customRegistry, gameFromJSON, parseLenientJSON } from './db.js?v=13';
-import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=91';
-import { EditorView, fmtTime, LABELS, applyTheme, FONT, setCanvasFont, loadIcon, TEX_SIZE_KEY, texSizeOf } from './view.js?v=53';
+import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=92';
+import { EditorView, fmtTime, LABELS, applyTheme, FONT, setCanvasFont, loadIcon, TEX_SIZE_KEY, texSizeOf } from './view.js?v=54';
 import { makeZip, readZip } from './zip.js?v=6';
 import { PLAYALONG_GAME_ID, PlayalongJudge, WINDOW } from './playalong.js?v=4';
-import { openCalibration } from './calib.js?v=10';
-import { openTapBeats, alignLabel } from './tapbeats.js?v=7';
+import { openCalibration } from './calib.js?v=11';
+import { openTapBeats, alignLabel } from './tapbeats.js?v=8';
 import { canRenderFast, canRecord, renderVideoFast, recordVideoRealtime, makeVideoPreview } from './video.js?v=12';
-import { CHANGELOG } from './changelog.js?v=87';
+import { CHANGELOG } from './changelog.js?v=88';
 import { GAME_NAMES_JA } from './gamenames.js?v=2';
 import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=13';
 import { SongShare, songHash, canShareSongs } from './songshare.js?v=2';
@@ -19,7 +19,7 @@ import { DISPLAY_GAME_ID, DISPLAY_TYPE, DISPLAY_KEY, displayOf } from './gamedis
 // みんなで編集のリンク（?room=合言葉）で開いたときの合言葉。iPhone の「ホーム画面に追加」の案内にも出す
 const LINK_ROOM = (() => { const c = cleanRoomCode(new URLSearchParams(location.search).get('room')); return isRoomCode(c) ? c : ''; })();
 
-const VERSION = '1.32.0';
+const VERSION = '1.33.0';
 const t2 = t; // ループの変数名 t と重ならないように
 const CUSTOM_GAME_ID = 'custom_web';
 // チャットを別のウィンドウに出している間（chatPip）は、そのウィンドウの中の要素も探す
@@ -57,6 +57,8 @@ const undoStack = [];
 const redoStack = [];
 
 const SNAPS = [[1, '1'], [0.5, '1/2'], [0.25, '1/4'], [0.125, '1/8'], [0.0625, '1/16'], [0.03125, '1/32']];
+// 3 連符の目盛り（v1.33.0。本人「スナップに 1/6 と 1/12 を追加して欲しい。現在あるスナップの表の下に横線を追加して、その下に」）
+const SNAPS3 = [[1 / 6, '1/6'], [1 / 12, '1/12']];
 
 // 並び：シリーズ → 保存したパターン → 特殊 → 使用中・お気に入り・最近・カスタム（検索は右端に固定）
 const SERIES_TABS = [
@@ -2192,7 +2194,7 @@ $('metroBtn').addEventListener('click', () => {
 });
 // スナップ：押すと選択肢が出る（1〜1/32）。選んだものは覚えておく
 function setSnap(v) {
-  const hit = SNAPS.find(([n]) => n === v) || SNAPS[2];
+  const hit = [...SNAPS, ...SNAPS3].find(([n]) => Math.abs(n - v) < 1e-9) || SNAPS[2];
   view.snap = hit[0];
   view.dirty = true;
   $('snapVal').textContent = hit[1];
@@ -2204,7 +2206,9 @@ $('snapBtn').addEventListener('click', (e) => {
   e.stopPropagation();
   const m = $('snapMenu');
   if (!m.hidden) { closeSnapMenu(); return; }
-  m.innerHTML = SNAPS.map(([v, label]) => `<button data-snap="${v}" class="${v === view.snap ? 'on' : ''}" role="menuitemradio" aria-checked="${v === view.snap}">${label}</button>`).join('');
+  const item = ([v, label]) => `<button data-snap="${v}" class="${v === view.snap ? 'on' : ''}" role="menuitemradio" aria-checked="${v === view.snap}">${label}</button>`;
+  // 今までの表の下に横線、その下に 3 連符（1/6・1/12）
+  m.innerHTML = SNAPS.map(item).join('') + '<hr class="snap-sep" role="separator">' + SNAPS3.map(item).join('');
   m.hidden = false;
   const r = $('snapBtn').getBoundingClientRect();
   const w = m.offsetWidth;
@@ -4803,7 +4807,7 @@ const TOUR_STEPS = [
   { title: '再生', text: '▶ で再生、一時停止ボタン（縦 2 本線）で一時停止、■ で停止です。再生中は黄色い線が今の位置を示します。横の数字は時間と拍、虹色のつまみは再生速度です。', target: () => visibleRect($('transport')) || visibleRect($('topbar')) },
   { title: '音楽と再生の旗', text: '赤い旗は音楽が始まる位置、緑の旗は再生を始める位置です。どちらも横にドラッグして動かせます。上の目盛りをタップしても、再生を始める位置を変えられます。', target: () => viewPart('flags') },
   { title: 'テンポ・拍子・音量', text: 'トラックの下の段をタップすると、テンポ・拍子・音楽の音量を変えられます。印は長押ししてからドラッグで動かせます。大きな拍子の数字をタップすると、その場で書きかえられます。', target: () => viewPart('tempo') },
-  { title: 'スナップ', text: 'ブロックを置く・動かすときの目盛りの細かさです。1 拍から 1/32 拍まで選べます。', target: () => visibleRect($('snapBtn')) },
+  { title: 'スナップ', text: 'ブロックを置く・動かすときの目盛りの細かさです。1 拍から 1/32 拍までと、3 連符の 1/6・1/12 拍を選べます。', target: () => visibleRect($('snapBtn')) },
   { title: 'メニュー', text: '保存・開く・音楽を選ぶ・音声のみ書き出す・動画で書き出す・トラックの数・プレゼンテーション・プレイモードなどはここです。このチュートリアルも、ここからもう一度見られます。', target: () => visibleRect($('menuBtn')) },
   { title: '設定', text: 'ミニゲームの声の言語、テーマの色、背景の画像、画面の言語などを変えられます。', target: () => visibleRect($('settingsBtn')) },
   { title: '準備完了！', text: '作ったリミックスは自動で端末に保存されます。RHRE fresh で開ける .rhref にも保存できます。次は、実際にリミックスを 1 つ作ってみましょう！' },

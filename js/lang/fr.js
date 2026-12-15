@@ -206,7 +206,7 @@ export default {
     "Tempo, time signature, volume": "Tempo, signature rythmique, volume",
     "Tap the row under the tracks to change tempo, time signature or music volume. Long-press a marker, then drag to move it. Tap the big time-signature numbers to edit them in place.": "Touchez la rangée sous les pistes pour changer le tempo, la signature rythmique ou le volume de la musique. Appuyez longuement sur un marqueur puis faites-le glisser pour le déplacer. Touchez les grands chiffres de la signature rythmique pour les modifier directement.",
     "Snap": "Snap",
-    "How finely blocks snap when placing or moving: from 1 beat down to 1/32.": "La finesse d'alignement des blocs quand vous les placez ou déplacez : de 1 temps à 1/32.",
+    "How finely blocks snap when placing or moving: from 1 beat down to 1/32, plus the triplet steps 1/6 and 1/12.": "La finesse d'alignement des blocs quand vous les placez ou déplacez : de 1 temps à 1/32, plus les triolets 1/6 et 1/12.",
     "Menu": "Menu",
     "Save, open, choose music, export audio only, export video, track count, presentation and play mode live here. You can replay this tutorial from here too.": "Enregistrer, ouvrir, choisir la musique, exporter l'audio seul, exporter une vidéo, nombre de pistes, mode présentation et mode jeu se trouvent ici. Vous pouvez aussi relancer ce tutoriel d'ici.",
     "Settings": "Paramètres",
@@ -934,7 +934,7 @@ export default {
   <li>Boutons aux extrémités des pistes : « » défilent vite (maintenez pour continuer), |◀ revient au temps 0 (la position de lecture aussi).</li>
   <li>Touchez la règle en haut pour déplacer le début de lecture (drapeau vert).</li>
   <li>Faites glisser sur le côté le drapeau rouge (début de la musique) et le drapeau vert (début de lecture) pour les déplacer.</li>
-  <li>Snap : choisissez le pas de placement et de déplacement (de 1 à 1/32).</li>
+  <li>Snap : choisissez le pas de placement et de déplacement (de 1 à 1/32). Sous la ligne se trouvent les triolets 1/6 et 1/12.</li>
   <li>Vitesse de lecture : faites glisser le curseur arc-en-ciel à droite de l'affichage du temps (double toucher pour revenir à 1.0).</li>
   <li>Métronome : activez-le ou désactivez-le avec son bouton dans la barre du haut. Play-Yan saute tant qu'il est activé (vous pouvez le masquer dans « Éditeur » des paramètres).</li>
   <li>Liste des jeux : « Choisir un jeu » en haut à gauche la masque ou l'affiche. Faites glisser la poignée de la bordure pour changer sa hauteur.</li>

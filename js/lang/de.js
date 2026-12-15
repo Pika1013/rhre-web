@@ -206,7 +206,7 @@ export default {
     "Tempo, time signature, volume": "Tempo, Taktart, Lautstärke",
     "Tap the row under the tracks to change tempo, time signature or music volume. Long-press a marker, then drag to move it. Tap the big time-signature numbers to edit them in place.": "Tippe auf die Zeile unter den Spuren, um Tempo, Taktart oder Musiklautstärke zu ändern. Halte eine Markierung gedrückt und zieh sie, um sie zu verschieben. Tippe auf die großen Ziffern der Taktart, um sie direkt zu ändern.",
     "Snap": "Snap",
-    "How finely blocks snap when placing or moving: from 1 beat down to 1/32.": "Wie fein Blöcke beim Platzieren oder Verschieben einrasten: von 1 Schlag bis 1/32.",
+    "How finely blocks snap when placing or moving: from 1 beat down to 1/32, plus the triplet steps 1/6 and 1/12.": "Wie fein Blöcke beim Platzieren oder Verschieben einrasten: von 1 Schlag bis 1/32, dazu die Triolen 1/6 und 1/12.",
     "Menu": "Menü",
     "Save, open, choose music, export audio only, export video, track count, presentation and play mode live here. You can replay this tutorial from here too.": "Speichern, Öffnen, Musik wählen, Nur Audio exportieren, Video exportieren, Spuranzahl, Präsentations- und Spielmodus findest du hier. Auch dieses Tutorial kannst du hier erneut starten.",
     "Settings": "Einstellungen",
@@ -934,7 +934,7 @@ export default {
   <li>Knöpfe am linken und rechten Rand der Spuren: « » scrollen schnell (gedrückt halten zum Weiterscrollen), |◀ springt zurück zu Schlag 0 (auch die Wiedergabeposition).</li>
   <li>Tippe oben auf das Lineal, um den Wiedergabestart (grüne Flagge) zu verschieben.</li>
   <li>Die rote Flagge (Musikstart) und die grüne Flagge (Wiedergabestart) lassen sich seitlich ziehen.</li>
-  <li>Snap: wähle den Abstand zum Platzieren und Verschieben (1 bis 1/32).</li>
+  <li>Snap: wähle den Abstand zum Platzieren und Verschieben (1 bis 1/32). Unter der Linie stehen die Triolen 1/6 und 1/12.</li>
   <li>Wiedergabegeschwindigkeit: zieh den Regenbogen-Regler rechts neben der Zeitanzeige (doppelt tippen für 1.0).</li>
   <li>Metronom: mit seinem Knopf in der oberen Leiste ein-/ausschalten. Solange es an ist, hüpft Play-Yan (ausblendbar unter „Editor“ in den Einstellungen).</li>
   <li>Spieleliste: „Spiel wählen“ oben links blendet sie ein oder aus. Zieh den Griff am Rand, um ihre Höhe zu ändern.</li>

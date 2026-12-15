@@ -206,7 +206,7 @@ export default {
     "Tempo, time signature, volume": "템포, 박자표, 음량",
     "Tap the row under the tracks to change tempo, time signature or music volume. Long-press a marker, then drag to move it. Tap the big time-signature numbers to edit them in place.": "트랙 아래 줄을 탭하면 템포, 박자표, 음악 음량을 바꿀 수 있어요. 표시를 길게 누른 뒤 드래그하면 움직여요. 박자표의 큰 숫자를 탭하면 바로 고칠 수 있어요.",
     "Snap": "Snap",
-    "How finely blocks snap when placing or moving: from 1 beat down to 1/32.": "블록을 놓거나 움직일 때의 간격: 1박부터 1/32까지.",
+    "How finely blocks snap when placing or moving: from 1 beat down to 1/32, plus the triplet steps 1/6 and 1/12.": "블록을 놓거나 움직일 때의 간격: 1박부터 1/32까지, 그리고 셋잇단음표의 1/6·1/12.",
     "Menu": "메뉴",
     "Save, open, choose music, export audio only, export video, track count, presentation and play mode live here. You can replay this tutorial from here too.": "저장, 열기, 음악 선택, 오디오만 내보내기, 동영상 내보내기, 트랙 수, 프레젠테이션 모드, 플레이 모드가 여기 있어요. 이 튜토리얼도 여기서 다시 볼 수 있어요.",
     "Settings": "설정",
@@ -934,7 +934,7 @@ export default {
   <li>트랙 좌우 끝의 버튼: « »로 빠르게 이동(누르고 있으면 계속 스크롤), |◀로 0박으로 돌아가기(재생 위치도 함께)</li>
   <li>위쪽 눈금자를 탭: 재생 시작 위치(초록 깃발)를 이동</li>
   <li>빨간 깃발(음악 시작)과 초록 깃발(재생 시작)은 옆으로 드래그해서 움직일 수 있어요</li>
-  <li>Snap: 놓기·움직이기 간격(1~1/32)을 골라요</li>
+  <li>Snap: 놓기·움직이기 간격(1~1/32)을 골라요. 가로선 아래는 셋잇단음표의 1/6·1/12예요</li>
   <li>재생 속도: 시간 표시 오른쪽의 무지개색 손잡이를 옆으로 드래그(두 번 탭하면 1.0으로)</li>
   <li>메트로놈: 위쪽 바의 버튼으로 켜기/끄기. 켜 두면 Play-Yan이 뛰어요(설정의 "편집 화면"에서 끌 수 있어요)</li>
   <li>게임 목록: 왼쪽 위의 "게임 선택"으로 숨기기/보이기. 경계의 손잡이를 드래그하면 높이를 바꿀 수 있어요</li>

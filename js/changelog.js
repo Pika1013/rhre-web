@@ -4,6 +4,30 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.33.0', date: '2026-12-15',
+    ja: [
+      "スナップ（置く・動かす間隔）に、3 連符の 1/6 と 1/12 を足しました。スナップの表の横線の下にあります。",
+    ],
+    en: [
+      "Added the triplet steps 1/6 and 1/12 to Snap (the step for placing and moving). You can find them below the line in the Snap menu.",
+    ],
+    'zh-Hant': [
+      "Snap（放置、移動的間隔）新增了三連音的 1/6 和 1/12，在 Snap 選單的橫線下方。",
+    ],
+    ko: [
+      "Snap(놓기·움직이기 간격)에 셋잇단음표의 1/6과 1/12를 추가했어요. Snap 메뉴의 가로선 아래에 있어요.",
+    ],
+    es: [
+      "Se añadieron los tresillos 1/6 y 1/12 a Snap (el paso para colocar y mover). Están debajo de la línea en el menú de Snap.",
+    ],
+    fr: [
+      "Ajout des triolets 1/6 et 1/12 dans Snap (le pas de placement et de déplacement). Ils se trouvent sous la ligne du menu Snap.",
+    ],
+    de: [
+      "Snap (der Abstand zum Platzieren und Verschieben) hat jetzt auch die Triolen 1/6 und 1/12. Sie stehen im Snap-Menü unter der Linie.",
+    ],
+  },
+  {
     v: '1.32.0', date: '2026-12-14',
     ja: [
       "パソコンの Chrome・Edge・Brave など（Chromium を使ったブラウザ）で、みんなで編集のチャットを別の小さなウィンドウに出せるようにしました。チャットの「常識の範囲内で！」の右のボタンを押してください。ほかのウィンドウより上に出るので、編集しながら読めます。閉じると元の場所に戻ります。",

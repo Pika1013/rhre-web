@@ -1160,6 +1160,9 @@
   }
   .popover button { height: 38px; min-width: 56px; border-radius: 5px; border: 0; background: var(--btn); font-weight: 800; font-size: 16px; }
   .popover button.on { background: #ffe14d; color: #1a1a1a; }
+  /* スナップの表と 3 連符（1/6・1/12）の間の横線 */
+  .popover .snap-sep { grid-column: 1 / -1; width: 100%; height: 0; margin: 2px 0; border: 0; border-top: 1px solid #5a5a5a; }
+  :root[data-theme="light"] .popover .snap-sep { border-top-color: #c3c9d1; }
 
   @media (max-height: 460px) {
     :root { --btn-size: 32px; }
@@ -1912,7 +1915,7 @@
       <li>トラックの左右の端のボタン：« » で速く移動（押し続けると流れ続ける）、|◀ で 0 拍目に戻る（再生位置も 0 拍目に）</li>
       <li>上の目盛りをタップ：再生開始位置（緑の旗）を移動</li>
       <li>赤い旗（音楽開始）と緑の旗（再生開始）は、横にドラッグして動かせます</li>
-      <li>Snap：置く・動かす間隔（1〜1/32）を選ぶ</li>
+      <li>Snap：置く・動かす間隔（1〜1/32）を選ぶ。横線の下は 3 連符の 1/6・1/12</li>
       <li>再生速度：時間の表示の右にある虹色のつまみを横にドラッグ（ダブルタップで 1.0 に戻す）</li>
       <li>メトロノーム：上のバーのボタンで入／切。入れている間はプレイやん（Play-Yan）が跳ねます（設定の「編集画面」で消せます）</li>
       <li>ゲーム一覧：左上の「ゲームを選ぶ」で隠す／出す。境目のつまみをドラッグすると高さを変えられます</li>
@@ -1990,7 +1993,7 @@
       <li>Buttons at the left and right edges of the tracks: « » move quickly (hold to keep scrolling), |◀ goes back to beat 0 (the playback position too).</li>
       <li>Tap the beat ruler at the top to move the playback start (green flag).</li>
       <li>Drag the red flag (music start) and the green flag (playback start) sideways to move them.</li>
-      <li>Snap: choose the step for placing and moving (1 to 1/32).</li>
+      <li>Snap: choose the step for placing and moving (1 to 1/32). Below the line are the triplet steps 1/6 and 1/12.</li>
       <li>Playback speed: drag the rainbow slider to the right of the time display (double-tap to reset to 1.0).</li>
       <li>Metronome: turn it on/off with its button on the top bar. Play-Yan jumps while it is on (you can hide it under "Editor" in Settings).</li>
       <li>Game list: "Choose a game" at its top left hides/shows it. Drag the grip on the border to change its height.</li>
@@ -2072,7 +2075,7 @@
 <input type="file" id="customInput" accept="audio/*,.mp3,.ogg,.wav,.m4a,.aac,.flac" multiple hidden>
 <input type="file" id="customZipInput" accept=".zip,application/zip" multiple hidden>
 <input type="file" id="customDirInput" webkitdirectory hidden>
-<script type="module" src="js/app.js?v=182"></script>
+<script type="module" src="js/app.js?v=183"></script>
 <!-- アクセス数（GoatCounter：Cookie なし・個人を特定する情報は集めない）。
      更新したときの ?u=… などで別のページに分かれないように、ページ名は場所だけにする -->
 <script>window.goatcounter = { path: function () { return location.pathname || '/'; } };</script>

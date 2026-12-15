@@ -206,7 +206,7 @@ export default {
     "Tempo, time signature, volume": "Tempo, tipo de compás, volumen",
     "Tap the row under the tracks to change tempo, time signature or music volume. Long-press a marker, then drag to move it. Tap the big time-signature numbers to edit them in place.": "Toca la fila bajo las pistas para cambiar el tempo, el tipo de compás o el volumen de la música. Mantén pulsado un marcador y arrástralo para moverlo. Toca los números grandes del tipo de compás para editarlos ahí mismo.",
     "Snap": "Snap",
-    "How finely blocks snap when placing or moving: from 1 beat down to 1/32.": "Lo fino que se ajustan los bloques al colocarlos o moverlos: de 1 pulso hasta 1/32.",
+    "How finely blocks snap when placing or moving: from 1 beat down to 1/32, plus the triplet steps 1/6 and 1/12.": "Lo fino que se ajustan los bloques al colocarlos o moverlos: de 1 pulso hasta 1/32, y los tresillos 1/6 y 1/12.",
     "Menu": "Menú",
     "Save, open, choose music, export audio only, export video, track count, presentation and play mode live here. You can replay this tutorial from here too.": "Guardar, abrir, elegir música, exportar solo audio, exportar vídeo, número de pistas, modo presentación y modo de juego están aquí. También puedes repetir este tutorial desde aquí.",
     "Settings": "Configuración",
@@ -934,7 +934,7 @@ export default {
   <li>Botones en los extremos de las pistas: « » se mueven rápido (mantén pulsado para seguir), |◀ vuelve al pulso 0 (también la posición de reproducción).</li>
   <li>Toca la regla de arriba para mover el inicio de reproducción (bandera verde).</li>
   <li>Arrastra de lado la bandera roja (inicio de la música) y la verde (inicio de reproducción) para moverlas.</li>
-  <li>Snap: elige el paso para colocar y mover (de 1 a 1/32).</li>
+  <li>Snap: elige el paso para colocar y mover (de 1 a 1/32). Debajo de la línea están los tresillos 1/6 y 1/12.</li>
   <li>Velocidad de reproducción: arrastra el control arcoíris a la derecha del tiempo (doble toque para volver a 1.0).</li>
   <li>Metrónomo: actívalo o desactívalo con su botón en la barra superior. Play-Yan salta mientras está activado (puedes ocultarlo en "Editor" de la configuración).</li>
   <li>Lista de juegos: "Elegir juego" en su esquina superior izquierda la oculta o la muestra. Arrastra el asa del borde para cambiar su altura.</li>

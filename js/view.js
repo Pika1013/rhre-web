@@ -720,7 +720,12 @@ export class EditorView {
     // スナップの細かい線：拡大しているほど細かく。縮小して線が詰まるときは 2倍・4倍…の間隔に間引く
     const snap = this.snap > 0 ? this.snap : 0.25;
     let gs = snap;
-    while (gs < 1 && gs * this.ppb < 7) gs *= 2;
+    const n3 = Math.round(1 / snap);
+    if (Math.abs(n3 * snap - 1) < 1e-9 && n3 % 3 === 0) {
+      // 3 連符の目盛り（1/6・1/12。v1.33.0）：間引くときも 3 連符の間隔（1/12 → 1/6 → 1/3）だけにする。それでも詰まれば線を出さない
+      gs = 1;
+      for (let k = 1; k < n3; k++) if (n3 % k === 0 && (n3 / k) % 3 === 0 && (k / n3) * this.ppb >= 7) { gs = k / n3; break; }
+    } else while (gs < 1 && gs * this.ppb < 7) gs *= 2;
     if (gs < 1) this.drawSubLines(g, L, b0, b1, gs, `rgba(${C.gridRGB},0.16)`, `rgba(${C.gridRGB},0.28)`);
 
     // 編集中のキューがある小節だけは、必ずスナップの間隔で線を出す（うっすら色も付ける）。

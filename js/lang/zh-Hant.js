@@ -206,7 +206,7 @@ export default {
     "Tempo, time signature, volume": "速度、拍號、音量",
     "Tap the row under the tracks to change tempo, time signature or music volume. Long-press a marker, then drag to move it. Tap the big time-signature numbers to edit them in place.": "點音軌下方那一欄，可以更改速度、拍號或音樂音量。長按標記後拖曳就能移動。點拍號的大數字可以直接修改。",
     "Snap": "Snap",
-    "How finely blocks snap when placing or moving: from 1 beat down to 1/32.": "放置或移動方塊時的間隔：從 1 拍到 1/32。",
+    "How finely blocks snap when placing or moving: from 1 beat down to 1/32, plus the triplet steps 1/6 and 1/12.": "放置或移動方塊時的間隔：從 1 拍到 1/32，以及三連音的 1/6、1/12。",
     "Menu": "選單",
     "Save, open, choose music, export audio only, export video, track count, presentation and play mode live here. You can replay this tutorial from here too.": "儲存、開啟、選擇音樂、僅匯出音訊、匯出影片、音軌數、展示模式和遊玩模式都在這裡。也可以從這裡重看這份教學。",
     "Settings": "設定",
@@ -934,7 +934,7 @@ export default {
   <li>音軌左右兩端的按鈕：« » 快速移動（按住可持續捲動），|◀ 回到第 0 拍（播放位置也一起）</li>
   <li>點上方的刻度：移動播放開始位置（綠旗）</li>
   <li>紅旗（音樂開始）和綠旗（播放開始）可以左右拖曳移動</li>
-  <li>Snap：選擇放置、移動的間隔（1〜1/32）</li>
+  <li>Snap：選擇放置、移動的間隔（1〜1/32）。橫線下方是三連音的 1/6、1/12</li>
   <li>播放速度：左右拖曳時間顯示右邊的彩虹色旋鈕（點兩下恢復成 1.0）</li>
   <li>節拍器：用上方工具列的按鈕開／關。開啟時 Play-Yan 會跳動（可以在設定的「編輯畫面」關閉）</li>
   <li>遊戲清單：用左上的「選擇遊戲」隱藏／顯示。拖曳分界的把手可以調整高度</li>
