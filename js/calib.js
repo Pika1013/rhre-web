@@ -4,7 +4,7 @@
 // 押した時刻の測り方は、プレイアロングの判定（app.js の paTime）と同じ：押したときの AudioContext の時刻から、
 // ブラウザが知っている出力の遅れ（outputLatency・baseLatency）を引く。なので、ここで出た差をそのまま調整の値にすれば、
 // 同じように押したときの判定のずれが 0 になる。
-import { t } from './i18n.js?v=92';
+import { t } from './i18n.js?v=93';
 
 const BEAT = 0.5; // 1 拍（秒）。テンポ 120
 const LEAD = 1.2; // 開いてから最初の「1」まで（秒）

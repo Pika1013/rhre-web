@@ -4,6 +4,30 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.35.0', date: '2026-12-16',
+    ja: [
+      "スナップに 3 連符の 1/24 を足しました（1/12 の右）。",
+    ],
+    en: [
+      "Added the triplet step 1/24 to Snap (right of 1/12).",
+    ],
+    'zh-Hant': [
+      "Snap 新增了三連音的 1/24（在 1/12 的右邊）。",
+    ],
+    ko: [
+      "Snap에 셋잇단음표의 1/24를 추가했어요(1/12 오른쪽).",
+    ],
+    es: [
+      "Se añadió el tresillo 1/24 a Snap (a la derecha de 1/12).",
+    ],
+    fr: [
+      "Ajout du triolet 1/24 dans Snap (à droite de 1/12).",
+    ],
+    de: [
+      "Snap hat jetzt die Triole 1/24 (rechts neben 1/12).",
+    ],
+  },
+  {
     v: '1.34.0', date: '2026-12-15',
     ja: [
       "「使用中」タブに、置いてある End Remix とプレイアロングも並ぶようにしました（ミニゲームの後ろ）。押すとその一覧が開き、そのブロックの所へ動きます。",
