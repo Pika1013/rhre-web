@@ -2,14 +2,14 @@ import { loadRemix, loadRemixJSON, emptyRemixJSON, cleanName, isMulti, DEFAULT_D
 import { analyzeTempo, tempoPlan, placeExactPlan, placeFromPosition } from './tempo.js?v=5';
 import { AudioEngine, Player, Previewer, renderWav, renderMix, mixEndSec, detectOnset, rhreMusicLeadIn, stretchedBuffer } from './audio.js?v=31';
 import { customRegistry, gameFromJSON, parseLenientJSON } from './db.js?v=13';
-import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=93';
+import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=94';
 import { EditorView, fmtTime, LABELS, applyTheme, FONT, setCanvasFont, loadIcon, TEX_SIZE_KEY, texSizeOf } from './view.js?v=54';
 import { makeZip, readZip } from './zip.js?v=6';
 import { PLAYALONG_GAME_ID, PlayalongJudge, WINDOW } from './playalong.js?v=4';
-import { openCalibration } from './calib.js?v=12';
-import { openTapBeats, alignLabel } from './tapbeats.js?v=9';
+import { openCalibration } from './calib.js?v=13';
+import { openTapBeats, alignLabel } from './tapbeats.js?v=10';
 import { canRenderFast, canRecord, renderVideoFast, recordVideoRealtime, makeVideoPreview } from './video.js?v=12';
-import { CHANGELOG } from './changelog.js?v=90';
+import { CHANGELOG } from './changelog.js?v=91';
 import { GAME_NAMES_JA } from './gamenames.js?v=2';
 import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=13';
 import { SongShare, songHash, canShareSongs } from './songshare.js?v=2';
@@ -19,7 +19,7 @@ import { DISPLAY_GAME_ID, DISPLAY_TYPE, DISPLAY_KEY, displayOf } from './gamedis
 // みんなで編集のリンク（?room=合言葉）で開いたときの合言葉。iPhone の「ホーム画面に追加」の案内にも出す
 const LINK_ROOM = (() => { const c = cleanRoomCode(new URLSearchParams(location.search).get('room')); return isRoomCode(c) ? c : ''; })();
 
-const VERSION = '1.35.0';
+const VERSION = '1.36.0';
 const t2 = t; // ループの変数名 t と重ならないように
 const CUSTOM_GAME_ID = 'custom_web';
 // チャットを別のウィンドウに出している間（chatPip）は、そのウィンドウの中の要素も探す
@@ -1917,7 +1917,21 @@ function confirmBox(title, msg, okLabel, fn, onCancel, altLabel) {
   confirmCancelAction = altLabel ? null : onCancel || null;
   $('confirmModal').hidden = false;
 }
-function closeConfirm() { $('confirmModal').hidden = true; confirmAction = null; confirmAltAction = null; confirmCancelAction = null; }
+function closeConfirm() { $('confirmModal').hidden = true; confirmAction = null; confirmAltAction = null; confirmCancelAction = null; confirmBack(); }
+// 確かめの画面を、別のウィンドウに出したチャットの中に出す（閉じたら元に戻す）
+let confirmHome = null;
+function confirmToPip() {
+  const el = $('confirmModal');
+  if (!chatPip || !el || confirmHome) return;
+  confirmHome = { el, parent: el.parentNode, next: el.nextSibling };
+  chatPip.document.body.appendChild(el);
+}
+function confirmBack() {
+  const h = confirmHome;
+  if (!h) return;
+  confirmHome = null;
+  h.parent.insertBefore(h.el, h.next && h.next.parentNode === h.parent ? h.next : null);
+}
 $('confirmOk').addEventListener('click', () => { const f = confirmAction; closeConfirm(); f?.(); });
 $('confirmAlt').addEventListener('click', () => { const f = confirmAltAction; closeConfirm(); f?.(); });
 $('confirmCancel').addEventListener('click', () => { const f = confirmCancelAction; closeConfirm(); f?.(); });
@@ -6748,61 +6762,99 @@ function roomStartAt(beat, at) {
 
 // ---- 入りたい人（部屋を作った人の画面の上に出す）
 function renderKnocks() {
-  const box = $('knockBox');
-  box.textContent = '';
   // 入った人（「許可なしで入れる」をオンにして入れた人など）は消す
   room.knocks = room.knocks.filter((k) => Date.now() - k.at < 120000 && !room.members.some((m) => m.id === k.id));
   room.asks = room.asks.filter((a) => Date.now() - a.at < 120000 && room.members.some((m) => m.id === a.id));
+  const host = !!room.you?.host;
   // 許可待ちの画像：確認のウィンドウを開いている間と、管理者の操作で「知らせる」をオフにしたときは出さない
-  const imgWait = $('imgOkModal').hidden && settings.roomImgNotify !== false ? roomImgOpen().length : 0;
-  if ((!room.knocks.length && !room.asks.length && !imgWait) || !room.you?.host) { box.hidden = true; return; }
-  box.hidden = false;
-  // 許可待ちの画像（v1.30.0）：押すと確認のウィンドウ
-  if (imgWait) {
-    const row = document.createElement('div');
-    row.className = 'knock';
+  const imgNotify = host && settings.roomImgNotify !== false;
+  const imgWait = imgNotify && $('imgOkModal').hidden ? roomImgOpen().length : 0;
+  knockChimeCheck(host, imgNotify);
+  const show = host && !!(room.knocks.length || room.asks.length || imgWait);
+  // 編集画面の上の帯と、別のウィンドウに出したチャットの上の帯（v1.36.0）の両方に同じものを出す
+  const boxes = [[document.getElementById('knockBox'), false], [chatPip?.document.getElementById('pipKnocks'), true]];
+  for (const [box, inPip] of boxes) {
+    if (!box) continue;
+    box.textContent = '';
+    box.hidden = !show;
+    if (show) fillKnocks(box, inPip, imgWait);
+  }
+}
+
+function fillKnocks(box, inPip, imgWait) {
+  const row = (text) => {
+    const r = document.createElement('div');
+    r.className = 'knock';
     const p = document.createElement('span');
-    p.textContent = t('画像の許可を待っています（{n} 枚）', { n: imgWait });
-    const see = document.createElement('button');
-    see.className = 'btn primary';
-    see.textContent = t('見る');
-    see.addEventListener('click', openImgOk);
-    row.append(p, see);
-    box.append(row);
+    p.textContent = text;
+    r.append(p);
+    box.append(r);
+    return r;
+  };
+  const btn = (label, primary, fn) => {
+    const b = document.createElement('button');
+    b.className = primary ? 'btn primary' : 'btn';
+    b.textContent = label;
+    b.addEventListener('click', fn);
+    return b;
+  };
+  // 許可待ちの画像（v1.30.0）：押すと確認のウィンドウ。小さなウィンドウでは見にくいので、そちらは数だけ（元の画面の「見る」で開く）
+  if (imgWait) {
+    const r = row(t('画像の許可を待っています（{n} 枚）', { n: imgWait }));
+    if (!inPip) r.append(btn(t('見る'), true, openImgOk));
   }
   // ほかの人からのお願い（部屋を作った人だけができること）
   for (const a of room.asks) {
-    const row = document.createElement('div');
-    row.className = 'knock';
-    const p = document.createElement('span');
-    p.textContent = t('{name}が「{action}」をしたいそうです', { name: a.nick || t('名前なし'), action: t(ASK_LABEL[a.kind]) });
-    const ok = document.createElement('button');
-    ok.className = 'btn primary';
-    ok.textContent = t('許可する');
-    ok.addEventListener('click', () => roomAnswerAsk(a, true));
-    const no = document.createElement('button');
-    no.className = 'btn';
-    no.textContent = t('ことわる');
-    no.addEventListener('click', () => roomAnswerAsk(a, false));
-    row.append(p, ok, no);
-    box.append(row);
+    row(t('{name}が「{action}」をしたいそうです', { name: a.nick || t('名前なし'), action: t(ASK_LABEL[a.kind]) }))
+      .append(btn(t('許可する'), true, () => roomAnswerAsk(a, true)), btn(t('ことわる'), false, () => roomAnswerAsk(a, false)));
   }
   for (const k of room.knocks) {
-    const row = document.createElement('div');
-    row.className = 'knock';
-    const p = document.createElement('span');
-    p.textContent = t('{name}が入りたがっています', { name: k.nick || t('名前なし') });
-    const ok = document.createElement('button');
-    ok.className = 'btn primary';
-    ok.textContent = t('入れる');
-    ok.addEventListener('click', () => roomAnswerKnock(k, true));
-    const no = document.createElement('button');
-    no.className = 'btn';
-    no.textContent = t('ことわる');
-    no.addEventListener('click', () => roomAnswerKnock(k, false));
-    row.append(p, ok, no);
-    box.append(row);
+    row(t('{name}が入りたがっています', { name: k.nick || t('名前なし') }))
+      .append(btn(t('入れる'), true, () => roomAnswerKnock(k, true, false, inPip)), btn(t('ことわる'), false, () => roomAnswerKnock(k, false)));
   }
+}
+
+// 管理者への許可が新しく届いたら、チャットを別のウィンドウに出している間（パソコンだけ）は音で知らせる（v1.36.0。
+// 本人「管理者でポップアップのチャットで他のことやってる時、管理者への許可が気づけない」→「帯と音かな。パソコンでやってる時だけでいいや」）
+let knockSeen = new Set();
+let knockChimeAt = 0;
+let chimeCtx = null;
+function knockChimeCheck(host, imgNotify) {
+  const keys = new Set();
+  if (host) {
+    for (const k of room.knocks) keys.add(`k:${k.id}`);
+    for (const a of room.asks) keys.add(`a:${a.id}:${a.kind}`);
+    if (imgNotify) for (const x of roomImgOpen()) keys.add(`i:${x.k}`);
+  }
+  const fresh = [...keys].some((k) => !knockSeen.has(k));
+  knockSeen = keys;
+  if (fresh && chatPip) playKnockChime();
+}
+function playKnockChime() {
+  const now = Date.now();
+  if (now - knockChimeAt < 1500) return; // 続けて届いたときは 1 回だけ
+  knockChimeAt = now;
+  const ctx = chimeCtx;
+  if (!ctx) return;
+  try {
+    if (ctx.state === 'suspended') ctx.resume();
+    // 「ピンポン」（高い音のあとに低い音）
+    const t0 = ctx.currentTime + 0.02;
+    [[1046.5, 0], [784, 0.16]].forEach(([f, d]) => {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'sine';
+      o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t0 + d);
+      g.gain.exponentialRampToValueAtTime(0.3, t0 + d + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + 0.5);
+      o.connect(g);
+      g.connect(ctx.destination);
+      o.start(t0 + d);
+      o.stop(t0 + d + 0.55);
+    });
+    room.chimes = (room.chimes || 0) + 1; // 試し用の数
+  } catch (e) { console.error('chime', e); }
 }
 
 function roomAnswerAsk(a, ok) {
@@ -6811,10 +6863,11 @@ function roomAnswerAsk(a, ok) {
   renderKnocks();
 }
 
-function roomAnswerKnock(k, ok, noticed) {
-  // 公開の部屋で最初に「入れる」を押すときは、注意を出す
+function roomAnswerKnock(k, ok, noticed, fromPip) {
+  // 公開の部屋で最初に「入れる」を押すときは、注意を出す（別のウィンドウのチャットで押したときは、そのウィンドウに）
   if (ok && room.info.public && !room.admitNoticed && !noticed) {
     confirmBox(t('入れる'), PUBLIC_NOTE(), t('入れる'), () => { room.admitNoticed = true; roomAnswerKnock(k, true, true); });
+    if (fromPip) confirmToPip();
     return;
   }
   room.knocks = room.knocks.filter((x) => x.id !== k.id);
@@ -7436,9 +7489,20 @@ async function openChatPip() {
   chatHome = { parent: chat.parentNode, next: chat.nextSibling };
   chatPip = w;
   chat.classList.add('in-pip');
-  d.body.appendChild(chat);
+  // 管理者への許可の帯（v1.36.0）：チャットの上
+  const kb = d.createElement('div');
+  kb.id = 'pipKnocks';
+  kb.hidden = true;
+  d.body.append(kb, chat);
+  // 許可が届いたときの音（押したときに用意する。ブラウザは、押す前に音を鳴らせない）
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!chimeCtx && AC) chimeCtx = new AC();
+    chimeCtx?.resume();
+  } catch (_) { /* 音なしで続ける */ }
   room.unread = 0;
   renderRoomChat();
+  renderKnocks();
   $('roomChatLog').scrollTop = $('roomChatLog').scrollHeight;
   w.addEventListener('pagehide', chatPipBack, { once: true });
 }
@@ -7447,6 +7511,7 @@ function chatPipBack() {
   const w = chatPip;
   if (!w) return;
   const chat = w.document.getElementById('roomChat');
+  if (confirmHome) closeConfirm(); // ウィンドウの中の確かめは、やめたことにする
   chatPip = null;
   if (chat && chatHome) {
     chat.classList.remove('in-pip');

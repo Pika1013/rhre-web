@@ -4,6 +4,30 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.36.0', date: '2026-12-16',
+    ja: [
+      "みんなで編集：パソコンでチャットを別のウィンドウに出しているとき、管理者には、そのウィンドウの上にも許可を待っているもの（入りたい人・お願い・画像）を出すようにしました。届くと「ピンポン」と鳴ります。入りたい人とお願いは、そのウィンドウで許可できます。",
+    ],
+    en: [
+      "Edit together: when the chat is in a separate window on a computer, the host now also sees things waiting for their OK (people who want to join, requests, images) at the top of that window, with a chime when one arrives. Join requests and other requests can be answered right there.",
+    ],
+    'zh-Hant': [
+      "一起編輯：在電腦上把聊天開在另一個視窗時，房主在那個視窗上方也會看到等待許可的項目（想加入的人、請求、圖片）。收到時會響起「叮咚」聲。想加入的人和請求可以直接在那個視窗許可。",
+    ],
+    ko: [
+      "함께 편집: 컴퓨터에서 채팅을 다른 창에 열어 두었을 때, 방장에게는 그 창 위쪽에도 허락을 기다리는 것(들어오고 싶은 사람·부탁·이미지)이 나오게 했어요. 도착하면 \"딩동\" 소리가 나요. 들어오고 싶은 사람과 부탁은 그 창에서 바로 허락할 수 있어요.",
+    ],
+    es: [
+      "Editar juntos: cuando el chat está en una ventana aparte en el ordenador, el anfitrión ahora también ve arriba de esa ventana lo que espera su permiso (quien quiere entrar, peticiones, imágenes), con un sonido cuando llega. Las solicitudes para entrar y las peticiones se pueden responder ahí mismo.",
+    ],
+    fr: [
+      "Éditer ensemble : quand le chat est dans une fenêtre à part sur ordinateur, l'hôte voit aussi en haut de cette fenêtre ce qui attend son accord (personnes qui veulent entrer, demandes, images), avec un son à chaque arrivée. Les demandes d'entrée et les autres demandes peuvent être traitées directement là.",
+    ],
+    de: [
+      "Gemeinsam bearbeiten: Wenn der Chat am Computer in einem eigenen Fenster ist, sieht der Gastgeber jetzt auch oben in diesem Fenster, was auf seine Erlaubnis wartet (Leute, die rein wollen, Anfragen, Bilder), mit einem Ton, wenn etwas ankommt. Beitrittswünsche und Anfragen lassen sich direkt dort beantworten.",
+    ],
+  },
+  {
     v: '1.35.0', date: '2026-12-16',
     ja: [
       "スナップに 3 連符の 1/24 を足しました（1/12 の右）。",

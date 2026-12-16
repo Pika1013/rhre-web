@@ -745,7 +745,18 @@
   .presenting #roomChat, .pa-playing #roomChat { display: none; }
   /* 別のウィンドウに出したチャット（v1.32.0。パソコンの Chromium の Document Picture-in-Picture）：ウィンドウいっぱいに */
   html.chat-pip, html.chat-pip body { height: 100%; margin: 0; background: #161616; color-scheme: dark; overflow: hidden; }
-  #roomChat.in-pip { position: fixed; inset: 0; width: auto; border: 0; border-radius: 0; background: #161616; font-size: 14px; }
+  html.chat-pip body { display: flex; flex-direction: column; }
+  #roomChat.in-pip { position: relative; inset: auto; flex: 1; min-height: 0; width: auto; border: 0; border-radius: 0; background: #161616; font-size: 14px; }
+  /* 別のウィンドウの上の、管理者への許可の帯（v1.36.0）。狭いので文は折り返し、ボタンはその下の右 */
+  #pipKnocks { flex: none; display: flex; flex-direction: column; gap: 6px; max-height: 55%; overflow-y: auto; padding: 6px; background: #161616; }
+  #pipKnocks[hidden] { display: none; }
+  #pipKnocks .knock {
+    display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px; padding: 7px 8px; border-radius: 8px;
+    background: #262626; border: 2px solid var(--accent, #5fd3ff); font-weight: 700; font-size: 13px; line-height: 1.4; color: #fff; /* ウィンドウはテーマによらず暗いので、帯も暗く */
+  }
+  #pipKnocks .knock span { flex-basis: 100%; min-width: 0; overflow-wrap: anywhere; }
+  #pipKnocks .knock .btn { height: 30px; padding: 0 12px; font-size: 13px; }
+  html.chat-pip .modal .card { width: calc(100% - 24px); box-sizing: border-box; }
   #roomChat.in-pip #roomChatHead { height: 28px; cursor: default; }
   #roomChat.in-pip #roomChatToggle { height: 28px; font-size: 13px; cursor: default; }
   #roomChat.in-pip #roomChatNote { font-size: 12px; }
@@ -1973,7 +1984,7 @@
       <li>「部屋にいる人」の「管理者にする」で、ほかの人に管理者を渡せます。管理者が抜けると、いちばん前からいる人が管理者になり、部屋を作った人（渡したときは渡された人）が戻ってくると、その人が管理者に戻ります</li>
       <li>「部屋を巻き戻す」：部屋の中身は、編集があると 3 分ごとに部屋のサーバーに取っておかれます（新しい 5 個まで）。管理者は、その中から選んで、部屋の中身を全員の分戻せます。戻す前の中身も取っておくので、またあとで戻せます</li>
       <li>開く・サンプル・新規作成（部屋のリミックスが全員の分入れ替わります）、部屋の曲を決める、トラックの数・上下反転は、管理者だけができます。ほかの人が押すと、管理者に許可をお願いできます</li>
-      <li>チャット：部屋に入っている間、編集画面の右下に出ます。部屋の人どうしで短いメッセージを送り合えます（120 文字まで、10 秒に 5 回まで）。「チャット」を押すと畳んだり開いたりできます。部屋にいる人にだけ見え、部屋がなくなると消えます。パソコンの Chrome・Edge・Brave など（Chromium を使ったブラウザ）では、「常識の範囲内で！」の右のボタンで、チャットを別の小さなウィンドウに出せます（ほかのウィンドウより上に出ます。閉じると元の場所に戻ります）</li>
+      <li>チャット：部屋に入っている間、編集画面の右下に出ます。部屋の人どうしで短いメッセージを送り合えます（120 文字まで、10 秒に 5 回まで）。「チャット」を押すと畳んだり開いたりできます。部屋にいる人にだけ見え、部屋がなくなると消えます。パソコンの Chrome・Edge・Brave など（Chromium を使ったブラウザ）では、「常識の範囲内で！」の右のボタンで、チャットを別の小さなウィンドウに出せます（ほかのウィンドウより上に出ます。閉じると元の場所に戻ります）。管理者には、そのウィンドウの上にも許可を待っているもの（入りたい人・お願い・画像）が出て、届くと音が鳴ります（画像は元の画面の「見る」で確かめます）</li>
       <li>全員が抜けると 2 分で、だれも何もしない時間が 2 時間続くと、部屋はなくなります</li>
       <li>チャットやみんなで編集でのやりとりは、使う人どうしの自己責任でお願いします。作者はチャットの中身を見ておらず、やりとりで起きたトラブルの責任は負えません。名前・住所・連絡先など、自分のことが分かる情報は書かないでください。困った人がいたら、部屋を抜けるか、管理者が外してください。</li>
     </ul>
@@ -2050,7 +2061,7 @@
       <li>The host (at first, the person who made the room) can name the room (the name also shows in the list), use "Play together" (starts playback on everyone's device at the same time), remove people, and close the room to new people. Removed people can be let back in with "Restore" under "Removed people". With "Only the host moves the music start" on, other people can't move the music start (red flag), and tempo auto-detect won't move it either.</li>
       <li>"Make host" in "People in the room" hands the host role to someone else. When the host leaves, the person who has been there longest becomes the host, and when the person who made the room (or the person it was handed to) comes back, they become the host again.</li>
       <li>"Rewind the room": while people edit, the room is saved on the room server every 3 minutes (the newest 5 are kept). The host can pick one and take the room back to it for everyone. What it was before is saved too, so you can go back again later.</li>
-      <li>Chat: while you are in a room, it appears at the bottom right of the editor. People in the room can send each other short messages (up to 120 characters, 5 every 10 seconds). Tap "Chat" to fold or open it. Only people in the room see them, and they disappear with the room. In Chrome, Edge, Brave and other Chromium-based browsers on a computer, the button to the right of "Use common sense!" opens the chat in a small separate window (it stays on top of other windows; close it to put the chat back).</li>
+      <li>Chat: while you are in a room, it appears at the bottom right of the editor. People in the room can send each other short messages (up to 120 characters, 5 every 10 seconds). Tap "Chat" to fold or open it. Only people in the room see them, and they disappear with the room. In Chrome, Edge, Brave and other Chromium-based browsers on a computer, the button to the right of "Use common sense!" opens the chat in a small separate window (it stays on top of other windows; close it to put the chat back). If you are the host, things waiting for your OK (people who want to join, requests, images) also show at the top of that window, with a chime when one arrives (check images with "View" on the main screen).</li>
       <li>Open, open sample and new (these replace the room's remix for everyone), choosing the room's song, the number of tracks and flipping tracks can only be done by the host. If someone else tries, they can ask the host for permission.</li>
       <li>A room disappears 2 minutes after everyone leaves, or after 2 hours with no activity.</li>
       <li>Chat and everything else in &quot;Edit together&quot; are at your own risk between users. The author doesn't see chat messages and can't take responsibility for trouble between users. Don't write anything that identifies you, such as your name, address or contact details. If someone causes trouble, leave the room or have the host remove them.</li>
@@ -2075,7 +2086,7 @@
 <input type="file" id="customInput" accept="audio/*,.mp3,.ogg,.wav,.m4a,.aac,.flac" multiple hidden>
 <input type="file" id="customZipInput" accept=".zip,application/zip" multiple hidden>
 <input type="file" id="customDirInput" webkitdirectory hidden>
-<script type="module" src="js/app.js?v=185"></script>
+<script type="module" src="js/app.js?v=186"></script>
 <!-- アクセス数（GoatCounter：Cookie なし・個人を特定する情報は集めない）。
      更新したときの ?u=… などで別のページに分かれないように、ページ名は場所だけにする -->
 <script>window.goatcounter = { path: function () { return location.pathname || '/'; } };</script>
