@@ -536,6 +536,9 @@ export default {
     "Export video": "Video exportieren",
     "What's new": "Neuigkeiten",
     "Updated!": "Aktualisiert!",
+    "Upside down?": "Steht es auf dem Kopf?",
+    "Flip it": "Umdrehen",
+    "Done": "Fertig",
     "See what's new": "Neuigkeiten ansehen",
     "Makes a video from beat 0 to the end, looking like presentation mode (it waits 2 seconds before playback starts).": "Erstellt ein Video von Schlag 0 bis zum Ende, im Stil des Präsentationsmodus (die Wiedergabe startet nach 2 Sekunden).",
     "Size": "Größe",
@@ -1019,6 +1022,7 @@ export default {
 <p><b>Einstellungen (Zahnrad)</b>: wähle links im Menü einen Bereich: Sprache (Sprache der Oberfläche, Spielnamen, Sprache der Minispiele), Darstellung (Designfarben, Schriftart, Hintergrundbild), Editor (Play-Yan mit dem Metronom, gespeicherte Muster als Gruppe platzieren, Bildschirmverzögerung) und Playalong (Timing-Ausgleich, nach Gehör einstellen). Spuranzahl, Tutorial und „Einen Remix machen“ findest du im Menü (≡).</p>
 <p>Noch nicht verfügbar: Pitch Bend, Maßband (Remixe, die so etwas enthalten, lassen sich öffnen, aber ohne Wirkung), Export als MP3 und andere Formate, MIDI-Import.</p>
 <p><b>Wie eine App nutzen</b>: auf dem iPhone in Safari auf Teilen → „Zum Home-Bildschirm“ tippen. Auf Android in Chrome „App installieren“ wählen oder die Android-App von GitHub nutzen. In der App auf dem Startbildschirm und in der Android-App funktionieren Minispiele, die du einmal benutzt hast, auch offline.</p>
+<p><b>Bleibt im Querformat</b>: Auf dem Handy bleibt der Bildschirm im Querformat, auch wenn du das Handy hochkant hältst (zum Beispiel im Liegen). Steht es in der iPhone-App vom Home-Bildschirm auf dem Kopf, tippe auf „Umdrehen“, wenn es erscheint (die Richtung wird gemerkt). Beim Tippen erscheint die Tastatur hochkant, deshalb erscheint auch das Eingabefeld hochkant oben auf dem Bildschirm (mit „Fertig“ geht es zurück). Im Chat erscheint das Eingabefeld direkt über der Tastatur, darüber der bisherige Verlauf.</p>
 <p class="note">Diese Seite zählt Besuche mit GoatCounter. Sie verwendet keine Cookies und sammelt nichts, was dich identifiziert.</p>
 <p class="note">Um zu zählen, wie viele Leute RHRE Web gerade geöffnet haben, verbindet sich die App, solange sie offen ist, mit einem Cloudflare-Server. Sie sendet nur eine zufällige Nummer pro Gerät, niemals deinen Namen.</p>
 <p class="note">„Gemeinsam bearbeiten“ sendet den Inhalt des Raum-Remixes, den gewählten Namen und Chat-Nachrichten an einen Cloudflare-Server. Sie werden 2 Minuten, nachdem alle gegangen sind, gelöscht. Das Lied läuft nie über den Server: Es wird direkt zwischen den Geräten im Raum gesendet, daher können andere deine ungefähre Gegend und deinen Internetanbieter erkennen.</p>

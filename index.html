@@ -75,10 +75,35 @@
     --on: #2d6c9a;
     --danger: #a83232;
     --btn-size: 40px;
+    /* 画面の端の、ボタンを置かない所（iPhone の切り欠き・下のバーなど）。ページを回しているときは、回した向きに合わせて入れ替える */
+    --sa-t: env(safe-area-inset-top, 0px);
+    --sa-r: env(safe-area-inset-right, 0px);
+    --sa-b: env(safe-area-inset-bottom, 0px);
+    --sa-l: env(safe-area-inset-left, 0px);
   }
   [hidden] { display: none !important; }
   html, body { height: 100%; }
+  /* 横向きに固定（v1.39.0）：スマホが縦向きになったら、js/orient.js が html に land-rot と rot90（または rot-90）を付け、
+     ページ全体（body）を 90° 回して横向きのまま見せる。--rw・--rh は本当の画面の幅・高さ */
+  /* position: fixed だと、iPhone のホーム画面のアプリで画面の下（上のバーと同じ高さ）が描かれないので absolute */
+  html.land-rot { overflow: hidden; overscroll-behavior: none; }
+  html.land-rot body {
+    position: absolute; left: 0; top: 0; width: var(--rh); height: var(--rw); transform-origin: 0 0;
+  }
+  html.rot90 body { transform: translateX(var(--rw)) rotate(90deg); }
+  html.rot-90 body { transform: translateY(var(--rh)) rotate(-90deg); }
+  html.land-rot #app { height: 100%; }
+  html.rot90 {
+    --sa-t: env(safe-area-inset-right, 0px); --sa-r: env(safe-area-inset-bottom, 0px);
+    --sa-b: env(safe-area-inset-left, 0px); --sa-l: env(safe-area-inset-top, 0px);
+  }
+  html.rot-90 {
+    --sa-t: env(safe-area-inset-left, 0px); --sa-r: env(safe-area-inset-top, 0px);
+    --sa-b: env(safe-area-inset-right, 0px); --sa-l: env(safe-area-inset-bottom, 0px);
+  }
   body {
+    /* 画面の大きさで見た目を変える所は、ページ（body）の大きさで決める（@container app）。回しているときも横向きの大きさになるように */
+    container: app / size;
     margin: 0;
     background: #1b1b1b;
     color: var(--text);
@@ -96,7 +121,7 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr) auto auto;
-    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
+    padding: var(--sa-t) var(--sa-r) 0 var(--sa-l);
     box-sizing: border-box;
   }
   button { font-family: var(--font); color: var(--text); cursor: pointer; touch-action: manipulation; }
@@ -186,7 +211,7 @@
   #knockBox[hidden] { display: none; }
   /* 新しい機能のお知らせ：メニューのボタンを指す白い吹き出し（位置は app.js の placeFeatureTip）。タップかメニューを開くと消える */
   #featureTip {
-    position: fixed; z-index: 15; max-width: calc(100vw - 24px); box-sizing: border-box; margin: 0; padding: 9px 14px;
+    position: fixed; z-index: 15; max-width: calc(100cqw - 24px); box-sizing: border-box; margin: 0; padding: 9px 14px;
     border: 0; border-radius: 12px; background: #fff; color: #111; font: inherit; font-size: 14px; font-weight: 800; line-height: 1.4;
     text-align: left; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45); cursor: pointer;
   }
@@ -213,7 +238,7 @@
   #roomBody .room-choice-box .room-join { display: flex; gap: 8px; width: 100%; margin-top: 6px; flex-wrap: nowrap; }
   #roomBody .room-code-input { flex: 1; min-width: 0; text-transform: uppercase; letter-spacing: 0.15em; font-weight: 800; }
   #knockBox {
-    position: fixed; top: calc(8px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); z-index: 60;
+    position: fixed; top: calc(8px + var(--sa-t)); left: 50%; transform: translateX(-50%); z-index: 60;
     display: flex; flex-direction: column; gap: 6px; width: min(520px, calc(100% - 24px));
   }
   #knockBox .knock {
@@ -260,7 +285,44 @@
   #noticeText { word-break: auto-phrase; overflow-wrap: anywhere; }
   #noticeBar #noticeDismiss { flex: none; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 5px; display: grid; place-items: center; background: transparent; }
   #noticeBar #noticeDismiss svg { width: 18px; height: 18px; stroke: #fbecc0; stroke-width: 2.6; fill: none; stroke-linecap: round; }
-  #newsList { max-height: min(60vh, 420px); overflow: auto; margin: 4px 0 8px; }
+  /* 横向きに回したのに、スマホの向きが分からないとき（iPhone のホーム画面のアプリ）。js/orient.js・app.js の showFlipBar */
+  #flipBar {
+    position: absolute; left: 50%; top: 8px; transform: translateX(-50%); z-index: 7; display: flex; align-items: center; gap: 8px;
+    padding: 6px 6px 6px 12px; border-radius: 8px; background: #2f2f2f; border: 2px solid #9a9a9a; font-weight: 700; font-size: 14px;
+    white-space: nowrap; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+  }
+  #flipBar button { height: 32px; padding: 0 12px; border-radius: 5px; border: 0; font-weight: 800; font-size: 14px; background: #d8d8d8; color: #1a1a1a; }
+  #flipBar #flipDismiss { width: 32px; padding: 0; display: grid; place-items: center; background: transparent; }
+  #flipBar #flipDismiss svg { width: 18px; height: 18px; stroke: #e6e6e6; stroke-width: 2.6; fill: none; stroke-linecap: round; }
+  /* 回している間に文字を入れるとき（js/orient.js）。キーボードは縦向きで出るので、入力欄も回さず（body の回転を打ち消して）画面の上に出す */
+  #kbPanel { position: fixed; inset: 0; z-index: 300; background: rgba(0, 0, 0, 0.55); }
+  #kbPanel[hidden] { display: none; }
+  html.land-rot #kbPanel { position: absolute; inset: auto; left: 0; top: 0; width: var(--rw); height: var(--rh); transform-origin: 0 0; }
+  html.rot90 #kbPanel { transform: rotate(-90deg) translateX(calc(-1 * var(--rw))); }
+  html.rot-90 #kbPanel { transform: rotate(90deg) translateY(calc(-1 * var(--rh))); }
+  #kbPanel .kb-box {
+    padding: max(10px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) 12px max(12px, env(safe-area-inset-left, 0px));
+    background: var(--panel); border-bottom: 2px solid var(--panel-line); color: var(--text); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  }
+  #kbPanel .kb-label { margin: 0 2px 6px; font-size: 13px; font-weight: 700; color: #a8a8a8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #kbPanel .kb-row { display: flex; align-items: flex-start; gap: 8px; }
+  #kbInput {
+    flex: 1; min-width: 0; min-height: 44px; box-sizing: border-box; padding: 8px 10px; border-radius: 5px; border: 1px solid #555;
+    background: #161616; color: var(--text); font: 700 18px var(--font); resize: none; -webkit-user-select: text; user-select: text;
+  }
+  #kbPanel #kbDone { flex: none; min-height: 44px; }
+  #kbPanel .kb-log { display: none; }
+  /* チャット：会話を上に、入力欄はキーボードのすぐ上（--kb-top・--kb-h は js/orient.js の fitChat が見えている所に合わせる） */
+  #kbPanel.chat .kb-box {
+    position: absolute; left: 0; right: 0; top: var(--kb-top, 0px); height: var(--kb-h, 55%); box-sizing: border-box;
+    display: flex; flex-direction: column; padding-bottom: 8px; border-bottom: 0; box-shadow: none;
+  }
+  #kbPanel.chat .kb-log { display: flex; flex: 1; min-height: 0; flex-direction: column; justify-content: flex-end; margin-bottom: 8px; }
+  #kbPanel.chat #roomChatLog { min-height: 0; max-height: 100%; padding: 0 2px; font-size: 15px; line-height: 1.45; }
+  #kbPanel.chat #roomChatLog .rc-line { padding: 2px 0; }
+  #kbPanel.chat #roomChatLog .rc-time { font-size: 12px; }
+  #kbPanel.chat #roomChatLog .room-dot { width: 9px; height: 9px; }
+  #newsList { max-height: min(60cqh, 420px); overflow: auto; margin: 4px 0 8px; }
   #newsList h3 { margin: 10px 0 4px; font-size: 15px; }
   #newsList h3 small { margin-left: 8px; font-weight: 400; color: #9a9a9a; font-size: 12px; }
   #newsList ul { margin: 0 0 6px; padding-left: 20px; }
@@ -270,17 +332,17 @@
   #list .list-sec { padding: 10px 10px 4px; font-size: 12px; font-weight: 800; color: #8fb3ff; border-top: 1px solid #3a3a3a; margin-top: 4px; }
   #videoPreview { display: grid; place-items: center; margin-top: 8px; }
   #videoPreview:empty { display: none; }
-  #videoPreview canvas { width: auto; height: auto; max-width: min(420px, 100%); max-height: 32vh; border-radius: 6px; background: #000; }
+  #videoPreview canvas { width: auto; height: auto; max-width: min(420px, 100%); max-height: 32cqh; border-radius: 6px; background: #000; }
   /* 動画のオプション：左に見本（横にドラッグで位置、つまむ・ホイールで拡大・縮小）、右に項目（項目だけスクロール） */
   .modal .card.vo-card {
-    width: min(860px, calc(100% - 40px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
-    max-height: calc(100dvh - 28px); overflow: hidden; display: flex; flex-direction: column;
+    width: min(860px, calc(100% - 40px - var(--sa-l) - var(--sa-r)));
+    max-height: calc(100cqh - 28px); overflow: hidden; display: flex; flex-direction: column;
   }
   .vo-body { flex: 1; min-height: 0; display: flex; gap: 16px; }
   .vo-left { flex: 1 1 56%; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
   .vo-right { flex: 1 1 44%; min-width: 0; overflow-y: auto; overscroll-behavior: contain; padding-right: 4px; }
   #voPreview { display: grid; place-items: center; touch-action: none; cursor: ew-resize; user-select: none; -webkit-user-select: none; }
-  #voPreview canvas { display: block; width: 100%; height: auto; max-height: calc(100dvh - 200px); object-fit: contain; border-radius: 6px; background: #000; }
+  #voPreview canvas { display: block; width: 100%; height: auto; max-height: calc(100cqh - 200px); object-fit: contain; border-radius: 6px; background: #000; }
   .vo-seek { display: flex; align-items: center; gap: 8px; }
   .vo-seek input[type=range], .vo-zoom input[type=range] { flex: 1; min-width: 0; height: 30px; margin: 0; accent-color: var(--accent); }
   .vo-seek .range-val { min-width: 64px; }
@@ -296,7 +358,7 @@
   .vo-card .set-item { padding: 6px 0; gap: 10px; }
   .vo-card .set-text label { font-weight: 700; font-size: 14px; }
   .vo-card .row { flex: none; }
-  @media (max-width: 600px) {
+  @container app (max-width: 600px) {
     .vo-body { flex-direction: column; overflow-y: auto; }
     .vo-right { overflow: visible; }
   }
@@ -360,7 +422,7 @@
   #panel {
     position: relative;
     display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); grid-template-rows: minmax(0, 1fr);
-    height: clamp(180px, 36vh, 320px); background: var(--panel); border-top: 2px solid var(--panel-line);
+    height: clamp(180px, 36cqh, 320px); background: var(--panel); border-top: 2px solid var(--panel-line);
   }
   .pane { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
   .pane + .pane { border-left: 2px solid var(--panel-line); }
@@ -419,6 +481,8 @@
     background: #444; color: #fff; font-size: 10px; font-weight: 800; line-height: 14px; text-align: center;
   }
   .item .main { touch-action: pan-y; }
+  /* ページを回しているとき、上下（pan-y）が画面の向きで決まるブラウザでも一覧を指で動かせるように */
+  html.land-rot .item .main { touch-action: manipulation; }
   .field select {
     flex: 1; min-width: 0; height: 40px; border-radius: 5px; border: 1px solid #555; background: #161616; color: var(--text);
     font: 700 16px var(--font); padding: 0 8px;
@@ -427,7 +491,7 @@
   #status {
     display: flex; justify-content: space-between; gap: 12px; align-items: center;
     /* 下の余白はホームバーにかぶらない最小限だけ */
-    padding: 3px max(8px, env(safe-area-inset-left, 0px)) calc(2px + env(safe-area-inset-bottom, 0px) * 0.3);
+    padding: 3px max(8px, var(--sa-l)) calc(2px + var(--sa-b) * 0.3);
     background: #0e0e0e; font-size: 13px; font-weight: 500; min-height: 18px;
   }
   #statusText { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -437,9 +501,9 @@
   #onlineCount::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; background: #3fd16b; vertical-align: 1px; }
 
   .modal { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(0, 0, 0, 0.55); }
-  .modal .card { max-height: 84vh; max-height: 84dvh; overflow-y: auto; }
+  .modal .card { max-height: 84cqh; overflow-y: auto; }
   /* キーボードが出ている間：ウィンドウを見えている所に収める（top・height は app.js でキーボードの上の高さに合わせる） */
-  .modal.kb-up .card { max-height: calc(100% - 8px); }
+  .modal.kb-up .card { max-height: calc(100% - 8px); max-width: calc(100% - 8px); }
   .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
   .row.tight { margin-top: 4px; }
   /* 自動検出の強さ（1〜5） */
@@ -477,8 +541,8 @@
   .range-val { min-width: 42px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
   /* 設定の画面：左に項目のメニュー、右に中身（中身だけスクロール） */
   .modal .card.settings-card {
-    width: min(760px, calc(100% - 40px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
-    height: min(560px, calc(100dvh - 28px)); max-height: none; overflow: hidden; display: flex; flex-direction: column;
+    width: min(760px, calc(100% - 40px - var(--sa-l) - var(--sa-r)));
+    height: min(560px, calc(100cqh - 28px)); max-height: none; overflow: hidden; display: flex; flex-direction: column;
   }
   .settings-card h2 { flex: none; }
   .set-body { flex: 1; min-height: 0; display: flex; margin: 4px -18px -16px; border-top: 1px solid rgba(128, 128, 128, 0.3); }
@@ -520,7 +584,7 @@
   .switch input:checked + span::after { transform: translateX(22px); }
   .switch input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
   /* 幅がとても狭いときは、項目のメニューを上に横並び */
-  @media (max-width: 560px) {
+  @container app (max-width: 560px) {
     .set-body { flex-direction: column; }
     .set-nav { flex: none; flex-direction: row; overflow-x: auto; overflow-y: hidden; padding: 6px 8px; border-right: 0; border-bottom: 1px solid rgba(128, 128, 128, 0.3); }
     .set-tab { min-height: 36px; white-space: nowrap; }
@@ -536,7 +600,7 @@
   .gate-ios #gate, .gate-android #gate {
     position: fixed; inset: 0; z-index: 19; display: flex; flex-direction: column; align-items: center; justify-content: safe center;
     gap: 12px; overflow-y: auto; box-sizing: border-box; text-align: center; background: #1b1b1b; color: var(--text);
-    padding: max(24px, env(safe-area-inset-top)) 22px max(24px, env(safe-area-inset-bottom));
+    padding: max(24px, var(--sa-t)) 22px max(24px, var(--sa-b));
   }
   #gate .g-icon { width: 76px; height: 76px; border-radius: 18px; flex: none; }
   #gate h1 { margin: 0; font-size: 21px; line-height: 1.35; }
@@ -560,7 +624,7 @@
   .pat-icon-label { flex: none; font-weight: 700; }
   .pat-icon-name { flex: 1; min-width: 0; font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pat-icon-row .btn { flex: none; min-height: 36px; font-size: 14px; }
-  .modal .card.icon-card { width: min(640px, calc(100% - 40px)); max-height: calc(100dvh - 28px); overflow: hidden; display: flex; flex-direction: column; }
+  .modal .card.icon-card { width: min(640px, calc(100% - 40px)); max-height: calc(100cqh - 28px); overflow: hidden; display: flex; flex-direction: column; }
   .icon-top { flex: none; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .icon-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
   #iconSearch { flex: 1; min-width: 100px; height: 34px; box-sizing: border-box; padding: 0 10px; border-radius: 6px; border: 1px solid #555; background: #161616; color: var(--text); font: 700 14px var(--font); }
@@ -568,7 +632,7 @@
   .icon-card .row { flex: none; }
   /* 同じグループの版を選ぶ欄（押したアイコンの上に出る。絵文字の肌の色を選ぶ形） */
   #iconPop {
-    position: fixed; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: calc(100vw - 16px); box-sizing: border-box;
+    position: fixed; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: calc(100cqw - 16px); box-sizing: border-box;
     padding: 8px 10px 6px; border-radius: 12px; background: #4a4a4a; border: 1px solid #707070; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
   }
   #iconPop[hidden] { display: none; }
@@ -594,15 +658,15 @@
   }
 
   .desk { display: grid; }
-  @media (min-width: 641px) { #toolbar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } #toolbar::-webkit-scrollbar { display: none; } }
-  @media (max-width: 1000px) {
+  @container app (min-width: 641px) { #toolbar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } #toolbar::-webkit-scrollbar { display: none; } }
+  @container app (max-width: 1000px) {
     .wide { display: none; }
     /* スマホなど：「音程」「音量」は数字の上に小さく載せて幅を詰める（右端の再生ボタンの分） */
     #ctxbar .val { display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
     #ctxbar .val small { display: block; font-size: 9px; font-weight: 700; color: #9cc; }
     #ctxbar .hint:not(.long) { display: none; }
   }
-  @media (max-width: 640px) {
+  @container app (max-width: 640px) {
     #speedCtl { width: 84px; }
     #speedCtl .sp-label { font-size: 9px; }
     #timebox { width: 92px !important; padding: 0 7px; }
@@ -704,7 +768,7 @@
   :root[data-theme="light"] #dispName { background: #fff; border-color: #c3c9d1; }
   /* みんなで編集のチャット：部屋にいる間、編集画面の右下に小さく。半透明の暗い背景。上の「チャット」を押すと畳む・開く */
   #roomChat {
-    position: absolute; right: 6px; bottom: 6px; z-index: 4; width: min(220px, 38vw); box-sizing: border-box;
+    position: absolute; right: 6px; bottom: 6px; z-index: 4; width: min(220px, 38cqw); box-sizing: border-box;
     display: flex; flex-direction: column; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.16);
     background: rgba(18, 18, 18, 0.66); color: #fff; font-size: 12px; line-height: 1.4;
   }
@@ -731,7 +795,7 @@
   }
   #roomChatUnread[hidden] { display: none; }
   #roomChat.collapsed #roomChatBody { display: none; }
-  #roomChatLog { max-height: min(88px, 20vh); overflow-y: auto; overscroll-behavior: contain; padding: 0 8px 4px; }
+  #roomChatLog { max-height: min(88px, 20cqh); overflow-y: auto; overscroll-behavior: contain; padding: 0 8px 4px; }
   #roomChatLog .rc-line { padding: 1px 0; overflow-wrap: anywhere; }
   #roomChatLog .rc-time { margin-right: 4px; font-size: 10px; opacity: 0.55; }
   #roomChatLog .room-dot { width: 7px; height: 7px; margin-right: 3px; vertical-align: 0; }
@@ -771,7 +835,7 @@
   /* 左上の丸い ✕ だけ（文字なし。v1.9.21 で「終わる」の文字を消した） */
   .presenting #presentExit {
     display: flex; align-items: center; justify-content: center; position: fixed; z-index: 30; width: 36px; height: 36px; padding: 0;
-    top: calc(env(safe-area-inset-top, 0px) + 8px); left: calc(env(safe-area-inset-left, 0px) + 8px);
+    top: calc(var(--sa-t) + 8px); left: calc(var(--sa-l) + 8px);
     border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 18px; background: rgba(0, 0, 0, 0.55); color: #fff;
     font: 700 14px var(--font); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
   }
@@ -780,7 +844,7 @@
   #presentCtl { display: none; }
   .presenting #presentCtl {
     display: flex; align-items: center; gap: 4px; position: fixed; z-index: 30; height: 44px; padding: 0 4px;
-    top: calc(env(safe-area-inset-top, 0px) + 4px); right: calc(env(safe-area-inset-right, 0px) + 8px);
+    top: calc(var(--sa-t) + 4px); right: calc(var(--sa-r) + 8px);
     border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 22px; background: rgba(0, 0, 0, 0.55);
     -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
   }
@@ -800,16 +864,16 @@
   .playmode #panel, .playmode #panelToggle { display: none !important; }
   .playmode #playStage {
     display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px;
-    height: clamp(150px, 28vh, 230px); padding: 8px max(10px, env(safe-area-inset-right, 0px)) 8px max(10px, env(safe-area-inset-left, 0px));
+    height: clamp(150px, 28cqh, 230px); padding: 8px max(10px, var(--sa-r)) 8px max(10px, var(--sa-l));
     box-sizing: border-box; background: #121212; border-top: 2px solid var(--panel-line); color: #fff;
     touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
   }
   .playmode #playStage * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   .presenting #playStage { display: none !important; }
   .ps-center { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
-  #psScore { font: 800 clamp(30px, 6vh, 46px) var(--font); color: #19c8ff; line-height: 1; font-variant-numeric: tabular-nums; }
-  #psAces { font: 700 clamp(13px, 2.4vh, 18px) var(--font); color: #eee; }
-  #psBar { position: relative; display: flex; width: min(100%, 520px); height: clamp(22px, 5vh, 40px); margin-top: 4px; }
+  #psScore { font: 800 clamp(30px, 6cqh, 46px) var(--font); color: #19c8ff; line-height: 1; font-variant-numeric: tabular-nums; }
+  #psAces { font: 700 clamp(13px, 2.4cqh, 18px) var(--font); color: #eee; }
+  #psBar { position: relative; display: flex; width: min(100%, 520px); height: clamp(22px, 5cqh, 40px); margin-top: 4px; }
   #psBar .z { height: 100%; }
   #psBar .z.miss { flex: 3; background: #f00; } #psBar .z.barely { flex: 5; background: #ff7300; }
   #psBar .z.good { flex: 8; background: #1fe000; } #psBar .z.ace { flex: 4; background: #ffff00; }
@@ -846,12 +910,11 @@
   }
   #calibStage {
     position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); container-type: size; outline: none;
-    width: min(100vw, 177.78vh); height: min(56.25vw, 100vh);
-    width: min(100vw, 177.78dvh); height: min(56.25vw, 100dvh);
+    width: min(100cqw, 177.78cqh); height: min(56.25cqw, 100cqh);
   }
   #calibX {
     position: absolute; z-index: 2; width: 36px; height: 36px; padding: 0; display: grid; place-items: center; cursor: pointer;
-    top: calc(env(safe-area-inset-top, 0px) + 8px); left: calc(env(safe-area-inset-left, 0px) + 8px);
+    top: calc(var(--sa-t) + 8px); left: calc(var(--sa-l) + 8px);
     border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 50%; background: rgba(0, 0, 0, 0.45);
   }
   #calibX svg { width: 16px; height: 16px; stroke: #fff; stroke-width: 2.6; fill: none; stroke-linecap: round; }
@@ -882,7 +945,7 @@
      下に曲の中の位置のつまみと、再生・直すボタン・大きなタップのボタン（横向きでは右、縦向きでは下いっぱい） */
   #tbModal {
     display: flex; flex-direction: column; z-index: 45; background: #121216; color: #e8e8ee; place-items: stretch;
-    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+    padding: var(--sa-t) var(--sa-r) var(--sa-b) var(--sa-l);
     -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
   }
   #tbModal[hidden] { display: none; }
@@ -914,16 +977,16 @@
   #tbClickWrap { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; padding: 0 4px; min-height: 40px; cursor: pointer; }
   #tbClickWrap input { width: 18px; height: 18px; margin: 0; accent-color: #46d68c; }
   #tbTap {
-    flex: none; width: clamp(130px, 24vw, 240px); min-height: 92px; border: 0; border-radius: 14px; padding: 0; cursor: pointer; touch-action: none;
+    flex: none; width: clamp(130px, 24cqw, 240px); min-height: 92px; border: 0; border-radius: 14px; padding: 0; cursor: pointer; touch-action: none;
     background: #d6457f; color: #fff; font: 800 22px var(--font); box-shadow: 0 5px 0 #8a2350;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
   }
   #tbTap small { font-size: 12px; font-weight: 600; opacity: 0.8; }
   #tbTap.hit { transform: translateY(4px); box-shadow: 0 1px 0 #8a2350; filter: brightness(1.15); }
   @media (pointer: coarse) { #tbTap small { display: none; } }
-  @media (max-aspect-ratio: 1/1) {
+  @container app (max-aspect-ratio: 1/1) {
     #tbBar { flex-direction: column; }
-    #tbTap { width: 100%; min-height: 0; height: clamp(84px, 18vh, 150px); }
+    #tbTap { width: 100%; min-height: 0; height: clamp(84px, 18cqh, 150px); }
   }
   #tbAsk { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; background: rgba(0, 0, 0, 0.6); }
   #tbAsk[hidden] { display: none; }
@@ -937,7 +1000,7 @@
   .img-ok-pic img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
   .img-ok-row.big { flex-wrap: wrap; }
   .img-ok-row.big .img-ok-pic { width: 100%; height: auto; cursor: zoom-out; }
-  .img-ok-row.big .img-ok-pic img { max-height: 60vh; max-height: 60dvh; }
+  .img-ok-row.big .img-ok-pic img { max-height: 60cqh; }
   .img-ok-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
   .img-ok-info b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .img-ok-info span { font-size: 12px; opacity: 0.75; }
@@ -958,8 +1021,8 @@
   #editKeysRows .plus { color: #9a9a9a; font-size: 12px; margin: 0 1px; }
   #editKeysRows .or { color: #9a9a9a; font-size: 12px; margin: 0 2px; }
   #editKeysNote { font-size: 12px !important; }
-  #psDpad { width: clamp(108px, 22vh, 150px); aspect-ratio: 1; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); }
-  #psAB { position: relative; width: clamp(118px, 25vh, 170px); aspect-ratio: 1.2; }
+  #psDpad { width: clamp(108px, 22cqh, 150px); aspect-ratio: 1; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); }
+  #psAB { position: relative; width: clamp(118px, 25cqh, 170px); aspect-ratio: 1.2; }
   #psDpad.off, #psAB .off { visibility: hidden; }
   .pkey {
     border: 2px solid rgba(255, 255, 255, 0.3); background: #2e3238; color: #fff; touch-action: none; padding: 0;
@@ -981,17 +1044,17 @@
     display: block; position: relative; align-self: stretch; min-width: 0; margin-top: -8px; margin-bottom: -8px;
     background: rgba(0, 188, 103, 0.8); touch-action: none; overflow: hidden; cursor: pointer;
   }
-  .playmode #playStage.touch.side-right #psTouch { margin-right: calc(-1 * max(10px, env(safe-area-inset-right, 0px))); }
-  .playmode #playStage.touch.side-left #psTouch { margin-left: calc(-1 * max(10px, env(safe-area-inset-left, 0px))); }
+  .playmode #playStage.touch.side-right #psTouch { margin-right: calc(-1 * max(10px, var(--sa-r))); }
+  .playmode #playStage.touch.side-left #psTouch { margin-left: calc(-1 * max(10px, var(--sa-l))); }
   #psTouch canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   /* プレイモードの段の左上：やめるボタンと、タッチの枠を左右に動かすボタン */
   .playmode #playStage { position: relative; }
-  #psTabs { position: absolute; bottom: 100%; left: max(6px, env(safe-area-inset-left, 0px)); z-index: 7; display: flex; gap: 4px; }
+  #psTabs { position: absolute; bottom: 100%; left: max(6px, var(--sa-l)); z-index: 7; display: flex; gap: 4px; }
   #psTabs #psNight.on { background: #2b2350; border-color: #7a68e0; color: #fff; }
   /* プレイモードで再生中は、トラックの部分を触れない（上のバーと下の操作は触れる） */
   .pa-playing #view { pointer-events: none; }
   /* 枠が左のときは、十字が枠の真上に来るので、タブは右へ */
-  .playmode #playStage.touch.side-left #psTabs { left: auto; right: max(6px, env(safe-area-inset-right, 0px)); }
+  .playmode #playStage.touch.side-left #psTabs { left: auto; right: max(6px, var(--sa-r)); }
   /* ナイトモード：トラックを真っ黒に（上のメニューと下の操作は見える）。ミスしたときだけ一瞬透ける */
   #nightCover { display: none; position: absolute; inset: 0; z-index: 4; background: #000; place-items: center; }
   .playmode.night #nightCover { display: grid; }
@@ -1001,7 +1064,7 @@
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 8; background: transparent; pointer-events: none;
     text-shadow: 0 0 3px #000, 0 0 2px #000, 1px 1px 0 #000;
   }
-  #nightText { padding: 0 16px; color: #ececec; font: 800 clamp(13px, 2.6vw, 22px) var(--font); letter-spacing: 0.04em; text-align: center; }
+  #nightText { padding: 0 16px; color: #ececec; font: 800 clamp(13px, 2.6cqw, 22px) var(--font); letter-spacing: 0.04em; text-align: center; }
   #psTabs button {
     height: 24px; padding: 0 10px;
     border: 1px solid #555; border-bottom: 0; border-radius: 6px 6px 0 0; background: #303030; color: #cfcfcf; font: 700 11px var(--font);
@@ -1012,18 +1075,18 @@
   /* パーフェクトチャレンジ（RHRE fresh と同じ）：P のマークと「めざせ パーフェクト!」。再生中は文字が点滅する */
   #psPerfect { align-self: flex-start; display: flex; align-items: center; gap: 6px; }
   #psPerfect[hidden] { display: none; }
-  .pf-icon { position: relative; flex: none; width: clamp(22px, 5vh, 34px); aspect-ratio: 1; }
+  .pf-icon { position: relative; flex: none; width: clamp(22px, 5cqh, 34px); aspect-ratio: 1; }
   .pf-icon img { position: absolute; inset: 0; width: 100%; height: 100%; }
   #pfHit { opacity: 0; }
   #psPerfectText {
-    color: #fff; font: 800 clamp(13px, 3vh, 20px) var(--font); white-space: nowrap;
+    color: #fff; font: 800 clamp(13px, 3cqh, 20px) var(--font); white-space: nowrap;
     text-shadow: 1px 1px 0 #000, -1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000, 0 0 2px #000;
   }
   @keyframes pfBlink { 0%, 34.9% { opacity: 0; } 35%, 100% { opacity: 1; } }
   .pa-playing #psPerfectText { animation: pfBlink 1.35s linear infinite; }
   .playmode #playStage.touch #psSide { display: block; }
   /* 縦向き：スコアとズレのバーを上の段に横いっぱい、十字と A・B はその下 */
-  @media (max-width: 640px) {
+  @container app (max-width: 640px) {
     .playmode #playStage { grid-template-columns: 1fr 1fr; grid-template-rows: auto auto; height: auto; row-gap: 8px; }
     .ps-center { grid-column: 1 / -1; grid-row: 1; }
     #psDpad { grid-column: 1; grid-row: 2; justify-self: start; width: 132px; }
@@ -1033,10 +1096,11 @@
   }
   /* スマホではキーボードの説明はいらない */
   @media (pointer: coarse) { #psKeys { display: none; } }
-  /* 横向きだけで使う：スマホを縦にしたら案内を出す */
+  /* 横向きだけで使う：スマホを縦にしたら案内を出す。v1.39.0 からはページを回して横向きのまま見せるので、
+     ページの大きさで見た目を変える仕組み（@container）が無い古いブラウザだけ（js/orient.js が html に old-css を付ける） */
   #rotateHint { display: none; }
   @media (orientation: portrait) and (pointer: coarse) {
-    #rotateHint {
+    html.old-css #rotateHint {
       display: flex; position: fixed; inset: 0; z-index: 55; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
       background: #1b1b1b; color: var(--text); text-align: center; padding: 24px;
     }
@@ -1059,14 +1123,14 @@
   .lp-btns { display: grid; grid-template-columns: repeat(4, minmax(118px, 1fr)); gap: 10px; }
   .lp-btns .btn { min-height: 48px; font-size: 17px; padding: 0 10px; }
   .lp-btns .btn.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
-  @media (max-width: 560px) { .lp-btns { grid-template-columns: repeat(2, minmax(118px, 1fr)); } }
-  @media (max-height: 420px) { .lp-card { gap: 10px; } .lp-card img { width: 52px; height: 52px; } .lp-btns .btn { min-height: 42px; } }
+  @container app (max-width: 560px) { .lp-btns { grid-template-columns: repeat(2, minmax(118px, 1fr)); } }
+  @container app (max-height: 420px) { .lp-card { gap: 10px; } .lp-card img { width: 52px; height: 52px; } .lp-btns .btn { min-height: 42px; } }
   /* 案内画面の言語切り替え */
   .g-lang { align-self: flex-end; border: 1px solid #555; border-radius: 14px; background: none; color: #ccc; font: 700 13px var(--font); padding: 4px 10px; }
   .g-lang option { color: #111; }
   /* 曲の一覧 */
   .song-card { width: min(520px, calc(100% - 32px)); }
-  #songList { display: flex; flex-direction: column; gap: 6px; max-height: 46vh; overflow-y: auto; margin: 6px 0; }
+  #songList { display: flex; flex-direction: column; gap: 6px; max-height: 46cqh; overflow-y: auto; margin: 6px 0; }
   .song-row { display: flex; align-items: center; gap: 6px; background: #262626; border-radius: 8px; padding: 4px 4px 4px 0; }
   .song-row .song-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; border: 0; background: none; color: var(--text); text-align: left; padding: 8px 10px; font: 700 15px var(--font); }
   .song-row .song-main span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1120,7 +1184,7 @@
   }
   #tourHole.center { outline: none; }
   #tourCard {
-    position: fixed; width: min(340px, calc(100vw - 24px)); box-sizing: border-box; padding: 14px 16px 12px; border-radius: 12px;
+    position: fixed; width: min(340px, calc(100cqw - 24px)); box-sizing: border-box; padding: 14px 16px 12px; border-radius: 12px;
     background: #2f2f2f; border: 2px solid #4a4a4a; color: var(--text); box-shadow: 0 10px 40px rgba(0, 0, 0, 0.55);
     transition: left 0.28s ease, top 0.28s ease;
   }
@@ -1147,6 +1211,8 @@
   :root[data-theme="light"] .card { background: #fff; border-color: #c3c9d1; }
   :root[data-theme="light"] .card p, :root[data-theme="light"] .card ul { color: #2b3644; }
   :root[data-theme="light"] .field input, :root[data-theme="light"] .field select, :root[data-theme="light"] #textInput { background: #f4f6f8; color: #1b2430; border-color: #c3c9d1; }
+  :root[data-theme="light"] #kbInput { background: #f4f6f8; color: #1b2430; border-color: #c3c9d1; }
+  :root[data-theme="light"] #kbPanel .kb-label { color: #5a6470; }
   :root[data-theme="light"] .set-item select { background: #f4f6f8; color: #1b2430; border-color: #c3c9d1; }
   :root[data-theme="light"] .set-nav { background: #f1f3f6; }
   :root[data-theme="light"] .set-tab:hover { background: rgba(0, 0, 0, 0.05); }
@@ -1175,8 +1241,8 @@
   .popover .snap-sep { grid-column: 1 / -1; width: 100%; height: 0; margin: 2px 0; border: 0; border-top: 1px solid #5a5a5a; }
   :root[data-theme="light"] .popover .snap-sep { border-top-color: #c3c9d1; }
 
-  @media (max-height: 460px) {
-    :root { --btn-size: 32px; }
+  @container app (max-height: 460px) {
+    body > * { --btn-size: 32px; }
     #toolbar { padding-block: 3px; gap: 4px 8px; }
     #snapBtn { font-size: 14px; padding: 0 8px; }
     #snapBtn span { font-size: 17px; }
@@ -1188,7 +1254,7 @@
     .game { width: 40px; height: 40px; }
     .item .main { padding-block: 4px; font-size: 15px; }
     #ctxbar { padding-block: 3px; min-height: calc(var(--btn-size) + 6px); }
-    #status { font-size: 11px; padding-block: 1px calc(1px + env(safe-area-inset-bottom, 0px) * 0.25); min-height: 0; }
+    #status { font-size: 11px; padding-block: 1px calc(1px + var(--sa-b) * 0.25); min-height: 0; }
     .card { padding: 10px 14px; }
     .card h2 { font-size: 15px; margin-bottom: 4px; }
     .card p { font-size: 13px; margin-bottom: 4px; }
@@ -1202,6 +1268,7 @@
   }
   @media (prefers-reduced-motion: reduce) { .bar > div, #search { transition: none; } }
 </style>
+<script src="js/orient.js?v=6"></script>
 </head>
 <body>
 <div id="gate" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
@@ -1316,13 +1383,14 @@
       </div>
       <div id="roomChatBody">
         <div id="roomChatLog" aria-live="polite"></div>
-        <input id="roomChatInput" type="text" maxlength="120" placeholder="メッセージ（120 文字まで）" enterkeyhint="send" autocomplete="off">
+        <input id="roomChatInput" type="text" maxlength="120" placeholder="メッセージ（120 文字まで）" enterkeyhint="send" autocomplete="off" data-kb-log="roomChatLog">
       </div>
     </div>
     <button id="roomNotice" type="button" hidden><span class="rn-dot" aria-hidden="true"></span><span class="rn-text">公開の部屋が新しくできました</span></button>
     <input id="tsEdit" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" enterkeyhint="done" aria-label="拍子" hidden>
     <div id="updateBar" role="status" hidden><span id="updateText">新しい版があります</span><button id="updateBtn">更新する</button><button id="updateLater" aria-label="あとで">あとで</button></div>
     <div id="newsBar" role="status" hidden><span id="newsText">アップデートしました！</span><button id="newsOpen">内容を確認</button><button id="newsDismiss" aria-label="閉じる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div id="flipBar" role="status" hidden><span>画面が逆さまなら</span><button id="flipBtn">上下を入れ替える</button><button id="flipDismiss" aria-label="閉じる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div id="noticeBar" role="status" hidden><span id="noticeText"></span><button id="noticeDismiss" aria-label="閉じる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <button id="panelToggle" title="ゲーム一覧を隠す／出す" aria-label="ゲーム一覧を隠す／出す" aria-expanded="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg><span>ゲームを選ぶ</span></button>
     <div id="loading">
@@ -1397,6 +1465,8 @@
     <input type="file" id="songInput" accept="audio/*,.mp3,.ogg,.wav,.m4a,.aac,.flac" multiple hidden>
   </div>
 </div>
+<!-- 回している間に文字を入れるときの縦向きの入力欄（js/orient.js）。body の直接の子にする（回転を打ち消す位置の計算のため） -->
+<div id="kbPanel" hidden><div class="kb-box"><div class="kb-label"></div><div class="kb-log"></div><div class="kb-row"><button id="kbDone" class="btn primary" type="button">完了</button></div></div></div>
 <div class="modal" id="tempoAskModal" hidden>
   <div class="card">
     <h2>曲のテンポ</h2>
@@ -1995,6 +2065,7 @@
     <p><b>設定（歯車）</b>：左のメニューで項目を選びます。「言語」（画面の言語・ゲーム名・ミニゲームの言語）、「見た目」（テーマの色・フォント・背景の画像）、「編集画面」（メトロノームのプレイやん・保存したパターンをまとめて置く・画面の遅れ）、「プレイアロング」（タイミング調整・音を聞いて合わせる）。トラックの数・チュートリアル・「リミックスを作ってみる」はメニュー（≡）から。</p>
     <p>まだできないこと：ピッチベンド、メジャー（入ったリミックスは開けますが、効果はありません）、MP3 などでの書き出し、MIDI の読み込み。</p>
     <p><b>アプリのように使うには</b>：iPhone は Safari の共有ボタン →「ホーム画面に追加」。Android は Chrome の「アプリをインストール」か、GitHub で配っている Android アプリ。ホーム画面に追加したアプリと Android アプリでは、一度使ったミニゲームはネットにつながっていなくても使えます。</p>
+    <p><b>横向きのまま</b>：スマホを縦にしても（寝転んで使うときなど）、画面は横向きのままです。ホーム画面に追加した iPhone のアプリで上下が逆になったときは、出てくる「上下を入れ替える」を押してください（次からはその向きになります）。文字を入れるときはキーボードが縦向きで出るので、入力欄も画面の上に縦向きで出します（「完了」で戻ります）。チャットは、入力欄がキーボードのすぐ上に出て、その上に今までの会話が出ます。</p>
     <p class="note">このサイトは GoatCounter でアクセス数を数えています。Cookie は使わず、個人を特定する情報は集めません。</p>
     <p class="note">今 RHRE Web を開いている人数を数えるため、開いている間は Cloudflare のサーバーにつながります。送るのは端末ごとのランダムな番号だけで、名前などは送りません。</p>
     <p class="note">「みんなで編集」では、部屋のリミックスの中身と、決めた名前、チャットのメッセージを Cloudflare のサーバーに送ります。全員が抜けると 2 分で消えます。曲はサーバーを通さず、部屋の人の端末どうしで直接送ります。そのため、相手にだいたいの地域や回線の会社が分かることがあります。</p>
@@ -2073,6 +2144,7 @@
     <p><b>Settings (gear)</b>: pick a section from the menu on the left: Language (screen language, game names, minigame language), Appearance (theme colors, font, background image), Editor (Play-Yan with the metronome, placing stored patterns as a group, screen delay) and Playalong (timing offsets, calibrate by listening). Number of tracks, Tutorial and "Make a remix" are in the menu (≡).</p>
     <p>Not available yet: pitch bend, tape measure (remixes that contain them open, but they have no effect), MP3 and other export formats, MIDI import.</p>
     <p><b>Use it like an app</b>: on iPhone, tap Share in Safari → "Add to Home Screen". On Android, use "Install app" in Chrome, or the Android app on GitHub. In the Home Screen app and the Android app, minigames you have used once also work offline.</p>
+    <p><b>Stays in landscape</b>: on a phone, the screen stays in landscape even if you turn the phone upright (for example, when lying down). If it is upside down in the iPhone Home Screen app, tap "Flip it" when it appears (it remembers the direction). When you type, the keyboard appears upright, so the text box also appears upright at the top of the screen (tap "Done" to go back). In the chat, the text box appears just above the keyboard, with the conversation above it.</p>
     <p class="note">This site counts visits with GoatCounter. It uses no cookies and collects nothing that identifies you.</p>
     <p class="note">To count how many people have RHRE Web open, the app connects to a Cloudflare server while it is open. It sends only a random number for each device, never your name.</p>
     <p class="note">"Edit together" sends the room's remix, the name you chose and chat messages to a Cloudflare server. They are deleted 2 minutes after everyone leaves. The song never goes through the server: it is sent directly between the devices in the room, so others may be able to tell your rough area and internet provider.</p>
@@ -2090,7 +2162,7 @@
 <input type="file" id="customInput" accept="audio/*,.mp3,.ogg,.wav,.m4a,.aac,.flac" multiple hidden>
 <input type="file" id="customZipInput" accept=".zip,application/zip" multiple hidden>
 <input type="file" id="customDirInput" webkitdirectory hidden>
-<script type="module" src="js/app.js?v=188"></script>
+<script type="module" src="js/app.js?v=191"></script>
 <!-- アクセス数（GoatCounter：Cookie なし・個人を特定する情報は集めない）。
      更新したときの ?u=… などで別のページに分かれないように、ページ名は場所だけにする -->
 <script>window.goatcounter = { path: function () { return location.pathname || '/'; } };</script>

@@ -536,6 +536,9 @@ export default {
     "Export video": "匯出影片",
     "What's new": "更新內容",
     "Updated!": "已更新！",
+    "Upside down?": "畫面上下顛倒了嗎？",
+    "Flip it": "上下翻轉",
+    "Done": "完成",
     "See what's new": "查看更新內容",
     "Makes a video from beat 0 to the end, looking like presentation mode (it waits 2 seconds before playback starts).": "把混音從第 0 拍到最後做成影片，畫面和展示模式相同（先等 2 秒再開始播放）。",
     "Size": "大小",
@@ -1019,6 +1022,7 @@ export default {
 <p><b>設定（齒輪）</b>：在左邊的選單選擇項目：「語言」（介面語言、遊戲名稱、小遊戲語言）、「外觀」（主題顏色、字型、背景圖片）、「編輯畫面」（節拍器的 Play-Yan、將儲存的片段整組放置、畫面延遲）、「Playalong」（時機調整、聽聲音來調整）。音軌數、教學、「動手做混音」在選單（≡）裡。</p>
 <p>目前還不支援：Pitch Bend、量尺（含有這些的混音可以開啟，但沒有效果）、MP3 等格式的匯出、MIDI 匯入。</p>
 <p><b>像 App 一樣使用</b>：iPhone 請用 Safari 的分享按鈕 →「加入主畫面」。Android 請用 Chrome 的「安裝應用程式」，或在 GitHub 下載 Android App。在加到主畫面的 App 和 Android App 中，用過一次的小遊戲在沒有網路時也能使用。</p>
+<p><b>保持橫向</b>：在手機上，即使把手機轉成直向（例如躺著使用時），畫面也會保持橫向。在加到主畫面的 iPhone App 裡上下顛倒時，請按出現的「上下翻轉」（之後會記住這個方向）。輸入文字時鍵盤會以直向出現，所以輸入欄也會以直向顯示在畫面上方（按「完成」即可返回）。聊天時，輸入欄會出現在鍵盤正上方，上面會顯示之前的對話。</p>
 <p class="note">本網站使用 GoatCounter 計算造訪次數。不使用 Cookie，也不收集可識別個人的資訊。</p>
 <p class="note">為了計算目前開著 RHRE Web 的人數，開啟期間會連線到 Cloudflare 的伺服器。只會傳送每台裝置的隨機號碼，不會傳送名字等資訊。</p>
 <p class="note">「一起編輯」會把房間混音的內容、你決定的名字和聊天訊息傳送到 Cloudflare 的伺服器，所有人離開 2 分鐘後就會刪除。歌曲不經過伺服器，而是在房間裡的人的裝置之間直接傳送，因此對方可能會知道你大概的地區和網路業者。</p>

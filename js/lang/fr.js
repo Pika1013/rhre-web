@@ -536,6 +536,9 @@ export default {
     "Export video": "Exporter une vidéo",
     "What's new": "Nouveautés",
     "Updated!": "Mis à jour !",
+    "Upside down?": "À l'envers ?",
+    "Flip it": "Retourner",
+    "Done": "Terminé",
     "See what's new": "Voir les nouveautés",
     "Makes a video from beat 0 to the end, looking like presentation mode (it waits 2 seconds before playback starts).": "Crée une vidéo du temps 0 jusqu'à la fin, avec le même aspect que le mode présentation (2 secondes d'attente avant le début de la lecture).",
     "Size": "Taille",
@@ -1019,6 +1022,7 @@ export default {
 <p><b>Paramètres (engrenage)</b> : choisissez une section dans le menu de gauche : Langue (langue de l'interface, noms des jeux, langue des mini-jeux), Apparence (couleurs du thème, police, image de fond), Éditeur (Play-Yan avec le métronome, placer les motifs enregistrés en groupe, retard de l'écran) et Playalong (décalages, réglage à l'oreille). Le nombre de pistes, le tutoriel et « Créer un remix » sont dans le menu (≡).</p>
 <p>Pas encore disponible : pitch bend, mètre ruban (les remix qui en contiennent s'ouvrent, mais sans effet), export en MP3 et autres formats, import MIDI.</p>
 <p><b>L'utiliser comme une app</b> : sur iPhone, touchez Partager dans Safari → « Sur l'écran d'accueil ». Sur Android, utilisez « Installer l'application » dans Chrome, ou l'app Android sur GitHub. Dans l'app de l'écran d'accueil et l'app Android, les mini-jeux déjà utilisés une fois fonctionnent aussi hors ligne.</p>
+<p><b>Toujours à l'horizontale</b> : sur téléphone, l'écran reste à l'horizontale même si vous tenez le téléphone à la verticale (par exemple allongé). Si l'app de l'écran d'accueil de l'iPhone s'affiche à l'envers, touchez « Retourner » quand il apparaît (le sens est mémorisé). Pour écrire, le clavier s'affiche à la verticale ; la zone de texte apparaît donc aussi à la verticale en haut de l'écran (touchez « Terminé » pour revenir). Dans le chat, la zone de texte apparaît juste au-dessus du clavier, avec la conversation au-dessus.</p>
 <p class="note">Ce site compte les visites avec GoatCounter. Il n'utilise pas de cookies et ne collecte rien qui permette de vous identifier.</p>
 <p class="note">Pour compter combien de personnes ont RHRE Web ouvert, l'app se connecte à un serveur Cloudflare tant qu'elle est ouverte. Elle n'envoie qu'un numéro aléatoire par appareil, jamais votre nom.</p>
 <p class="note">« Éditer ensemble » envoie le contenu du remix du salon, le nom choisi et les messages du chat à un serveur Cloudflare. Ils sont supprimés 2 minutes après le départ de tout le monde. La chanson ne passe jamais par le serveur : elle est envoyée directement entre les appareils du salon, donc les autres peuvent connaître votre région approximative et votre fournisseur d'accès.</p>

@@ -550,11 +550,11 @@ const EN = {
 export const LANGS = [
   { code: 'ja', name: '日本語' },
   { code: 'en', name: 'English' },
-  { code: 'zh-Hant', name: '繁體中文', v: 48 },
-  { code: 'ko', name: '한국어', v: 48 },
-  { code: 'es', name: 'Español', v: 48 },
-  { code: 'fr', name: 'Français', v: 48 },
-  { code: 'de', name: 'Deutsch', v: 48 },
+  { code: 'zh-Hant', name: '繁體中文', v: 51 },
+  { code: 'ko', name: '한국어', v: 51 },
+  { code: 'es', name: 'Español', v: 51 },
+  { code: 'fr', name: 'Français', v: 51 },
+  { code: 'de', name: 'Deutsch', v: 51 },
 ];
 const CODES = LANGS.map((l) => l.code);
 export const validLang = (l) => (CODES.includes(l) ? l : null);
@@ -625,7 +625,7 @@ const STATIC_EN = {
   "半分": "Half",
   "数を入れる": "Enter a number",
   "音を聞いて合わせる": "Calibrate by listening",
-  'トラックの上下を反転': 'Flip tracks upside down', '自動検出': 'Auto-detect', '動画で書き出す': 'Export video', '更新内容': "What's new", 'アップデートしました！': 'Updated!', '内容を確認': "See what's new",
+  'トラックの上下を反転': 'Flip tracks upside down', '自動検出': 'Auto-detect', '動画で書き出す': 'Export video', '更新内容': "What's new", 'アップデートしました！': 'Updated!', '内容を確認': "See what's new", '画面が逆さまなら': 'Upside down?', '上下を入れ替える': 'Flip it', '完了': 'Done',
   '0 拍目から最後までを、プレゼンテーションモードと同じ見た目の動画にします（最初に 2 秒待ってから再生）。': 'Makes a video from beat 0 to the end, looking like presentation mode (it waits 2 seconds before playback starts).',
   '大きさ': 'Size', 'なめらかさ': 'Smoothness', '30 コマ／秒': '30 fps', '60 コマ／秒': '60 fps', '書き出す': 'Export', '動画を保存': 'Save video',
   '0拍目に戻る（再生位置も 0 拍目に）': 'Back to beat 0 (also moves the playback start there)',

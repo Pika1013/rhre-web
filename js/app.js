@@ -2,14 +2,14 @@ import { loadRemix, loadRemixJSON, emptyRemixJSON, cleanName, isMulti, DEFAULT_D
 import { analyzeTempo, tempoPlan, placeExactPlan, placeFromPosition, planStart } from './tempo.js?v=6';
 import { AudioEngine, Player, Previewer, renderWav, renderMix, mixEndSec, detectOnset, rhreMusicLeadIn, stretchedBuffer } from './audio.js?v=31';
 import { customRegistry, gameFromJSON, parseLenientJSON } from './db.js?v=13';
-import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=95';
+import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=98';
 import { EditorView, fmtTime, LABELS, applyTheme, FONT, setCanvasFont, loadIcon, TEX_SIZE_KEY, texSizeOf } from './view.js?v=55';
 import { makeZip, readZip } from './zip.js?v=6';
 import { PLAYALONG_GAME_ID, PlayalongJudge, WINDOW } from './playalong.js?v=4';
 import { openCalibration } from './calib.js?v=14';
 import { openTapBeats, alignLabel } from './tapbeats.js?v=12';
 import { canRenderFast, canRecord, renderVideoFast, recordVideoRealtime, makeVideoPreview } from './video.js?v=12';
-import { CHANGELOG } from './changelog.js?v=93';
+import { CHANGELOG } from './changelog.js?v=96';
 import { GAME_NAMES_JA } from './gamenames.js?v=2';
 import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=13';
 import { SongShare, songHash, canShareSongs } from './songshare.js?v=2';
@@ -19,7 +19,7 @@ import { DISPLAY_GAME_ID, DISPLAY_TYPE, DISPLAY_KEY, displayOf } from './gamedis
 // みんなで編集のリンク（?room=合言葉）で開いたときの合言葉。iPhone の「ホーム画面に追加」の案内にも出す
 const LINK_ROOM = (() => { const c = cleanRoomCode(new URLSearchParams(location.search).get('room')); return isRoomCode(c) ? c : ''; })();
 
-const VERSION = '1.38.0';
+const VERSION = '1.39.0';
 const t2 = t; // ループの変数名 t と重ならないように
 const CUSTOM_GAME_ID = 'custom_web';
 // チャットを別のウィンドウに出している間（chatPip）は、そのウィンドウの中の要素も探す
@@ -4691,8 +4691,9 @@ function layoutPlayStage(touch, showDpad = true, showAB = true) {
     return;
   }
   // 枠が右なら A・B、左なら十字を、枠の真上に置く（上のトラックにはみ出す）
-  const inset = side === 'left' ? 'env(safe-area-inset-left, 0px)' : 'env(safe-area-inset-right, 0px)';
-  const boxCol = `calc(35vw - max(10px, ${inset}))`;
+  // 端の余白と幅は、ページを回しているとき（js/orient.js）も横向きの値になるように、--sa-l・--sa-r とページの幅（cqw）で
+  const inset = side === 'left' ? 'var(--sa-l)' : 'var(--sa-r)';
+  const boxCol = `calc(35cqw - max(10px, ${inset}))`;
   const cols = [], areas = [];
   const add = (a, c) => { areas.push(a); cols.push(c); };
   if (side === 'left') add('box', boxCol);
@@ -6049,9 +6050,11 @@ window.addEventListener('resize', () => { if (guide.on) requestAnimationFrame(po
   };
   const shown = (el) => el.getClientRects().length > 0;
   let fitted = null; // 見えている所に収めているウィンドウ（.modal）
+  // ページを回しているとき（js/orient.js）は、キーボードは横向きの左か右に出る。見えている所は __land.viewRect で横向きの位置にする
   const keyboardUp = () => {
     const vv = window.visualViewport;
     if (!vv) return false;
+    if (window.__land?.rot) return vv.height < document.documentElement.clientHeight - 80;
     const full = Math.max(window.innerHeight, document.documentElement.clientHeight);
     return vv.height < full - 80;
   };
@@ -6059,6 +6062,7 @@ window.addEventListener('resize', () => { if (guide.on) requestAnimationFrame(po
     if (!fitted) return;
     fitted.classList.remove('kb-up');
     fitted.style.top = fitted.style.height = fitted.style.bottom = '';
+    fitted.style.left = fitted.style.width = fitted.style.right = '';
     fitted = null;
   };
   // 入力欄の上と、決定のボタンの下の両方が見えるように、ウィンドウの中をスクロールする（両方は入らないときは入力欄を優先）
@@ -6080,9 +6084,15 @@ window.addEventListener('resize', () => { if (guide.on) requestAnimationFrame(po
     fitted = m;
     const vv = window.visualViewport;
     m.classList.add('kb-up');
-    m.style.top = `${Math.round(vv.offsetTop)}px`;
-    m.style.height = `${Math.round(vv.height)}px`;
-    m.style.bottom = 'auto';
+    const lr = window.__land?.rot ? window.__land.viewRect() : null;
+    if (lr) {
+      Object.assign(m.style, { left: `${Math.round(lr.left)}px`, width: `${Math.round(lr.width)}px`, right: 'auto',
+        top: `${Math.round(lr.top)}px`, height: `${Math.round(lr.height)}px`, bottom: 'auto' });
+    } else {
+      m.style.top = `${Math.round(vv.offsetTop)}px`;
+      m.style.height = `${Math.round(vv.height)}px`;
+      m.style.bottom = 'auto';
+    }
     if (moved && input && m.contains(input)) reveal(m, input);
   };
   window.visualViewport?.addEventListener('resize', () => fit(true));
@@ -6523,6 +6533,21 @@ let newsSince = null;
 }
 $('newsBar').addEventListener('click', () => openNews(newsSince));
 $('newsDismiss').addEventListener('click', (e) => { e.stopPropagation(); $('newsBar').hidden = true; });
+
+// 横向きに回したのに、スマホの向き（左右どちらの横向きか）が分からないとき（iPhone のホーム画面のアプリ。js/orient.js）。
+// 回したときに 8 秒だけ「上下を入れ替える」を出す。押すと逆に回し、その向きを覚える（もう 8 秒出しておく）
+let flipTimer = 0;
+function showFlipBar() {
+  if (!window.__land?.rot || !window.__land.blind) return;
+  $('flipBar').hidden = false;
+  clearTimeout(flipTimer);
+  flipTimer = setTimeout(() => { $('flipBar').hidden = true; }, 8000);
+}
+$('flipBtn').addEventListener('click', () => { window.__land?.flip(); showFlipBar(); });
+$('flipDismiss').addEventListener('click', () => { clearTimeout(flipTimer); $('flipBar').hidden = true; });
+window.addEventListener('land-blind', showFlipBar);
+window.addEventListener('resize', () => { if (!window.__land?.rot && !$('flipBar').hidden) { clearTimeout(flipTimer); $('flipBar').hidden = true; } });
+showFlipBar();
 $('newsClose').addEventListener('click', () => { $('newsModal').hidden = true; });
 
 // 作者からのお知らせ（v1.27.3）。サイトの notice.json を、開いたとき（と、10 分以上たって戻ってきたとき）に読む。

@@ -4,6 +4,30 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.39.0', date: '2026-12-18',
+    ja: [
+      "スマホでは、縦にしても（寝転んで使うときなど）画面が横向きのままになるようにしました。ホーム画面に追加した iPhone のアプリで上下が逆になったときは、出てくる「上下を入れ替える」を押してください（次からはその向きになります）。文字を入れるときはキーボードが縦向きで出るので、入力欄も画面の上に縦向きで出します（「完了」で戻ります）。チャットは、入力欄がキーボードのすぐ上に出て、その上に今までの会話が出ます。",
+    ],
+    en: [
+      "On phones, the screen now stays in landscape even when you turn the phone upright (for example, when lying down). If it is upside down in the iPhone Home Screen app, tap \"Flip it\" when it appears (it remembers the direction). When you type, the keyboard appears upright, so the text box also appears upright at the top of the screen (tap \"Done\" to go back). In the chat, the text box appears just above the keyboard, with the conversation above it.",
+    ],
+    'zh-Hant': [
+      "在手機上，即使把手機轉成直向（例如躺著使用時），畫面現在也會保持橫向。在加到主畫面的 iPhone App 裡上下顛倒時，請按出現的「上下翻轉」（之後會記住這個方向）。輸入文字時鍵盤會以直向出現，所以輸入欄也會以直向顯示在畫面上方（按「完成」即可返回）。聊天時，輸入欄會出現在鍵盤正上方，上面會顯示之前的對話。",
+    ],
+    ko: [
+      "스마트폰을 세로로 돌려도(누워서 쓸 때 등) 화면이 가로 그대로 있게 했어요. 홈 화면에 추가한 iPhone 앱에서 위아래가 거꾸로 되면, 나타나는 \"위아래 뒤집기\"를 눌러 주세요(다음부터는 그 방향이 돼요). 글자를 입력할 때는 키보드가 세로로 나오기 때문에, 입력칸도 화면 위쪽에 세로로 보여 줘요(\"완료\"를 누르면 돌아가요). 채팅에서는 입력칸이 키보드 바로 위에 나오고, 그 위에 지금까지의 대화가 보여요.",
+    ],
+    es: [
+      "En el móvil, la pantalla ahora sigue en horizontal aunque pongas el móvil en vertical (por ejemplo, tumbado). Si en la app de la pantalla de inicio del iPhone se ve al revés, toca \"Darle la vuelta\" cuando aparezca (recuerda la dirección). Al escribir, el teclado sale en vertical, así que el cuadro de texto también aparece en vertical arriba de la pantalla (toca \"Listo\" para volver). En el chat, el cuadro de texto aparece justo encima del teclado, con la conversación encima.",
+    ],
+    fr: [
+      "Sur téléphone, l'écran reste maintenant à l'horizontale même si vous tenez le téléphone à la verticale (par exemple allongé). Si l'app de l'écran d'accueil de l'iPhone s'affiche à l'envers, touchez « Retourner » quand il apparaît (le sens est mémorisé). Pour écrire, le clavier s'affiche à la verticale ; la zone de texte apparaît donc aussi à la verticale en haut de l'écran (touchez « Terminé » pour revenir). Dans le chat, la zone de texte apparaît juste au-dessus du clavier, avec la conversation au-dessus.",
+    ],
+    de: [
+      "Auf dem Handy bleibt der Bildschirm jetzt im Querformat, auch wenn du das Handy hochkant hältst (zum Beispiel im Liegen). Steht es in der iPhone-App vom Home-Bildschirm auf dem Kopf, tippe auf „Umdrehen“, wenn es erscheint (die Richtung wird gemerkt). Beim Tippen erscheint die Tastatur hochkant, deshalb erscheint auch das Eingabefeld hochkant oben auf dem Bildschirm (mit „Fertig“ geht es zurück). Im Chat erscheint das Eingabefeld direkt über der Tastatur, darüber der bisherige Verlauf.",
+    ],
+  },
+  {
     v: '1.38.0', date: '2026-12-17',
     ja: [
       "テンポの変更を選んだまま、編集バーの削除・複製や、「…」のコピー・貼り付け、Delete キーが使えるようにしました（ブロックといっしょに選んでいれば、いっしょに）。選んだテンポの印や選んだブロックをドラッグすると、選んだテンポの変更もいっしょに動きます。",
