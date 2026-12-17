@@ -825,6 +825,26 @@ export default {
     "Selected: {n} tempo changes (beats {a}–{b})": "선택한 템포 변경: {n}개({a}~{b}박)",
     "Changed the swing of {n} tempo changes (undo to restore)": "템포 변경 {n}개의 스윙을 바꿨어요(되돌리기 버튼으로 되돌릴 수 있어요)",
     "Deleted {n} tempo changes (undo to restore)": "템포 변경 {n}개를 삭제했어요(되돌리기 버튼으로 되돌릴 수 있어요)",
+    "The first tempo can't be deleted": "첫 템포는 삭제할 수 없어요",
+    "Deleted {n} blocks and {m} tempo changes (undo to restore)": "블록 {n}개와 템포 변경 {m}개를 삭제했어요(되돌리기 버튼으로 되돌릴 수 있어요)",
+    "Copied {n} blocks and {m} tempo changes. Tap where to paste.": "블록 {n}개와 템포 변경 {m}개를 복사했어요. 붙여넣을 곳을 탭하세요.",
+    "Copied {m} tempo changes. Tap where to paste.": "템포 변경 {m}개를 복사했어요. 붙여넣을 곳을 탭하세요.",
+    "Can't paste before beat 0": "0박보다 앞에는 붙여넣을 수 없어요",
+    "Pasted {n} blocks and {m} tempo changes": "블록 {n}개와 템포 변경 {m}개를 붙여넣었어요",
+    "Pasted {m} tempo changes": "템포 변경 {m}개를 붙여넣었어요",
+    "Cut {n} blocks and {m} tempo changes. Tap where to paste.": "블록 {n}개와 템포 변경 {m}개를 잘라냈어요. 붙여넣을 곳을 탭하세요.",
+    "Cut {m} tempo changes. Tap where to paste.": "템포 변경 {m}개를 잘라냈어요. 붙여넣을 곳을 탭하세요.",
+    "Duplicated {n} blocks and {m} tempo changes": "블록 {n}개와 템포 변경 {m}개를 복제했어요",
+    "Duplicated {m} tempo changes": "템포 변경 {m}개를 복제했어요",
+    "Tempo changes can only be moved after beat 0": "템포 변경은 0박보다 뒤로만 옮길 수 있어요",
+    "Moved {m} tempo changes": "템포 변경 {m}개를 옮겼어요",
+    "Can't change it: a tempo would go outside 5–600 (♩={b})": "템포가 5~600을 넘어서 바꿀 수 없어요(♩={b})",
+    "Changed {n} tempo changes (undo to restore)": "템포 변경 {n}개를 바꿨어요(되돌리기 버튼으로 되돌릴 수 있어요)",
+    "Delete the selected blocks and tempo changes": "선택한 블록·템포 변경 삭제",
+    "Double": "2배",
+    "Half": "절반",
+    "Enter a number": "숫자 입력",
+    "Tempo (BPM)": "템포(BPM)",
     "Edit tempo changes together": "템포 변경을 한꺼번에 바꾸기",
     "Keep": "그대로",
     "Swing applies from each tempo change until the next one. The first tempo can't be deleted.": "스윙은 그 템포 변경부터 다음 템포 변경까지 적용돼요. 첫 템포는 삭제할 수 없어요.",
@@ -952,7 +972,7 @@ export default {
   <li>길이 바꾸기: 늘릴 수 있는 블록은 선택하면 양 끝에 흰 손잡이가 나와요</li>
   <li>삭제·복제·음정·음량: 선택하면 위쪽 툴바가 파란 편집 바로 바뀌어요(✕로 돌아가기)</li>
   <li>템포·박자표·음악 음량: 트랙 아래(♩=… 줄)를 탭하고 위쪽에서 종류를 골라요. 템포는 "변화에 걸리는 박 수"로 서서히 바꾸거나 스윙을 줄 수도 있어요. 표시는 길게 눌러 잡고 움직일 수 있고, 박자표의 큰 숫자는 탭해서 바로 입력할 수 있어요</li>
-  <li>템포 변경을 한꺼번에 바꾸기: 범위 선택 틀을 ♩=… 줄까지 끌면 그 범위의 템포 변경도 선택돼요(줄의 빈 곳을 길게 누른 뒤 밀어도 돼요. 컴퓨터는 그냥 드래그). "여러 개 선택" 중에 표시를 탭하면 하나씩 선택・해제할 수 있어요(컴퓨터는 Shift+클릭). 편집 바의 "템포 N개"로 스윙을 한꺼번에 바꾸거나 한꺼번에 삭제할 수 있어요</li>
+  <li>템포 변경을 한꺼번에 바꾸기: 범위 선택 틀을 ♩=… 줄까지 끌면 그 범위의 템포 변경도 선택돼요(줄의 빈 곳을 길게 누른 뒤 밀어도 돼요. 컴퓨터는 그냥 드래그). "여러 개 선택" 중에 표시를 탭하면 하나씩 선택・해제할 수 있어요(컴퓨터는 Shift+클릭). 편집 바의 "템포 N개"로 템포(2배·절반·숫자 입력)나 스윙을 한꺼번에 바꾸거나 한꺼번에 삭제할 수 있어요. 선택한 템포 변경은 편집 바의 삭제·복제, "…"의 복사·붙여넣기로도 블록처럼 다룰 수 있어요. 선택한 표시나 선택한 블록을 드래그하면 함께 움직여요(첫 템포는 삭제하거나 옮길 수 없어요)</li>
   <li>자막·이미지·화면 흔들림·플레이얼롱: "특수" 탭에서 놓아요. 자막과 이미지는 선택하면 "글자 편집" "이미지 선택"이 나와요. 이미지는 트랙 위에 그려지고, 확대·축소해도 크기가 변하지 않으며, 블록이 끝나는 곳에서 잘려요. "그림 크기"의 − ＋로 10%부터 100%까지 바꿀 수 있어요(100%는 트랙 전체의 높이). 그림의 아래쪽 끝은 블록의 아래쪽에 맞춰요. Song Title·Song Artist는 재생 중에 좌우에서 띠로 미끄러져 나와요. 화면 흔들림은 음정을 올릴수록 세게 흔들려요</li>
   <li>게임 표시(RHRE Web 전용): "특수" 탭 맨 아래에서 놓아요. 블록이 있는 동안만 프레젠테이션 모드와 동영상 왼쪽 위의 지금 게임을 고른 게임이나 직접 정한 이름·이미지로 바꾸거나 숨길(바로 사라짐·페이드) 수 있어요. 선택하면 "표시 바꾸기"가 나와요. 설정에서 "트랙 뒤에 게임 아이콘"을 켜 두면 뒤의 아이콘도 바뀌어요. RHRE fresh에서 열면 이 블록은 없는 것으로 취급돼요</li>
   <li>커스텀 효과음: "커스텀" 탭에서 내 오디오 파일을 넣어요. RHRE fresh의 customSounds 안의 폴더도 폴더째 넣을 수 있어요("+ 폴더 추가". iPhone은 iOS 18.4 이상. Android 등에서는 zip으로 압축해서 "+ .zip 추가"). data.json·icon.png도 지원해요. 컴퓨터에서는 폴더나 zip을 화면에 끌어다 놓아도 돼요</li>

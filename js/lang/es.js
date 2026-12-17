@@ -825,6 +825,26 @@ export default {
     "Selected: {n} tempo changes (beats {a}–{b})": "Seleccionados: {n} cambios de tempo (pulsos {a}–{b})",
     "Changed the swing of {n} tempo changes (undo to restore)": "Se cambió el swing de {n} cambios de tempo (deshaz para volver)",
     "Deleted {n} tempo changes (undo to restore)": "Se borraron {n} cambios de tempo (deshaz para volver)",
+    "The first tempo can't be deleted": "El primer tempo no se puede borrar",
+    "Deleted {n} blocks and {m} tempo changes (undo to restore)": "Se borraron {n} bloques y {m} cambios de tempo (deshaz para volver)",
+    "Copied {n} blocks and {m} tempo changes. Tap where to paste.": "{n} bloques y {m} cambios de tempo copiados. Toca dónde pegar.",
+    "Copied {m} tempo changes. Tap where to paste.": "{m} cambios de tempo copiados. Toca dónde pegar.",
+    "Can't paste before beat 0": "No se puede pegar antes del pulso 0",
+    "Pasted {n} blocks and {m} tempo changes": "Se pegaron {n} bloques y {m} cambios de tempo",
+    "Pasted {m} tempo changes": "Se pegaron {m} cambios de tempo",
+    "Cut {n} blocks and {m} tempo changes. Tap where to paste.": "Se cortaron {n} bloques y {m} cambios de tempo. Toca dónde pegar.",
+    "Cut {m} tempo changes. Tap where to paste.": "Se cortaron {m} cambios de tempo. Toca dónde pegar.",
+    "Duplicated {n} blocks and {m} tempo changes": "Se duplicaron {n} bloques y {m} cambios de tempo",
+    "Duplicated {m} tempo changes": "Se duplicaron {m} cambios de tempo",
+    "Tempo changes can only be moved after beat 0": "Los cambios de tempo solo se pueden mover después del pulso 0",
+    "Moved {m} tempo changes": "Se movieron {m} cambios de tempo",
+    "Can't change it: a tempo would go outside 5–600 (♩={b})": "No se puede: algún tempo quedaría fuera de 5–600 (♩={b})",
+    "Changed {n} tempo changes (undo to restore)": "Se cambiaron {n} cambios de tempo (deshaz para volver)",
+    "Delete the selected blocks and tempo changes": "Borrar los bloques y cambios de tempo seleccionados",
+    "Double": "Doble",
+    "Half": "Mitad",
+    "Enter a number": "Escribir un número",
+    "Tempo (BPM)": "Tempo (BPM)",
     "Edit tempo changes together": "Editar cambios de tempo a la vez",
     "Keep": "Sin cambios",
     "Swing applies from each tempo change until the next one. The first tempo can't be deleted.": "El swing se aplica desde cada cambio de tempo hasta el siguiente. El primer tempo no se puede borrar.",
@@ -952,7 +972,7 @@ export default {
   <li>Cambiar la longitud: los bloques que se pueden estirar muestran asas blancas en los extremos al seleccionarlos.</li>
   <li>Borrar, duplicar, tono, volumen: al seleccionar un bloque, la barra superior se convierte en la barra de edición azul (✕ para volver).</li>
   <li>Tempo, tipo de compás, volumen de la música: toca la fila bajo las pistas (♩=…) y elige el tipo arriba. El tempo puede cambiar poco a poco ("Duración del cambio") y llevar swing. Mantén pulsado un marcador para arrastrarlo, y toca los números grandes del tipo de compás para escribirlos.</li>
-  <li>Editar cambios de tempo a la vez: arrastra una selección de rango hasta la fila ♩=… para seleccionar también los cambios de tempo de ese rango (o mantén pulsado un hueco de la fila y desliza; en el ordenador, arrastra). Con "Selección múltiple" activada, toca un marcador para seleccionarlo o quitarlo (Mayús+clic en el ordenador). El botón "Tempo (N)" de la barra de edición cambia su swing o los borra a la vez.</li>
+  <li>Editar cambios de tempo a la vez: arrastra una selección de rango hasta la fila ♩=… para seleccionar también los cambios de tempo de ese rango (o mantén pulsado un hueco de la fila y desliza; en el ordenador, arrastra). Con "Selección múltiple" activada, toca un marcador para seleccionarlo o quitarlo (Mayús+clic en el ordenador). El botón "Tempo (N)" de la barra de edición cambia su tempo (doble, mitad o un número que escribas) o su swing, o los borra a la vez. Los cambios de tempo seleccionados también funcionan con Borrar y Duplicar de la barra de edición y con Copiar y Pegar de "…", igual que los bloques. Al arrastrar un marcador seleccionado o los bloques seleccionados, se mueven juntos (el primer tempo no se puede borrar ni mover).</li>
   <li>Subtítulos, imágenes, temblor de pantalla, Playalong: colócalos desde la pestaña "Especial". Al seleccionar un subtítulo o una imagen aparece "Editar texto" o "Elegir imagen". Las imágenes se dibujan sobre las pistas, mantienen su tamaño al acercar o alejar y se cortan donde termina el bloque. Con − / + de "Tamaño de la imagen" puedes cambiarlas del 10% al 100% (100% es la altura de todas las pistas). La parte de abajo de la imagen se alinea con la del bloque. Song Title y Song Artist entran como franjas desde la izquierda y la derecha durante la reproducción. Cuanto más subes el tono del temblor de pantalla, más fuerte tiembla.</li>
   <li>Indicador de juego (solo RHRE Web): colócalo desde el final de la pestaña "Especial". Mientras dura el bloque, cambia el juego actual que aparece arriba a la izquierda en el modo presentación y en los vídeos por un juego que elijas o por tu propio nombre e imagen, o lo oculta (al instante o con fundido). Al seleccionarlo aparece "Cambiar indicador". Si en Configuración está activado "Iconos de juego detrás de las pistas", los iconos de detrás también cambian. RHRE fresh ignora este bloque al abrir el remix.</li>
   <li>Sonidos personalizados: añade tus propios archivos de audio en la pestaña "Personalizado". También puedes añadir carpetas enteras de la carpeta customSounds de RHRE fresh con "+ Añadir una carpeta" (en iPhone hace falta iOS 18.4 o posterior; en Android y otros, comprímela en un .zip y usa "+ Añadir un .zip"). data.json e icon.png también funcionan. En ordenador también puedes soltar una carpeta o un .zip sobre la página.</li>

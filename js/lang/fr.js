@@ -825,6 +825,26 @@ export default {
     "Selected: {n} tempo changes (beats {a}–{b})": "Sélection : {n} changements de tempo (temps {a}–{b})",
     "Changed the swing of {n} tempo changes (undo to restore)": "Swing modifié pour {n} changements de tempo (annulez pour revenir)",
     "Deleted {n} tempo changes (undo to restore)": "{n} changements de tempo supprimés (annulez pour revenir)",
+    "The first tempo can't be deleted": "Le premier tempo ne peut pas être supprimé",
+    "Deleted {n} blocks and {m} tempo changes (undo to restore)": "{n} blocs et {m} changements de tempo supprimés (annulez pour revenir)",
+    "Copied {n} blocks and {m} tempo changes. Tap where to paste.": "{n} blocs et {m} changements de tempo copiés. Touchez l'endroit où coller.",
+    "Copied {m} tempo changes. Tap where to paste.": "{m} changements de tempo copiés. Touchez l'endroit où coller.",
+    "Can't paste before beat 0": "Impossible de coller avant le temps 0",
+    "Pasted {n} blocks and {m} tempo changes": "{n} blocs et {m} changements de tempo collés",
+    "Pasted {m} tempo changes": "{m} changements de tempo collés",
+    "Cut {n} blocks and {m} tempo changes. Tap where to paste.": "{n} blocs et {m} changements de tempo coupés. Touchez l'endroit où coller.",
+    "Cut {m} tempo changes. Tap where to paste.": "{m} changements de tempo coupés. Touchez l'endroit où coller.",
+    "Duplicated {n} blocks and {m} tempo changes": "{n} blocs et {m} changements de tempo dupliqués",
+    "Duplicated {m} tempo changes": "{m} changements de tempo dupliqués",
+    "Tempo changes can only be moved after beat 0": "Les changements de tempo ne peuvent aller qu'après le temps 0",
+    "Moved {m} tempo changes": "{m} changements de tempo déplacés",
+    "Can't change it: a tempo would go outside 5–600 (♩={b})": "Impossible : un tempo sortirait de 5–600 (♩={b})",
+    "Changed {n} tempo changes (undo to restore)": "{n} changements de tempo modifiés (annulez pour revenir)",
+    "Delete the selected blocks and tempo changes": "Supprimer les blocs et changements de tempo sélectionnés",
+    "Double": "Double",
+    "Half": "Moitié",
+    "Enter a number": "Saisir un nombre",
+    "Tempo (BPM)": "Tempo (BPM)",
     "Edit tempo changes together": "Modifier plusieurs changements de tempo",
     "Keep": "Inchangé",
     "Swing applies from each tempo change until the next one. The first tempo can't be deleted.": "Le swing s'applique de chaque changement de tempo jusqu'au suivant. Le premier tempo ne peut pas être supprimé.",
@@ -952,7 +972,7 @@ export default {
   <li>Redimensionner : les blocs extensibles affichent des poignées blanches aux deux bouts quand ils sont sélectionnés.</li>
   <li>Supprimer, dupliquer, hauteur, volume : sélectionner un bloc transforme la barre du haut en barre d'édition bleue (✕ pour revenir).</li>
   <li>Tempo, signature rythmique, volume de la musique : touchez la rangée sous les pistes (♩=…) et choisissez le type en haut. Le tempo peut changer progressivement (« Durée du changement ») et avoir du swing. Appuyez longuement sur un marqueur pour le faire glisser, et touchez les grands chiffres de la signature rythmique pour les saisir.</li>
-  <li>Modifier plusieurs changements de tempo : étirez une sélection jusqu'à la rangée ♩=… pour sélectionner aussi les changements de tempo de cette plage (ou appuyez longuement sur un endroit vide de la rangée puis glissez ; sur ordinateur, faites simplement glisser). Avec « Sélection multiple », touchez un marqueur pour le sélectionner ou le retirer (Maj+clic sur ordinateur). Le bouton « Tempo (N) » de la barre d'édition change leur swing ou les supprime d'un coup.</li>
+  <li>Modifier plusieurs changements de tempo : étirez une sélection jusqu'à la rangée ♩=… pour sélectionner aussi les changements de tempo de cette plage (ou appuyez longuement sur un endroit vide de la rangée puis glissez ; sur ordinateur, faites simplement glisser). Avec « Sélection multiple », touchez un marqueur pour le sélectionner ou le retirer (Maj+clic sur ordinateur). Le bouton « Tempo (N) » de la barre d'édition change leur tempo (double, moitié ou un nombre saisi) ou leur swing, ou les supprime d'un coup. Les changements de tempo sélectionnés marchent aussi avec Supprimer et Dupliquer de la barre d'édition et Copier et Coller de « … », comme les blocs. Faire glisser un marqueur sélectionné ou les blocs sélectionnés les déplace ensemble (le premier tempo ne peut être ni supprimé ni déplacé).</li>
   <li>Sous-titres, images, tremblement d'écran, Playalong : placez-les depuis l'onglet « Spécial ». Sélectionner un sous-titre ou une image affiche « Modifier le texte » ou « Choisir une image ». Les images sont dessinées sur les pistes, gardent leur taille quand vous zoomez et sont coupées là où le bloc se termine. Avec − / + de « Taille de l'image », vous pouvez les régler de 10 % à 100 % (100 % correspond à la hauteur de toutes les pistes). Le bas de l'image s'aligne sur le bas du bloc. Song Title et Song Artist glissent depuis la gauche et la droite en bandeaux pendant la lecture. Plus vous montez la hauteur du tremblement d'écran, plus il tremble fort.</li>
   <li>Affichage du jeu (RHRE Web uniquement) : placez-le depuis le bas de l'onglet « Spécial ». Tant que le bloc dure, il remplace le jeu en cours affiché en haut à gauche en mode présentation et dans les vidéos par un jeu de votre choix ou par votre propre nom et image, ou le masque (immédiatement ou en fondu). Sélectionnez-le pour voir « Modifier l'affichage ». Si « Icônes de jeu derrière les pistes » est activé dans les Paramètres, les icônes derrière les pistes changent aussi. RHRE fresh ignore ce bloc quand il ouvre le remix.</li>
   <li>Sons personnalisés : ajoutez vos propres fichiers audio dans l'onglet « Perso ». Vous pouvez aussi ajouter des dossiers entiers du dossier customSounds de RHRE fresh avec « + Ajouter un dossier » (sur iPhone, iOS 18.4 ou ultérieur ; sur Android et ailleurs, compressez-le en .zip et utilisez « + Ajouter un .zip »). data.json et icon.png fonctionnent aussi. Sur ordinateur, vous pouvez aussi déposer un dossier ou un .zip sur la page.</li>

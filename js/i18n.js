@@ -337,6 +337,23 @@ const EN = {
   "選んだテンポの変更：{n} 個（拍 {a}〜{b}）": "Selected: {n} tempo changes (beats {a}–{b})",
   "テンポの変更 {n} 個のスウィングを変えました（元に戻すボタンで戻せます）": "Changed the swing of {n} tempo changes (undo to restore)",
   "テンポの変更を {n} 個削除しました（元に戻すボタンで戻せます）": "Deleted {n} tempo changes (undo to restore)",
+  // テンポの変更も、削除・複製・コピー・切り取り・貼り付け・動かす・テンポの値をまとめて変える（v1.38.0）
+  "最初のテンポは削除できません": "The first tempo can't be deleted",
+  "ブロック {n} 個・テンポの変更 {m} 個を削除しました（元に戻すボタンで戻せます）": "Deleted {n} blocks and {m} tempo changes (undo to restore)",
+  "ブロック {n} 個・テンポの変更 {m} 個をコピーしました。貼り付ける場所をタップしてください": "Copied {n} blocks and {m} tempo changes. Tap where to paste.",
+  "テンポの変更 {m} 個をコピーしました。貼り付ける場所をタップしてください": "Copied {m} tempo changes. Tap where to paste.",
+  "0 拍目より前には貼り付けられません": "Can't paste before beat 0",
+  "ブロック {n} 個・テンポの変更 {m} 個を貼り付けました": "Pasted {n} blocks and {m} tempo changes",
+  "テンポの変更 {m} 個を貼り付けました": "Pasted {m} tempo changes",
+  "ブロック {n} 個・テンポの変更 {m} 個を切り取りました。貼り付ける場所をタップしてください": "Cut {n} blocks and {m} tempo changes. Tap where to paste.",
+  "テンポの変更 {m} 個を切り取りました。貼り付ける場所をタップしてください": "Cut {m} tempo changes. Tap where to paste.",
+  "ブロック {n} 個・テンポの変更 {m} 個を複製しました": "Duplicated {n} blocks and {m} tempo changes",
+  "テンポの変更 {m} 個を複製しました": "Duplicated {m} tempo changes",
+  "テンポの変更は 0 拍目より後にしか動かせません": "Tempo changes can only be moved after beat 0",
+  "テンポの変更 {m} 個を動かしました": "Moved {m} tempo changes",
+  "テンポが 5〜600 を越えるので変えられません（♩={b}）": "Can't change it: a tempo would go outside 5–600 (♩={b})",
+  "テンポの変更 {n} 個を変えました（元に戻すボタンで戻せます）": "Changed {n} tempo changes (undo to restore)",
+  "選んだブロック・テンポの変更を削除": "Delete the selected blocks and tempo changes",
   '書き出しました（{mb} MB）。下のボタンで保存できます。': 'Done ({mb} MB). Save it with the button below.', '書き出しに失敗しました: {e}': 'Export failed: {e}',
   '{n} 個の音声を追加しました。保存した .rhref を RHRE fresh で開くときは、同じファイルを RHRE fresh のカスタム効果音フォルダ「web」に入れてください。':
     'Added {n} audio file(s). To open the saved .rhref in RHRE fresh, put the same files in RHRE fresh\'s custom sounds folder "web".',
@@ -533,11 +550,11 @@ const EN = {
 export const LANGS = [
   { code: 'ja', name: '日本語' },
   { code: 'en', name: 'English' },
-  { code: 'zh-Hant', name: '繁體中文', v: 47 },
-  { code: 'ko', name: '한국어', v: 47 },
-  { code: 'es', name: 'Español', v: 47 },
-  { code: 'fr', name: 'Français', v: 47 },
-  { code: 'de', name: 'Deutsch', v: 47 },
+  { code: 'zh-Hant', name: '繁體中文', v: 48 },
+  { code: 'ko', name: '한국어', v: 48 },
+  { code: 'es', name: 'Español', v: 48 },
+  { code: 'fr', name: 'Français', v: 48 },
+  { code: 'de', name: 'Deutsch', v: 48 },
 ];
 const CODES = LANGS.map((l) => l.code);
 export const validLang = (l) => (CODES.includes(l) ? l : null);
@@ -603,6 +620,10 @@ export function t(ja, vars) {
 
 // 固定の文（HTML）を、元の日本語を覚えておいて切り替える
 const STATIC_EN = {
+  // v1.38.0：テンポの変更をまとめて変える
+  "2 倍": "Double",
+  "半分": "Half",
+  "数を入れる": "Enter a number",
   "音を聞いて合わせる": "Calibrate by listening",
   'トラックの上下を反転': 'Flip tracks upside down', '自動検出': 'Auto-detect', '動画で書き出す': 'Export video', '更新内容': "What's new", 'アップデートしました！': 'Updated!', '内容を確認': "See what's new",
   '0 拍目から最後までを、プレゼンテーションモードと同じ見た目の動画にします（最初に 2 秒待ってから再生）。': 'Makes a video from beat 0 to the end, looking like presentation mode (it waits 2 seconds before playback starts).',
@@ -788,6 +809,7 @@ export function applyStatic(root = document.body) {
 }
 
 const ATTR_EN = {
+  "テンポ（BPM）": "Tempo (BPM)",
   'メニュー（新規・開く・保存・音楽など）': 'Menu (new, open, save, music…)', '新規': 'New', '開く（.rhref）': 'Open (.rhref)', '保存（.rhref）': 'Save (.rhref)',
   '元に戻す（Ctrl+Z）': 'Undo (Ctrl+Z)', 'やり直す（Ctrl+Shift+Z）': 'Redo (Ctrl+Shift+Z)', 'メトロノーム': 'Metronome',
   'スナップ（置く・動かす間隔）': 'Snap (placing and moving grid)', '一時停止': 'Pause', '再生（スペース）': 'Play (Space)', '再生': 'Play', '停止': 'Stop', '0拍目に戻る': 'Back to beat 0',

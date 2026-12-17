@@ -4,6 +4,37 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.38.0', date: '2026-12-17',
+    ja: [
+      "テンポの変更を選んだまま、編集バーの削除・複製や、「…」のコピー・貼り付け、Delete キーが使えるようにしました（ブロックといっしょに選んでいれば、いっしょに）。選んだテンポの印や選んだブロックをドラッグすると、選んだテンポの変更もいっしょに動きます。",
+      "編集バーの「テンポ N 個」で、テンポをまとめて 2 倍・半分・入れた数にできるようにしました。",
+    ],
+    en: [
+      "Selected tempo changes now work with Delete and Duplicate in the edit bar, Copy and Paste in \"…\", and the Delete key (together with any selected blocks). Dragging a selected tempo marker or the selected blocks moves the selected tempo changes along.",
+      "\"Tempo (N)\" in the edit bar can now double, halve or set the tempo of all selected tempo changes at once.",
+    ],
+    'zh-Hant': [
+      "選取速度變化後，現在可以用編輯列的刪除・複製、「…」的拷貝・貼上，以及 Delete 鍵（和方塊一起選取時會一起處理）。拖曳選取的速度標記或選取的方塊，選取的速度變化也會一起移動。",
+      "編輯列的「速度 N 個」現在可以把速度一次改成 2 倍、一半或輸入的數字。",
+    ],
+    ko: [
+      "템포 변경을 선택한 채로 편집 바의 삭제·복제, \"…\"의 복사·붙여넣기, Delete 키를 쓸 수 있게 했어요(블록과 함께 선택했다면 함께). 선택한 템포 표시나 선택한 블록을 드래그하면 선택한 템포 변경도 함께 움직여요.",
+      "편집 바의 \"템포 N개\"에서 템포를 한꺼번에 2배·절반·입력한 숫자로 바꿀 수 있게 했어요.",
+    ],
+    es: [
+      "Los cambios de tempo seleccionados ahora funcionan con Borrar y Duplicar de la barra de edición, Copiar y Pegar de \"…\" y la tecla Supr (junto con los bloques seleccionados). Al arrastrar un marcador de tempo seleccionado o los bloques seleccionados, los cambios de tempo seleccionados se mueven con ellos.",
+      "\"Tempo (N)\" de la barra de edición ahora puede poner el doble, la mitad o un número para todos los cambios de tempo seleccionados a la vez.",
+    ],
+    fr: [
+      "Les changements de tempo sélectionnés marchent maintenant avec Supprimer et Dupliquer de la barre d'édition, Copier et Coller de « … » et la touche Suppr (avec les blocs sélectionnés, le cas échéant). Faire glisser un marqueur de tempo sélectionné ou les blocs sélectionnés déplace aussi les changements de tempo sélectionnés.",
+      "« Tempo (N) » dans la barre d'édition peut maintenant doubler, diviser par deux ou fixer le tempo de tous les changements sélectionnés d'un coup.",
+    ],
+    de: [
+      "Ausgewählte Tempowechsel funktionieren jetzt mit Löschen und Duplizieren in der Bearbeitungsleiste, Kopieren und Einfügen unter „…“ und der Entf-Taste (zusammen mit ausgewählten Blöcken). Ziehst du eine ausgewählte Tempomarkierung oder die ausgewählten Blöcke, bewegen sich die ausgewählten Tempowechsel mit.",
+      "„Tempo (N)“ in der Bearbeitungsleiste kann das Tempo aller ausgewählten Tempowechsel jetzt auf einmal verdoppeln, halbieren oder auf eine Zahl setzen.",
+    ],
+  },
+  {
     v: '1.37.0', date: '2026-12-17',
     ja: [
       "テンポの自動検出を作り直しました。テンポを 0.01 BPM の細かさまで合わせるので、拍の線が曲の最後までずれにくくなりました（Heaven Studio のレベルなど 138 曲で試して、最後まで拍が合う曲が約 5 割から約 7 割半に増えました）。",

@@ -2,14 +2,14 @@ import { loadRemix, loadRemixJSON, emptyRemixJSON, cleanName, isMulti, DEFAULT_D
 import { analyzeTempo, tempoPlan, placeExactPlan, placeFromPosition, planStart } from './tempo.js?v=6';
 import { AudioEngine, Player, Previewer, renderWav, renderMix, mixEndSec, detectOnset, rhreMusicLeadIn, stretchedBuffer } from './audio.js?v=31';
 import { customRegistry, gameFromJSON, parseLenientJSON } from './db.js?v=13';
-import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=94';
-import { EditorView, fmtTime, LABELS, applyTheme, FONT, setCanvasFont, loadIcon, TEX_SIZE_KEY, texSizeOf } from './view.js?v=54';
+import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=95';
+import { EditorView, fmtTime, LABELS, applyTheme, FONT, setCanvasFont, loadIcon, TEX_SIZE_KEY, texSizeOf } from './view.js?v=55';
 import { makeZip, readZip } from './zip.js?v=6';
 import { PLAYALONG_GAME_ID, PlayalongJudge, WINDOW } from './playalong.js?v=4';
-import { openCalibration } from './calib.js?v=13';
-import { openTapBeats, alignLabel } from './tapbeats.js?v=11';
+import { openCalibration } from './calib.js?v=14';
+import { openTapBeats, alignLabel } from './tapbeats.js?v=12';
 import { canRenderFast, canRecord, renderVideoFast, recordVideoRealtime, makeVideoPreview } from './video.js?v=12';
-import { CHANGELOG } from './changelog.js?v=92';
+import { CHANGELOG } from './changelog.js?v=93';
 import { GAME_NAMES_JA } from './gamenames.js?v=2';
 import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=13';
 import { SongShare, songHash, canShareSongs } from './songshare.js?v=2';
@@ -19,7 +19,7 @@ import { DISPLAY_GAME_ID, DISPLAY_TYPE, DISPLAY_KEY, displayOf } from './gamedis
 // みんなで編集のリンク（?room=合言葉）で開いたときの合言葉。iPhone の「ホーム画面に追加」の案内にも出す
 const LINK_ROOM = (() => { const c = cleanRoomCode(new URLSearchParams(location.search).get('room')); return isRoomCode(c) ? c : ''; })();
 
-const VERSION = '1.37.0';
+const VERSION = '1.38.0';
 const t2 = t; // ループの変数名 t と重ならないように
 const CUSTOM_GAME_ID = 'custom_web';
 // チャットを別のウィンドウに出している間（chatPip）は、そのウィンドウの中の要素も探す
@@ -134,7 +134,7 @@ const view = new EditorView($('view'), {
   isStretchable: (e) => !!remix && remix.isStretchable(e),
   onSelect: (ent, additive) => { if (!presenting && !playMode) selectEntity(ent, additive); },
   onPlace: (beat, track) => { if (playMode) return; pasteArmed ? pasteAt(beat, track) : placeArmed(beat, track); },
-  validateMove: (dB, dT, copy) => (copy ? copyMoveValid(dB, dT) : moveValid(dB, dT)),
+  validateMove: (dB, dT, copy) => (copy ? copyMoveValid(dB, dT) : moveValid(dB, dT) && tempoMovePlan(dB).ok),
   onMove: (dB, dT) => doMove(dB, dT),
   // ここからはマウス（RHRE fresh のパソコン版と同じ操作）
   onCopyMove: (dB, dT) => { if (!presenting && !playMode) copyMove(dB, dT); },
@@ -176,8 +176,9 @@ const view = new EditorView($('view'), {
     openMarker(beat, snapped, tol);
   },
   onMarkerGrab: (kind) => setStatus(t(kind === 'tempo' ? 'テンポの印をつかみました。左右に動かしてください' : '音量の印をつかみました。左右に動かしてください')),
-  validateMarkerMove: (kind, from, to) => !!remix && !(kind === 'tempo' ? remix.tempoTrackers : remix.musicVolumes)
-    .some((m) => Math.abs(m.beat - to) < 1e-6 && Math.abs(m.beat - from) > 1e-6),
+  validateMarkerMove: (kind, from, to) => !!remix && (kind === 'tempo' && tempoGroupDrag(from)
+    ? tempoMovePlan(to - from).ok
+    : !(kind === 'tempo' ? remix.tempoTrackers : remix.musicVolumes).some((m) => Math.abs(m.beat - to) < 1e-6 && Math.abs(m.beat - from) > 1e-6)),
   onMoveMarker: (kind, from, to) => moveMarker(kind, from, to),
   onTimeSigTap: (box) => { if (!playMode) openTsEditor(box); },
   isMultiSelect: () => multiSelect,
@@ -684,6 +685,64 @@ function toggleTempoSel(beat) {
   updateCtxbar();
   setStatus(selectionText());
 }
+// v1.38.0（本人「テンポの複数選択で、削除とかもできるようにして」）：編集バーの削除・複製・「…」のコピー・切り取り・貼り付け、
+// Delete キー、ブロックといっしょに動かす・選んだ印をドラッグしていっしょに動かす、も選んだテンポの変更に効く。
+// 最初のテンポ（拍 0）は消したり動かしたりしない（写すのはできる）
+const movableTempo = (tk) => !(tk.isImmutable || Math.abs(tk.beat) < 1e-6);
+const roundBeat = (b) => Math.round(b * 1e6) / 1e6;
+const tempoCopy = (tk, beat) => ({ beat: roundBeat(beat), bpm: tk.bpm, width: tk.width || 0, swingRatio: tk.swingRatio ?? 50, swingDivision: tk.swingDivision ?? 1 });
+// 写したテンポの変更を置く（edit の中で）。同じ拍にあるものは置き換える。0 拍目と、それより前には置かない
+function putTempos(list) {
+  for (const c of list) {
+    if (!(c.beat > 1e-6)) continue;
+    remix.setTempo(c.beat, c.bpm, { width: c.width, swingRatio: c.swingRatio, swingDivision: c.swingDivision });
+    const tk = remix.tempoTrackers.find((x) => Math.abs(x.beat - c.beat) < 1e-6);
+    if (tk) { delete tk.auto; delete tk.songSec; } // 写したものは、音楽開始と一緒には動かさない
+  }
+}
+function selectTempoBeats(list) {
+  for (const c of list) if (c.beat > 1e-6 && !view.isTempoSelected(c.beat)) view.tempoSel.add(c.beat);
+  view.dirty = true;
+}
+function dupText(n, m) {
+  if (n && m) return t('ブロック {n} 個・テンポの変更 {m} 個を複製しました', { n, m });
+  if (m) return t('テンポの変更 {m} 個を複製しました', { m });
+  return t('{n} 個を複製しました', { n });
+}
+// 選んでいるテンポの変更を dB 拍だけ動かせるか。{ ok, moving（動かすもの）, why（'zero'：0 拍目より前／'taken'：ほかの印がある） }
+function tempoMovePlan(dB) {
+  pruneTempoSel();
+  const moving = Math.abs(dB) > 1e-9 ? selectedTempos().filter(movableTempo) : [];
+  const set = new Set(moving);
+  for (const tk of moving) {
+    const to = tk.beat + dB;
+    if (to <= 1e-6) return { ok: false, moving, dB, why: 'zero' };
+    if (remix.tempoTrackers.some((x) => !set.has(x) && Math.abs(x.beat - to) < 1e-6)) return { ok: false, moving, dB, why: 'taken' };
+  }
+  return { ok: true, moving, dB };
+}
+function tempoMoveToast(tm) {
+  toast(t(tm.why === 'zero' ? 'テンポの変更は 0 拍目より後にしか動かせません' : 'その位置にはもう印があります'), 2500);
+}
+// edit の中で。動かしたテンポは、もう音楽開始と一緒には動かさない
+function applyTempoMove(tm) {
+  if (!tm.moving.length) return;
+  for (const tk of tm.moving) { tk.beat = roundBeat(tk.beat + tm.dB); delete tk.auto; delete tk.songSec; }
+  remix.tempoTrackers.sort((a, b) => a.beat - b.beat);
+}
+// 動かしたあと、選んでいる印を新しい拍に付け替える（edit で写しが作られても、拍で選び直す）
+function reselectMovedTempos(tm) {
+  if (!tm.moving.length) return;
+  const olds = tm.moving.map((tk) => roundBeat(tk.beat - tm.dB));
+  for (const b of olds) dropTempoSel(b);
+  for (const tk of tm.moving) if (!view.isTempoSelected(tk.beat)) view.tempoSel.add(tk.beat);
+  view.dirty = true;
+  updateCtxbar();
+}
+// つかんだテンポの印が選んでいるもので、ほかにも選んでいるものがあるか
+function tempoGroupDrag(from) {
+  return view.isTempoSelected(from) && selectedTempos().filter(movableTempo).length > 1;
+}
 const fmtBeatShort = (b) => String(+(+b).toFixed(3));
 function openTempoMulti() {
   pruneTempoSel();
@@ -699,22 +758,47 @@ function openTempoMulti() {
   const divs = new Set(list.map((tk) => (Number(tk.swingDivision) === 0.5 ? '0.5' : '1')));
   $('tmSwing').value = ratios.size === 1 ? [...ratios][0] : 'keep';
   $('tmSwingDiv').value = divs.size === 1 ? [...divs][0] : 'keep';
+  // テンポの値（v1.38.0）：2 倍・半分・入れた数にそろえる
+  $('tmBpm').value = 'keep';
+  $('tmBpmVal').value = String(+list[0].bpm.toFixed(2));
+  $('tmBpmVal').hidden = true;
   $('tmDel').disabled = !list.some((tk) => !(tk.isImmutable || Math.abs(tk.beat) < 1e-6));
   $('tempoMultiModal').hidden = false;
 }
+$('tmBpm').addEventListener('change', () => {
+  $('tmBpmVal').hidden = $('tmBpm').value !== 'set';
+  if (!$('tmBpmVal').hidden) { $('tmBpmVal').focus(); try { $('tmBpmVal').select(); } catch (_) { /* 選べない環境 */ } }
+});
 $('tmOk').addEventListener('click', () => {
   const list = selectedTempos();
-  const r = $('tmSwing').value, dv = $('tmSwingDiv').value;
+  const r = $('tmSwing').value, dv = $('tmSwingDiv').value, bm = $('tmBpm').value;
+  const setV = parseFloat($('tmBpmVal').value);
+  if (bm === 'set' && !(setV >= 5 && setV <= 600)) { toast(t('テンポは 5〜600 の数で入れてください'), 2500); return; }
   $('tempoMultiModal').hidden = true;
-  if (!list.length || (r === 'keep' && dv === 'keep')) return;
+  if (!list.length || (r === 'keep' && dv === 'keep' && bm === 'keep')) return;
   const beats = list.map((tk) => tk.beat);
+  const bpmOf = (v) => (bm === 'x2' ? v * 2 : bm === 'half' ? v / 2 : setV);
+  if (bm === 'x2' || bm === 'half') {
+    const over = list.find((tk) => !(bpmOf(tk.bpm) >= 5 && bpmOf(tk.bpm) <= 600));
+    if (over) { toast(t('テンポが 5〜600 を越えるので変えられません（♩={b}）', { b: +over.bpm.toFixed(2) }), 3000); return; }
+  }
   if (edit(() => {
-    for (const tk of remix.tempoTrackers) {
+    for (const tk of [...remix.tempoTrackers]) {
       if (!beats.some((b) => Math.abs(b - tk.beat) < 1e-6)) continue;
       if (r !== 'keep') tk.swingRatio = Number(r);
       if (dv !== 'keep') tk.swingDivision = Number(dv);
+      if (bm !== 'keep') {
+        // 最初のテンポを変えたときは、リミックスの最初のテンポも（setTempo）。手で直したテンポは、もう音楽開始と一緒には動かさない
+        remix.setTempo(tk.beat, Math.round(bpmOf(tk.bpm) * 1000) / 1000);
+        delete tk.auto;
+        delete tk.songSec;
+      }
     }
-  })) setStatus(t('テンポの変更 {n} 個のスウィングを変えました（元に戻すボタンで戻せます）', { n: beats.length }));
+  })) {
+    setStatus(bm === 'keep'
+      ? t('テンポの変更 {n} 個のスウィングを変えました（元に戻すボタンで戻せます）', { n: beats.length })
+      : t('テンポの変更 {n} 個を変えました（元に戻すボタンで戻せます）', { n: beats.length }));
+  }
 });
 $('tmDel').addEventListener('click', () => {
   const list = selectedTempos().filter((tk) => !(tk.isImmutable || Math.abs(tk.beat) < 1e-6));
@@ -799,28 +883,46 @@ function copyMove(dB, dT) {
   if (!copyMoveValid(dB, dT)) return;
   const copies = [...view.selection].map((e) => { const c = remix.entFromJSON(remix.entToJSON(e)); c.beat += dB; c.track += dT; return c; });
   regroup(copies, 'remap'); // まとまりは、もとと別のまとまりに
-  if (!edit(() => { remix.entities.push(...copies); })) return;
+  const tcopies = selectedTempos().map((tk) => tempoCopy(tk, tk.beat + dB)); // 選んでいるテンポの変更も写す（v1.38.0）
+  if (!edit(() => { remix.entities.push(...copies); putTempos(tcopies); })) return;
   view.selection.clear();
   for (const c of copies) view.selection.add(c);
+  if (tcopies.length) view.tempoSel.clear();
+  selectTempoBeats(tcopies);
   updateCtxbar();
-  setStatus(t('{n} 個を複製しました', { n: copies.length }));
+  setStatus(dupText(copies.length, tcopies.filter((c) => c.beat > 1e-6).length));
 }
 
 function doMove(dB, dT) {
   if (!moveValid(dB, dT)) { toast(t('ほかのブロックと重なるので動かせません'), 2200); return; }
-  edit(() => { for (const e of view.selection) { e.beat += dB; e.track += dT; } });
+  // 選んでいるテンポの変更も、同じだけ前後に動かす（v1.38.0）
+  const tm = tempoMovePlan(dB);
+  if (!tm.ok) { tempoMoveToast(tm); return; }
+  if (!edit(() => { for (const e of view.selection) { e.beat += dB; e.track += dT; } applyTempoMove(tm); })) return;
+  reselectMovedTempos(tm);
   const sel = [...view.selection];
-  if (sel.length === 1) setStatus(describe(sel[0]));
+  if (sel.length === 1 && !tm.moving.length) setStatus(describe(sel[0]));
+  else if (tm.moving.length) setStatus(selectionText());
 }
 
+// 選んでいるブロックと、選んでいるテンポの変更（v1.38.0。最初のテンポは消せないので残す）を消す
 function deleteSelection() {
   const sel = view.selection;
-  if (!sel.size) return;
-  const n = sel.size;
-  if (edit(() => { remix.entities = remix.entities.filter((e) => !sel.has(e)); })) {
+  pruneTempoSel();
+  const tbeats = selectedTempos().filter(movableTempo).map((tk) => tk.beat);
+  const n = sel.size, m = tbeats.length;
+  if (!n && !m) { if (view.tempoSel.size) toast(t('最初のテンポは削除できません'), 2500, 'info'); return; }
+  if (edit(() => {
+    if (n) remix.entities = remix.entities.filter((e) => !sel.has(e));
+    for (const b of tbeats) remix.removeTempo(b);
+  })) {
     sel.clear();
+    for (const b of tbeats) dropTempoSel(b);
+    view.dirty = true;
     updateCtxbar();
-    setStatus(t('{n} 個を削除しました（元に戻すボタンで戻せます）', { n }));
+    setStatus(n && m ? t('ブロック {n} 個・テンポの変更 {m} 個を削除しました（元に戻すボタンで戻せます）', { n, m })
+      : m ? t('テンポの変更を {n} 個削除しました（元に戻すボタンで戻せます）', { n: m })
+        : t('{n} 個を削除しました（元に戻すボタンで戻せます）', { n }));
   }
 }
 
@@ -863,18 +965,26 @@ function ungroupSelection() {
   setStatus(t('まとまりを解きました。ブロックを 1 つずつ選べます'));
 }
 
+// 選んでいるテンポの変更もいっしょに写す（v1.38.0。tempos：[{ dB, bpm, width, swingRatio, swingDivision }]）
 function copySelection() {
   const sel = [...view.selection];
-  if (!sel.length) return;
-  const minB = Math.min(...sel.map((e) => e.beat));
-  const minT = Math.min(...sel.map((e) => e.track));
+  pruneTempoSel();
+  const tsel = selectedTempos();
+  if (!sel.length && !tsel.length) return;
+  const minB = Math.min(...sel.map((e) => e.beat), ...tsel.map((tk) => tk.beat));
+  const minT = sel.length ? Math.min(...sel.map((e) => e.track)) : 0;
   clipboard = {
     items: sel.map((e) => ({ json: remix.entToJSON(e), dB: e.beat - minB, dT: e.track - minT })),
-    width: Math.max(...sel.map((e) => e.beat + e.width)) - minB,
-    height: Math.max(...sel.map((e) => e.track + e.height)) - minT,
+    tempos: tsel.map((tk) => ({ ...tempoCopy(tk, 0), dB: tk.beat - minB })),
+    // テンポの変更だけのときも、貼り付ける場所の枠が見えるように、1 拍・1 トラックはとる
+    width: Math.max(...sel.map((e) => e.beat + e.width), ...tsel.map((tk) => tk.beat + Math.max(1, tk.width || 0))) - minB,
+    height: sel.length ? Math.max(...sel.map((e) => e.track + e.height)) - minT : 1,
   };
   startPaste();
-  setStatus(t('{n} 個をコピーしました。貼り付ける場所をタップしてください', { n: sel.length }));
+  const n = sel.length, m = tsel.length;
+  setStatus(n && m ? t('ブロック {n} 個・テンポの変更 {m} 個をコピーしました。貼り付ける場所をタップしてください', { n, m })
+    : m ? t('テンポの変更 {m} 個をコピーしました。貼り付ける場所をタップしてください', { m })
+      : t('{n} 個をコピーしました。貼り付ける場所をタップしてください', { n }));
 }
 
 // src：貼り付けるもの（はじめはコピーしたもの。保存したパターンもここから置く）
@@ -906,8 +1016,12 @@ function pasteAt(beat, track) {
     toast(t(src.uuid ? 'ほかのブロックと重なるので置けません' : 'ほかのブロックと重なるので貼り付けられません'), 2500);
     return;
   }
-  if (!edit(() => { remix.entities.push(...items); })) return;
+  // コピーしたテンポの変更（v1.38.0）。同じ拍にあるテンポの変更は置き換える。0 拍目より前には置かない
+  const temps = (src.tempos || []).map((it) => ({ ...it, beat: roundBeat(beat + it.dB) }));
+  if (!items.length && !temps.some((c) => c.beat > 1e-6)) { toast(t('0 拍目より前には貼り付けられません'), 2500); return; }
+  if (!edit(() => { remix.entities.push(...items); putTempos(temps); })) return;
   view.selection.clear();
+  view.tempoSel.clear();
   if (src.uuid) {
     // 保存したパターンは、一覧から置いたときと同じく編集モードにしない（続けて置ける）。置いた所だけ一瞬光らせる
     const now = performance.now();
@@ -918,8 +1032,12 @@ function pasteAt(beat, track) {
     return;
   }
   for (const c of items) view.selection.add(c);
+  selectTempoBeats(temps);
+  const m = temps.filter((c) => c.beat > 1e-6).length;
+  if (m) multiSelect = true; // テンポの変更を選んだまま続けて操作できるように
   updateCtxbar();
-  setStatus(t('{n} 個を貼り付けました', { n: items.length }));
+  setStatus(m && items.length ? t('ブロック {n} 個・テンポの変更 {m} 個を貼り付けました', { n: items.length, m })
+    : m ? t('テンポの変更 {m} 個を貼り付けました', { m }) : t('{n} 個を貼り付けました', { n: items.length }));
 }
 
 function splitSelection() {
@@ -943,11 +1061,14 @@ function splitSelection() {
   setStatus(t('{n} 個に分けました', { n: kids.length }));
 }
 
+// 選んでいるテンポの変更も、ブロックと同じだけ後ろに写す（v1.38.0。テンポの変更は 1 拍の幅があるものとして数える）
 function duplicateSelection() {
   const sel = [...view.selection];
-  if (!sel.length) return;
-  const minB = Math.min(...sel.map((e) => e.beat));
-  const maxE = Math.max(...sel.map((e) => e.beat + e.width));
+  pruneTempoSel();
+  const tsel = selectedTempos();
+  if (!sel.length && !tsel.length) return;
+  const minB = Math.min(...sel.map((e) => e.beat), ...tsel.map((tk) => tk.beat));
+  const maxE = Math.max(...sel.map((e) => e.beat + e.width), ...tsel.map((tk) => tk.beat + Math.max(1, tk.width || 0)));
   const step = view.snap > 0 ? view.snap : 0.25;
   const span = Math.max(step, Math.ceil((maxE - minB) / step - 1e-9) * step);
   for (let k = 1; k <= 32; k++) {
@@ -956,11 +1077,14 @@ function duplicateSelection() {
     if (sel.every((e) => !remix.collides(e.beat + off, e.track, e.width, e.height))) {
       const copies = sel.map((e) => { const c = remix.entFromJSON(remix.entToJSON(e)); c.beat += off; return c; });
       regroup(copies, 'remap'); // 複製は、もとのまとまりとは別のまとまりにする
-      if (edit(() => { remix.entities.push(...copies); })) {
+      const tcopies = tsel.map((tk) => tempoCopy(tk, tk.beat + off));
+      if (edit(() => { remix.entities.push(...copies); putTempos(tcopies); })) {
         view.selection.clear();
         for (const c of copies) view.selection.add(c);
+        if (tcopies.length) view.tempoSel.clear(); // 複製したほうを選ぶ（ブロックと同じ）
+        selectTempoBeats(tcopies);
         updateCtxbar();
-        setStatus(t('{n} 個を複製しました', { n: copies.length }));
+        setStatus(dupText(copies.length, tcopies.length));
       }
       return;
     }
@@ -1033,13 +1157,15 @@ function updateCtxbar() {
   // 再生中も編集バーは出したまま（右端の再生・一時停止・停止を使えるように）。編集のボタンだけ押せなくする
   const playing = mode === 'playing';
   const dis = sel.length && !playing ? '' : ' disabled';
+  // 削除・複製は、テンポの変更だけを選んでいても押せる（v1.38.0）
+  const disAny = (sel.length || tsel) && !playing ? '' : ' disabled';
   const grp = (html) => `<span class="grp">${html}</span>`;
-  const btn = (c, icon, label, extra = '') => `<button class="tb${extra}" data-c="${c}" title="${esc(t(label))}" aria-label="${esc(t(label))}"${dis}>${icon}</button>`;
+  const btn = (c, icon, label, extra = '', d = dis) => `<button class="tb${extra}" data-c="${c}" title="${esc(t(label))}" aria-label="${esc(t(label))}"${d}>${icon}</button>`;
   const cnt = sel.length || !tsel ? `<span class="lbl">${sel.length}${t('個') === '個' ? '個' : ' ' + t('個')}</span>` : '';
   let html = grp(`<button class="tb" data-c="clear" title="${esc(t('選択をやめる'))}" aria-label="${esc(t('選択をやめる'))}">${ICON.close}</button>${cnt}`)
     + grp(`<button class="tb" data-c="undo" title="${esc(t('元に戻す'))}" aria-label="${esc(t('元に戻す'))}"${undoStack.length && !playing ? '' : ' disabled'}>${ICON.undo}</button>`
       + `<button class="tb" data-c="redo" title="${esc(t('やり直す'))}" aria-label="${esc(t('やり直す'))}"${redoStack.length && !playing ? '' : ' disabled'}>${ICON.redo}</button>`)
-    + grp(btn('del', ICON.trash, '削除', ' danger') + btn('dup', ICON.copy, '複製') + `<button class="tb" data-c="more" title="${esc(t('その他の操作'))}" aria-label="${esc(t('その他の操作'))}">${ICON.more}</button>`)
+    + grp(btn('del', ICON.trash, '削除', ' danger', disAny) + btn('dup', ICON.copy, '複製', '', disAny) + `<button class="tb" data-c="more" title="${esc(t('その他の操作'))}" aria-label="${esc(t('その他の操作'))}">${ICON.more}</button>`)
     + grp(`<button class="txtbtn${multiSelect ? ' on' : ''}" data-c="multi" aria-pressed="${multiSelect}">${esc(t('複数選択'))}</button>`)
     + (tsel ? grp(`<button class="txtbtn tempo-sel" data-c="tempos"${playing ? ' disabled' : ''}>${esc(t('テンポ {n} 個', { n: tsel }))}</button>`) : '');
   // 字幕・画像を1つ選んでいるときは、それ専用のボタン
@@ -1074,7 +1200,7 @@ function openMore(anchor) {
   const m = $('moreMenu');
   const sel = [...view.selection];
   const canSplit = sel.length === 1 && remix.model.canSplit(sel[0].o);
-  m.innerHTML = `<button data-m="copy"${sel.length ? '' : ' disabled'}>${esc(t('コピー'))}</button>`
+  m.innerHTML = `<button data-m="copy"${sel.length || view.tempoSel.size ? '' : ' disabled'}>${esc(t('コピー'))}</button>`
     + `<button data-m="paste"${clipboard ? '' : ' disabled'}>${esc(t('貼り付け'))}</button>`
     + `<button data-m="split"${canSplit ? '' : ' disabled'}>${esc(t('分解'))}</button>`
     + `<button data-m="store"${sel.length ? '' : ' disabled'}>${esc(t('パターンとして保存'))}</button>`
@@ -1722,6 +1848,16 @@ function openMarker(beat, snapped, tol) {
 // テンポ・音量の印をドラッグで動かしたとき
 function moveMarker(kind, from, to) {
   if (!remix) return;
+  // 選んでいるテンポの変更の印を動かしたときは、選んでいるもの全部を同じだけ動かす（v1.38.0）
+  if (kind === 'tempo' && tempoGroupDrag(from)) {
+    const tm = tempoMovePlan(to - from);
+    if (!tm.ok) { tempoMoveToast(tm); return; }
+    if (edit(() => applyTempoMove(tm))) {
+      reselectMovedTempos(tm);
+      setStatus(t('テンポの変更 {m} 個を動かしました', { m: tm.moving.length }));
+    }
+    return;
+  }
   const list = kind === 'tempo' ? remix.tempoTrackers : remix.musicVolumes;
   if (list.some((m) => Math.abs(m.beat - to) < 1e-6)) { toast(t('その位置にはもう印があります'), 2500); return; }
   const b = +to.toFixed(3);
@@ -3034,8 +3170,8 @@ window.addEventListener('keydown', (e) => {
   else if (mod && key === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
   else if (mod && key === 'y') { e.preventDefault(); redo(); }
   else if (mod && key === 'd') { e.preventDefault(); if (once) duplicateSelection(); }
-  else if (mod && key === 'c' && !e.shiftKey) { if (view.selection.size) { e.preventDefault(); if (once) copySelection(); } }
-  else if (mod && key === 'x') { if (view.selection.size) { e.preventDefault(); if (once) cutSelection(); } }
+  else if (mod && key === 'c' && !e.shiftKey) { if (view.selection.size || view.tempoSel.size) { e.preventDefault(); if (once) copySelection(); } }
+  else if (mod && key === 'x') { if (view.selection.size || view.tempoSel.size) { e.preventDefault(); if (once) cutSelection(); } }
   else if (mod && key === 'v') { if (clipboard) { e.preventDefault(); if (once) startPaste(); } }
   else if (mod && key === 's') { e.preventDefault(); if (once) openSave(); }
   else if (mod && key === 'o') { e.preventDefault(); if (once) doAction('open'); }
@@ -3053,7 +3189,7 @@ window.addEventListener('keydown', (e) => {
     else if (key === 'r') selectWhere((x) => x.beat + x.width <= maxB + 1e-6);
     else selectWhere((x) => x.beat >= minB - 1e-6 && x.beat + x.width <= maxB + 1e-6);
   }
-  else if (e.key === 'Delete' || e.key === 'Backspace') { if (view.selection.size) { e.preventDefault(); deleteSelection(); } }
+  else if ((e.key === 'Delete' || e.key === 'Backspace') && !modalOpen()) { if (view.selection.size || view.tempoSel.size) { e.preventDefault(); deleteSelection(); } }
   // RHRE fresh と同じ：Insert か P で、選んだブロックをパターンとして保存
   else if (!mod && !e.altKey && !e.shiftKey && !playMode && stopped && !modalOpen() && (e.key === 'Insert' || e.code === 'KeyP') && view.selection.size) {
     e.preventDefault();
@@ -3108,7 +3244,7 @@ const EDIT_KEYS = [
   [['Mod+Z', 'Mod+Y'], '元に戻す・やり直す'],
   [['Mod+C', 'Mod+X', 'Mod+V'], 'コピー・切り取り・貼り付け'],
   [['Mod+D'], '複製'],
-  [['Delete', 'Backspace'], '選んだブロックを削除'],
+  [['Delete', 'Backspace'], '選んだブロック・テンポの変更を削除'],
   [['Mod+A'], 'ブロックを全部選ぶ'],
   [['Mod+F', 'Mod+R', 'Mod+T'], '選んだブロックより後ろ・前・間のブロックを全部選ぶ（何も選んでいないときは、再生を始める位置から）'],
   [['Mod+N', 'Mod+O', 'Mod+S', 'Mod+E'], '新規作成・開く・保存・音声のみ書き出す'],
@@ -3150,14 +3286,20 @@ function selectWhere(fn) {
 // 切り取り（コピーしてから消す。消せないとき＝再生中などは、コピーもしない）
 function cutSelection() {
   const sel = view.selection;
-  const n = sel.size;
-  if (!n || !remix) return;
+  if (!remix) return;
+  pruneTempoSel();
+  const tbeats = selectedTempos().filter(movableTempo).map((tk) => tk.beat);
+  const n = sel.size, m = tbeats.length;
+  if (!n && !m) return;
   const before = clipboard;
   copySelection();
-  if (edit(() => { remix.entities = remix.entities.filter((x) => !sel.has(x)); })) {
+  if (edit(() => { remix.entities = remix.entities.filter((x) => !sel.has(x)); for (const b of tbeats) remix.removeTempo(b); })) {
     sel.clear();
+    for (const b of tbeats) dropTempoSel(b);
     updateCtxbar();
-    setStatus(t('{n} 個を切り取りました。貼り付ける場所をタップしてください', { n }));
+    setStatus(n && m ? t('ブロック {n} 個・テンポの変更 {m} 個を切り取りました。貼り付ける場所をタップしてください', { n, m })
+      : m ? t('テンポの変更 {m} 個を切り取りました。貼り付ける場所をタップしてください', { m })
+        : t('{n} 個を切り取りました。貼り付ける場所をタップしてください', { n }));
   } else {
     clipboard = before;
     pasteArmed = false;

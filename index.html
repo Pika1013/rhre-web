@@ -1510,6 +1510,10 @@
   <div class="card">
     <h2>テンポの変更をまとめて変える</h2>
     <p id="tempoMultiInfo"></p>
+    <div class="field"><label for="tmBpm">テンポ</label>
+      <select id="tmBpm"><option value="keep">そのまま</option><option value="x2">2 倍</option><option value="half">半分</option><option value="set">数を入れる</option></select>
+      <input id="tmBpmVal" type="number" inputmode="decimal" min="5" max="600" step="0.1" aria-label="テンポ（BPM）" hidden>
+    </div>
     <div class="field"><label for="tmSwing">スウィング</label>
       <select id="tmSwing"><option value="keep">そのまま</option><option value="50">なし</option><option value="60">軽め</option><option value="67">スウィング</option><option value="75">強め</option></select>
       <select id="tmSwingDiv" aria-label="音符"><option value="keep">そのまま</option><option value="1">8分</option><option value="0.5">16分</option></select>
@@ -1944,7 +1948,7 @@
       <li>長さを変える：伸ばせるブロックは、選ぶと両端に白いつまみが出ます</li>
       <li>削除・複製・音程・音量：選ぶと上のツールバーが青い編集バーに変わります（✕ で戻る）</li>
       <li>テンポ・拍子・音楽の音量：トラックの下（♩=…の段）をタップ。上の切り替えで種類を選びます。テンポは「変化にかける拍数」で徐々に変えたり、スウィングも付けられます。印は長押しでつかんで動かせ、拍子の大きな数字はタップで直接入力できます</li>
-      <li>テンポの変更をまとめて変える：範囲選択の枠を ♩=… の段までなぞると、その範囲のテンポの変更も選べます（段の空いている所を長押ししてなぞっても選べます。パソコンはそのままドラッグ）。「複数選択」中に印をタップすると、1 つずつ選ぶ・外すができます（パソコンは Shift＋クリック）。編集バーの「テンポ N 個」で、スウィングをまとめて変えたり、まとめて削除したりできます</li>
+      <li>テンポの変更をまとめて変える：範囲選択の枠を ♩=… の段までなぞると、その範囲のテンポの変更も選べます（段の空いている所を長押ししてなぞっても選べます。パソコンはそのままドラッグ）。「複数選択」中に印をタップすると、1 つずつ選ぶ・外すができます（パソコンは Shift＋クリック）。編集バーの「テンポ N 個」で、テンポ（2 倍・半分・数を入れる）やスウィングをまとめて変えたり、まとめて削除したりできます。選んだテンポの変更は、編集バーの削除・複製、「…」のコピー・貼り付けでもブロックと同じように扱えます。選んだ印や選んだブロックをドラッグすると、いっしょに動きます（最初のテンポは消したり動かしたりできません）</li>
       <li>字幕・画像・画面揺れ・プレイアロング：「特殊」タブから置きます。字幕と画像は、選ぶと「文字を編集」「画像を選ぶ」が出ます。画像はトラックの上に出ます。拡大・縮小しても大きさは変わらず、ブロックの長さの所で切れます。「絵の大きさ」の − ＋ で 10% から 100% まで変えられます（100% はトラックの段ぜんぶの高さ）。絵の下の端はブロックの下にそろえます。Song Title・Song Artist は、再生中に左右から帯で出ます。画面揺れは、音程を上げるほど強く揺れます</li>
       <li>ゲームの表示（RHRE Web だけ）：「特殊」タブの一番下から置きます。ブロックがある間だけ、プレゼンテーションと動画の左上の今のゲームを、選んだゲームや自分で決めた名前・画像に変えたり、隠したり（すぐ消える・フェード）できます。選ぶと「表示を変える」が出ます。設定の「トラックの後ろにゲームのアイコン」をオンにしているときは、後ろのアイコンも変わります。RHRE fresh で開くと、このブロックは無いものとして扱われます</li>
       <li>カスタム効果音：「カスタム」タブで自分の音声ファイルを追加。RHRE fresh の customSounds の中のフォルダも、フォルダごと（「＋ フォルダを追加」。iPhone は iOS 18.4 以降。Android などでは zip にして「＋ zip を追加」）追加できます（data.json・icon.png にも対応。パソコンではフォルダや zip を画面に落としても追加できます）</li>
@@ -2022,7 +2026,7 @@
       <li>Resize: blocks that can stretch show white handles at both ends when selected.</li>
       <li>Delete, duplicate, pitch, volume: selecting a block turns the top bar into the blue edit bar (✕ to go back).</li>
       <li>Tempo, time signature, music volume: tap the row under the tracks (♩=…) and choose the kind at the top. Tempo can change gradually ("beats to change over") and can have swing. Long-press a marker to drag it, and tap the big time signature numbers to type them.</li>
-      <li>Edit tempo changes together: drag a range selection down into the ♩=… row to also select the tempo changes in that range (or long-press an empty spot in the row and slide; on a computer, just drag). While "Multi-select" is on, tap a marker to select or deselect it (Shift+click on a computer). The "Tempo (N)" button in the edit bar changes their swing or deletes them together.</li>
+      <li>Edit tempo changes together: drag a range selection down into the ♩=… row to also select the tempo changes in that range (or long-press an empty spot in the row and slide; on a computer, just drag). While "Multi-select" is on, tap a marker to select or deselect it (Shift+click on a computer). The "Tempo (N)" button in the edit bar changes their tempo (double, half or a number you enter) or swing, or deletes them together. Selected tempo changes also work with Delete and Duplicate in the edit bar and Copy and Paste in "…", just like blocks. Dragging a selected marker or the selected blocks moves them together (the first tempo can't be deleted or moved).</li>
       <li>Subtitles, images, screen shake, Playalong: place them from the "Special" tab. Selecting a subtitle or image shows "Edit text" or "Choose image". Images are drawn over the tracks, keep their size when you zoom, and are cut off where the block ends. Use − / + next to "Picture size" to set 10% to 100% (100% is the height of all the tracks). The bottom of the picture lines up with the bottom of the block. Song Title and Song Artist slide in as banners from the left and right during playback. Screen shake gets stronger as you raise its pitch.</li>
       <li>Game display (RHRE Web only): place it from the bottom of the "Special" tab. While the block lasts, it changes the current game shown at the top left in presentation mode and videos to a game you choose or your own name and image, or hides it (instantly or with a fade). Selecting it shows "Change display". When "Game icons behind the tracks" is on in Settings, the icons behind the tracks change too. RHRE fresh ignores this block when it opens the remix.</li>
       <li>Custom sounds: add your own audio files in the "Custom" tab. You can also add whole folders from RHRE fresh's customSounds folder with "+ Add a folder" (iPhone needs iOS 18.4 or later; on Android and others, compress it into a .zip and use "+ Add a .zip"). data.json and icon.png work too. On a computer, you can also drop a folder or .zip onto the page.</li>
@@ -2086,7 +2090,7 @@
 <input type="file" id="customInput" accept="audio/*,.mp3,.ogg,.wav,.m4a,.aac,.flac" multiple hidden>
 <input type="file" id="customZipInput" accept=".zip,application/zip" multiple hidden>
 <input type="file" id="customDirInput" webkitdirectory hidden>
-<script type="module" src="js/app.js?v=187"></script>
+<script type="module" src="js/app.js?v=188"></script>
 <!-- アクセス数（GoatCounter：Cookie なし・個人を特定する情報は集めない）。
      更新したときの ?u=… などで別のページに分かれないように、ページ名は場所だけにする -->
 <script>window.goatcounter = { path: function () { return location.pathname || '/'; } };</script>

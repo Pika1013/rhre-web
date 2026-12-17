@@ -825,6 +825,26 @@ export default {
     "Selected: {n} tempo changes (beats {a}–{b})": "Ausgewählt: {n} Tempowechsel (Schläge {a}–{b})",
     "Changed the swing of {n} tempo changes (undo to restore)": "Swing von {n} Tempowechseln geändert (rückgängig machen zum Wiederherstellen)",
     "Deleted {n} tempo changes (undo to restore)": "{n} Tempowechsel gelöscht (rückgängig machen zum Wiederherstellen)",
+    "The first tempo can't be deleted": "Das erste Tempo kann nicht gelöscht werden",
+    "Deleted {n} blocks and {m} tempo changes (undo to restore)": "{n} Blöcke und {m} Tempowechsel gelöscht (rückgängig machen zum Wiederherstellen)",
+    "Copied {n} blocks and {m} tempo changes. Tap where to paste.": "{n} Blöcke und {m} Tempowechsel kopiert. Tippe auf die Stelle zum Einfügen.",
+    "Copied {m} tempo changes. Tap where to paste.": "{m} Tempowechsel kopiert. Tippe auf die Stelle zum Einfügen.",
+    "Can't paste before beat 0": "Vor Schlag 0 kann nicht eingefügt werden",
+    "Pasted {n} blocks and {m} tempo changes": "{n} Blöcke und {m} Tempowechsel eingefügt",
+    "Pasted {m} tempo changes": "{m} Tempowechsel eingefügt",
+    "Cut {n} blocks and {m} tempo changes. Tap where to paste.": "{n} Blöcke und {m} Tempowechsel ausgeschnitten. Tippe auf die Stelle zum Einfügen.",
+    "Cut {m} tempo changes. Tap where to paste.": "{m} Tempowechsel ausgeschnitten. Tippe auf die Stelle zum Einfügen.",
+    "Duplicated {n} blocks and {m} tempo changes": "{n} Blöcke und {m} Tempowechsel dupliziert",
+    "Duplicated {m} tempo changes": "{m} Tempowechsel dupliziert",
+    "Tempo changes can only be moved after beat 0": "Tempowechsel lassen sich nur hinter Schlag 0 verschieben",
+    "Moved {m} tempo changes": "{m} Tempowechsel verschoben",
+    "Can't change it: a tempo would go outside 5–600 (♩={b})": "Geht nicht: ein Tempo läge außerhalb von 5–600 (♩={b})",
+    "Changed {n} tempo changes (undo to restore)": "{n} Tempowechsel geändert (rückgängig machen zum Wiederherstellen)",
+    "Delete the selected blocks and tempo changes": "Ausgewählte Blöcke und Tempowechsel löschen",
+    "Double": "Doppelt",
+    "Half": "Halb",
+    "Enter a number": "Zahl eingeben",
+    "Tempo (BPM)": "Tempo (BPM)",
     "Edit tempo changes together": "Tempowechsel gemeinsam ändern",
     "Keep": "Unverändert",
     "Swing applies from each tempo change until the next one. The first tempo can't be deleted.": "Swing gilt von jedem Tempowechsel bis zum nächsten. Das erste Tempo kann nicht gelöscht werden.",
@@ -952,7 +972,7 @@ export default {
   <li>Länge ändern: dehnbare Blöcke zeigen beim Auswählen weiße Griffe an beiden Enden.</li>
   <li>Löschen, Duplizieren, Tonhöhe, Lautstärke: wenn du einen Block auswählst, wird die obere Leiste zur blauen Bearbeitungsleiste (✕ zum Zurückkehren).</li>
   <li>Tempo, Taktart, Musiklautstärke: tippe auf die Zeile unter den Spuren (♩=…) und wähle oben die Art. Das Tempo kann sich allmählich ändern („Übergangslänge“) und Swing haben. Halte eine Markierung gedrückt, um sie zu ziehen, und tippe auf die großen Ziffern der Taktart, um sie einzugeben.</li>
-  <li>Tempowechsel gemeinsam ändern: Zieh eine Bereichsauswahl bis in die Zeile ♩=…, um auch die Tempowechsel in diesem Bereich auszuwählen (oder halte eine freie Stelle der Zeile gedrückt und wische; am Computer einfach ziehen). Bei „Mehrfachauswahl“ tippst du auf eine Markierung, um sie aus- oder abzuwählen (Umschalt+Klick am Computer). Mit „Tempo (N)“ in der Bearbeitungsleiste änderst du ihren Swing oder löschst sie gemeinsam.</li>
+  <li>Tempowechsel gemeinsam ändern: Zieh eine Bereichsauswahl bis in die Zeile ♩=…, um auch die Tempowechsel in diesem Bereich auszuwählen (oder halte eine freie Stelle der Zeile gedrückt und wische; am Computer einfach ziehen). Bei „Mehrfachauswahl“ tippst du auf eine Markierung, um sie aus- oder abzuwählen (Umschalt+Klick am Computer). Mit „Tempo (N)“ in der Bearbeitungsleiste änderst du ihr Tempo (doppelt, halb oder eine eingegebene Zahl) oder ihren Swing oder löschst sie gemeinsam. Ausgewählte Tempowechsel funktionieren auch mit Löschen und Duplizieren in der Bearbeitungsleiste und mit Kopieren und Einfügen unter „…“, genau wie Blöcke. Ziehst du eine ausgewählte Markierung oder die ausgewählten Blöcke, bewegen sie sich zusammen (das erste Tempo lässt sich weder löschen noch verschieben).</li>
   <li>Untertitel, Bilder, Bildschirmwackeln, Playalong: platziere sie über den Tab „Spezial“. Wenn du einen Untertitel oder ein Bild auswählst, erscheint „Text bearbeiten“ oder „Bild wählen“. Bilder werden über die Spuren gezeichnet, behalten beim Vergrößern und Verkleinern ihre Größe und werden dort abgeschnitten, wo der Block endet. Mit − / + bei „Bildgröße“ stellst du 10 % bis 100 % ein (100 % ist die Höhe aller Spuren). Die Unterkante des Bildes liegt an der Unterkante des Blocks. Song Title und Song Artist gleiten während der Wiedergabe als Banner von links und rechts herein. Je höher du die Tonhöhe des Bildschirmwackelns stellst, desto stärker wackelt es.</li>
   <li>Spielanzeige (nur RHRE Web): platziere sie ganz unten im Tab „Spezial“. Solange der Block dauert, ersetzt sie das aktuelle Spiel oben links im Präsentationsmodus und in Videos durch ein Spiel deiner Wahl oder durch einen eigenen Namen und ein Bild, oder verbirgt es (sofort oder mit Ausblenden). Wenn du sie auswählst, erscheint „Anzeige ändern“. Ist in den Einstellungen „Spiel-Icons hinter den Spuren“ an, ändern sich auch die Icons hinter den Spuren. RHRE fresh ignoriert diesen Block beim Öffnen des Remixes.</li>
   <li>Eigene Sounds: füge im Tab „Eigene“ deine eigenen Audiodateien hinzu. Du kannst auch ganze Ordner aus dem customSounds-Ordner von RHRE fresh mit „+ Ordner hinzufügen“ hinzufügen (auf dem iPhone ab iOS 18.4; auf Android und anderen Geräten als .zip komprimieren und „+ .zip hinzufügen“ nutzen). data.json und icon.png werden auch unterstützt. Am Computer kannst du einen Ordner oder eine .zip auch einfach auf die Seite ziehen.</li>

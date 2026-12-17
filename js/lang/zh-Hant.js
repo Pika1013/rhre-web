@@ -825,6 +825,26 @@ export default {
     "Selected: {n} tempo changes (beats {a}–{b})": "已選擇的速度變化：{n} 個（第 {a}〜{b} 拍）",
     "Changed the swing of {n} tempo changes (undo to restore)": "已變更 {n} 個速度變化的搖擺（可以用復原按鈕還原）",
     "Deleted {n} tempo changes (undo to restore)": "已刪除 {n} 個速度變化（可以用復原按鈕還原）",
+    "The first tempo can't be deleted": "第一個速度不能刪除",
+    "Deleted {n} blocks and {m} tempo changes (undo to restore)": "已刪除 {n} 個方塊和 {m} 個速度變化（可以用復原按鈕還原）",
+    "Copied {n} blocks and {m} tempo changes. Tap where to paste.": "已拷貝 {n} 個方塊和 {m} 個速度變化。請點要貼上的位置。",
+    "Copied {m} tempo changes. Tap where to paste.": "已拷貝 {m} 個速度變化。請點要貼上的位置。",
+    "Can't paste before beat 0": "不能貼在第 0 拍之前",
+    "Pasted {n} blocks and {m} tempo changes": "已貼上 {n} 個方塊和 {m} 個速度變化",
+    "Pasted {m} tempo changes": "已貼上 {m} 個速度變化",
+    "Cut {n} blocks and {m} tempo changes. Tap where to paste.": "已剪下 {n} 個方塊和 {m} 個速度變化。請點要貼上的位置。",
+    "Cut {m} tempo changes. Tap where to paste.": "已剪下 {m} 個速度變化。請點要貼上的位置。",
+    "Duplicated {n} blocks and {m} tempo changes": "已複製 {n} 個方塊和 {m} 個速度變化",
+    "Duplicated {m} tempo changes": "已複製 {m} 個速度變化",
+    "Tempo changes can only be moved after beat 0": "速度變化只能移到第 0 拍之後",
+    "Moved {m} tempo changes": "已移動 {m} 個速度變化",
+    "Can't change it: a tempo would go outside 5–600 (♩={b})": "速度會超出 5〜600，所以無法變更（♩={b}）",
+    "Changed {n} tempo changes (undo to restore)": "已變更 {n} 個速度變化（可以用復原按鈕還原）",
+    "Delete the selected blocks and tempo changes": "刪除所選方塊・速度變化",
+    "Double": "2 倍",
+    "Half": "一半",
+    "Enter a number": "輸入數字",
+    "Tempo (BPM)": "速度（BPM）",
     "Edit tempo changes together": "一次修改多個速度變化",
     "Keep": "不變",
     "Swing applies from each tempo change until the next one. The first tempo can't be deleted.": "搖擺會套用在從該速度變化到下一個速度變化之間。最初的速度無法刪除。",
@@ -952,7 +972,7 @@ export default {
   <li>調整長度：可以拉長的方塊，選取後兩端會出現白色把手</li>
   <li>刪除、複製、音高、音量：選取後，上方工具列會變成藍色的編輯列（按 ✕ 返回）</li>
   <li>速度、拍號、音樂音量：點音軌下方（♩=… 那一欄），在上方切換種類。速度可以用「變化所需拍數」慢慢改變，也能加上搖擺。標記可以長按抓住移動，拍號的大數字可以點擊直接輸入</li>
-  <li>一次修改多個速度變化：把範圍選擇的框拉到 ♩=… 那一欄，就能一起選擇範圍內的速度變化（也可以長按那一欄的空白處再滑動；電腦直接拖曳）。「多選」開啟時點擊標記，可以一個一個選擇・取消（電腦是 Shift＋點擊）。用編輯列的「速度 N 個」，可以一次修改搖擺或一次刪除</li>
+  <li>一次修改多個速度變化：把範圍選擇的框拉到 ♩=… 那一欄，就能一起選擇範圍內的速度變化（也可以長按那一欄的空白處再滑動；電腦直接拖曳）。「多選」開啟時點擊標記，可以一個一個選擇・取消（電腦是 Shift＋點擊）。用編輯列的「速度 N 個」，可以一次修改速度（2 倍・一半・輸入數字）或搖擺，或一次刪除。選取的速度變化也能像方塊一樣，用編輯列的刪除・複製，以及「…」的拷貝・貼上。拖曳選取的標記或選取的方塊，會一起移動（第一個速度不能刪除或移動）</li>
   <li>字幕、圖片、畫面震動、Playalong：從「特殊」分頁放置。選取字幕或圖片後，會出現「編輯文字」「選擇圖片」。圖片會畫在音軌上，放大或縮小也不會改變大小，並在方塊結束的地方切掉。用「圖的大小」的 − ＋ 可以調成 10% 到 100%（100% 是全部音軌的高度），圖的下緣對齊方塊的下緣。Song Title、Song Artist 會在播放時以橫條從左右滑入。畫面震動的音高調得越高，震動越強</li>
   <li>遊戲顯示（只有 RHRE Web）：從「特殊」分頁的最下面放置。在方塊的期間，可以把展示模式和影片左上角的目前遊戲，換成選擇的遊戲或自己決定的名稱與圖片，或是隱藏（立刻消失・淡出）。選取後會出現「更改顯示」。在設定中開啟「音軌後面的遊戲圖示」時，後面的圖示也會改變。用 RHRE fresh 開啟時，這個方塊會被當成不存在。</li>
   <li>自訂音效：在「自訂」分頁加入自己的音訊檔。RHRE fresh 的 customSounds 裡的資料夾也能整個加入（「+ 新增資料夾」。iPhone 需要 iOS 18.4 以上。Android 等請壓縮成 zip，用「+ 新增 .zip」）。也支援 data.json、icon.png。電腦上也可以把資料夾或 zip 拖進畫面</li>

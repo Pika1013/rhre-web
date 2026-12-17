@@ -332,7 +332,9 @@ export class EditorView {
         // テンポの段（v1.28.0）：複数選択中はなぞると範囲選択（印の上からでも）。マウスは空いている所からのドラッグで範囲選択
         const inTempoRow = L && !flag && e.offsetY > L.tracksBottom && e.offsetY <= L.tracksBottom + L.tempoH + 6 && this.h.canEdit?.() && !this.armed;
         if (flag && (this.h.canEdit?.() || (flag === 'playback' && this.h.canMovePlayback?.()))) mode = flag;
-        else if (inTempoRow && (this.h.isMultiSelect?.() || (e.pointerType === 'mouse' && !mark))) mode = 'box';
+        // v1.38.0：複数選択中でも、選んでいるテンポの印の上からはつかめる（指は長押し、マウスはそのままドラッグ。タップは選ぶ・外す）
+        else if (inTempoRow && ((this.h.isMultiSelect?.() && !(mark?.kind === 'tempo' && this.isTempoSelected(mark.from)))
+          || (e.pointerType === 'mouse' && !mark))) mode = 'box';
         else if (mark && e.pointerType === 'mouse') mode = 'marker';
         else if (L && e.offsetY >= L.tracksTop && e.offsetY <= L.tracksBottom) {
           edge = this.edgeAt(e.offsetX, e.offsetY, L);
@@ -807,9 +809,14 @@ export class EditorView {
     g.textBaseline = 'top';
     const md = this.markerDrag;
     const tsel = this.tempoSel;
+    // 選んでいるテンポの変更がいっしょに動く量（v1.38.0）：選んでいる印をつかんでいる間・選んでいるブロックを動かしている間
+    const ms = this.moveState;
+    const groupShift = md?.kind === 'tempo' && this.isTempoSelected(md.from) ? md.beat - md.from
+      : ms && !ms.del && tsel.size && this.drag?.mode === 'move' && !this.drag.copy ? ms.dBeat : 0;
     for (const t of R.tempo.list) {
       const dragging = md?.kind === 'tempo' && Math.abs(t.beat - md.from) < 1e-6;
-      const x = this.x(dragging ? md.beat : t.beat);
+      const shifted = !dragging && groupShift && t.beat > 1e-6 && tsel.size && this.isTempoSelected(t.beat);
+      const x = this.x(dragging ? md.beat : shifted ? t.beat + groupShift : t.beat);
       if (dragging) { this.drawMarkerGuide(g, L, x, md, C.tempoText); g.font = `700 ${Math.min(16, L.tempoH - 8)}px ${FONT}`; g.textBaseline = 'top'; }
       if (x < -120 || x > W + 10) continue;
       if (t.width > 0) {
@@ -818,7 +825,7 @@ export class EditorView {
       }
       const sw = t.swing.ratio !== 0.5 ? `  ${Math.round(t.swing.ratio * 100)}%` : '';
       const label = `♩=${t.bpm.toFixed(1)}${sw}`;
-      const picked = tsel.size && !dragging && this.isTempoSelected(t.beat);
+      const picked = tsel.size && (!dragging || groupShift) && this.isTempoSelected(t.beat);
       // 選んでいるテンポの変更：ブロックの選択と同じ水色（印が詰まっていても重ならないように、三角と文字の色だけ）
       if (picked) {
         g.fillStyle = 'rgba(25,240,255,0.22)';
