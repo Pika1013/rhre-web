@@ -7,7 +7,7 @@
 // タップした時刻の測り方は、プレイアロングの判定（app.js の paTime）と同じ：AudioContext の時刻から出力の遅れと、
 // 設定の「タイミング調整」（指はタッチ、キー・マウスはボタン）を引く。
 import { t } from './i18n.js?v=94';
-import { _internal as TI } from './tempo.js?v=5';
+import { onsetCurve } from './tempo.js?v=6';
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -16,7 +16,6 @@ const MIN_GAP = 0.12; // 前のタップからこれより短いタップは、�
 const NUDGE = 0.01; // ◀ ▶ でずらす秒
 const SPAN_MIN = 1.5, SPAN_MAX = 40; // 画面の幅に入る秒
 const TAP_KEYS = new Set(['KeyJ', 'KeyF', 'KeyK', 'KeyD']);
-const FFT_N = 512; // tempo.js の N（立ち上がりの 1 つの枠の長さ）
 
 let cur = null;
 export const tapBeatsState = () => cur; // 試すとき用
@@ -109,15 +108,13 @@ export function openTapBeats({ engine, buf, beats, firstBeat = 0, startPos = 0, 
   }
   // 音の立ち上がり（テンポの自動検出と同じ計算）。0〜1 にそろえる
   function computeOnset() {
-    const { x, fs, pad } = TI.monoDown(buf);
-    const { env } = TI.onsetEnvelope(x, fs);
+    const { env, fps, t0 } = onsetCurve(buf);
     const n = env.length;
     const v = new Float32Array(n);
     for (let i = 0; i < n; i++) v[i] = Math.max(0, env[i]);
     const top = [...v].sort((a, b) => a - b)[Math.floor(n * 0.995)] || 1;
     for (let i = 0; i < n; i++) v[i] = Math.min(1, v[i] / top);
-    // 枠の真ん中の時刻。立ち上がりの山は音の頭より 0.01 秒ほど前に出るので、その分だけ後ろへ（試しの曲で測った）
-    return { v, fps: fs / TI.H, t0: FFT_N / 2 / fs - pad + 0.01 };
+    return { v, fps, t0 };
   }
 
   // ---------------------------------------------------------------- 再生

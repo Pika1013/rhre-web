@@ -4,6 +4,37 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.37.0', date: '2026-12-17',
+    ja: [
+      "テンポの自動検出を作り直しました。テンポを 0.01 BPM の細かさまで合わせるので、拍の線が曲の最後までずれにくくなりました（Heaven Studio のレベルなど 138 曲で試して、最後まで拍が合う曲が約 5 割から約 7 割半に増えました）。",
+      "自動検出で決定すると、音楽の開始位置も、曲の拍がリミックスの拍にぴったり乗るように合わせます（アウフタクトの曲は、小節の頭が 2 小節目の頭に来るように）。曲を選んだあとにメニューの「テンポの自動検出」で調べ直したときも同じです。",
+    ],
+    en: [
+      "Rebuilt tempo auto-detect. It now matches the tempo down to 0.01 BPM, so the beat lines stay on the song to the end much more often (tested on 138 songs such as Heaven Studio levels: songs that stay on the beat to the end went from about 50% to about 75%).",
+      "When you confirm an auto-detected tempo, the music start is now set so the song's beats land exactly on the remix's beats (for songs with a pickup, so the first downbeat lands at the start of bar 2). The same goes for \"Auto-detect tempo\" in the menu after you have chosen a song.",
+    ],
+    'zh-Hant': [
+      "重新製作了速度的自動偵測。現在會把速度對到 0.01 BPM 的精細度，拍線更不容易到曲子後段就偏掉（用 Heaven Studio 的關卡等 138 首歌測試，到最後都對拍的歌從約 5 成增加到約 7 成半）。",
+      "用自動偵測決定後，音樂的開始位置也會調整成讓歌曲的拍剛好落在混音的拍上（有弱起的歌曲，讓小節開頭落在第 2 小節開頭）。選歌之後用選單的「自動偵測速度」重新偵測時也一樣。",
+    ],
+    ko: [
+      "템포 자동 감지를 새로 만들었어요. 템포를 0.01 BPM 단위까지 맞추기 때문에, 박자 선이 곡 끝까지 잘 어긋나지 않게 되었어요 (Heaven Studio 레벨 등 138곡으로 시험해서, 끝까지 박자가 맞는 곡이 약 5할에서 약 7할 반으로 늘었어요).",
+      "자동 감지로 결정하면, 음악 시작 위치도 곡의 박자가 리믹스의 박자에 딱 맞게 맞춰요 (못갖춘마디로 시작하는 곡은 마디의 첫 박이 2마디 첫머리에 오도록). 곡을 고른 뒤 메뉴의 \"템포 자동 감지\"로 다시 찾을 때도 같아요.",
+    ],
+    es: [
+      "Se rehízo la detección automática del tempo. Ahora ajusta el tempo hasta 0,01 BPM, así que las líneas de pulso se mantienen sobre la canción hasta el final mucho más a menudo (probado con 138 canciones, como niveles de Heaven Studio: las que siguen en el pulso hasta el final pasaron de cerca del 50 % a cerca del 75 %).",
+      "Al confirmar un tempo detectado, el inicio de la música ahora se ajusta para que los pulsos de la canción caigan justo sobre los del remix (en canciones con anacrusa, para que el primer tiempo fuerte caiga al inicio del compás 2). Lo mismo con \"Detectar el tempo\" del menú después de elegir la canción.",
+    ],
+    fr: [
+      "La détection automatique du tempo a été refaite. Elle ajuste maintenant le tempo au 0,01 BPM près, donc les lignes de temps restent bien plus souvent sur le morceau jusqu'à la fin (testé sur 138 morceaux, dont des niveaux Heaven Studio : ceux qui restent sur le temps jusqu'au bout sont passés d'environ 50 % à environ 75 %).",
+      "Quand vous validez un tempo détecté, le début de la musique est maintenant réglé pour que les temps du morceau tombent pile sur ceux du remix (pour les morceaux avec anacrouse, pour que le premier temps fort tombe au début de la mesure 2). Pareil avec « Détecter le tempo » du menu après avoir choisi le morceau.",
+    ],
+    de: [
+      "Die automatische Tempoerkennung wurde neu gebaut. Sie trifft das Tempo jetzt auf 0,01 BPM genau, so dass die Schlaglinien viel öfter bis zum Ende auf dem Lied bleiben (getestet mit 138 Liedern, z. B. Heaven-Studio-Levels: Lieder, die bis zum Ende im Takt bleiben, stiegen von etwa 50 % auf etwa 75 %).",
+      "Wenn du ein erkanntes Tempo bestätigst, wird der Musikstart jetzt so gesetzt, dass die Schläge des Lieds genau auf die Schläge des Remixes fallen (bei Liedern mit Auftakt so, dass die erste Eins am Anfang von Takt 2 liegt). Das gilt auch für „Tempo automatisch erkennen“ im Menü, nachdem du ein Lied gewählt hast.",
+    ],
+  },
+  {
     v: '1.36.0', date: '2026-12-16',
     ja: [
       "みんなで編集：パソコンでチャットを別のウィンドウに出しているとき、管理者には、そのウィンドウの上にも許可を待っているもの（入りたい人・お願い・画像）を出すようにしました。届くと「ピンポン」と鳴ります。入りたい人とお願いは、そのウィンドウで許可できます。",

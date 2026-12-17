@@ -1,5 +1,5 @@
 import { loadRemix, loadRemixJSON, emptyRemixJSON, cleanName, isMulti, DEFAULT_DB_COMMIT, TempoMap, subtitleKind } from './remix.js?v=28';
-import { analyzeTempo, tempoPlan, placeExactPlan, placeFromPosition } from './tempo.js?v=5';
+import { analyzeTempo, tempoPlan, placeExactPlan, placeFromPosition, planStart } from './tempo.js?v=6';
 import { AudioEngine, Player, Previewer, renderWav, renderMix, mixEndSec, detectOnset, rhreMusicLeadIn, stretchedBuffer } from './audio.js?v=31';
 import { customRegistry, gameFromJSON, parseLenientJSON } from './db.js?v=13';
 import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=94';
@@ -7,9 +7,9 @@ import { EditorView, fmtTime, LABELS, applyTheme, FONT, setCanvasFont, loadIcon,
 import { makeZip, readZip } from './zip.js?v=6';
 import { PLAYALONG_GAME_ID, PlayalongJudge, WINDOW } from './playalong.js?v=4';
 import { openCalibration } from './calib.js?v=13';
-import { openTapBeats, alignLabel } from './tapbeats.js?v=10';
+import { openTapBeats, alignLabel } from './tapbeats.js?v=11';
 import { canRenderFast, canRecord, renderVideoFast, recordVideoRealtime, makeVideoPreview } from './video.js?v=12';
-import { CHANGELOG } from './changelog.js?v=91';
+import { CHANGELOG } from './changelog.js?v=92';
 import { GAME_NAMES_JA } from './gamenames.js?v=2';
 import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=13';
 import { SongShare, songHash, canShareSongs } from './songshare.js?v=2';
@@ -19,7 +19,7 @@ import { DISPLAY_GAME_ID, DISPLAY_TYPE, DISPLAY_KEY, displayOf } from './gamedis
 // みんなで編集のリンク（?room=合言葉）で開いたときの合言葉。iPhone の「ホーム画面に追加」の案内にも出す
 const LINK_ROOM = (() => { const c = cleanRoomCode(new URLSearchParams(location.search).get('room')); return isRoomCode(c) ? c : ''; })();
 
-const VERSION = '1.36.0';
+const VERSION = '1.37.0';
 const t2 = t; // ループの変数名 t と重ならないように
 const CUSTOM_GAME_ID = 'custom_web';
 // チャットを別のウィンドウに出している間（chatPip）は、そのウィンドウの中の要素も探す
@@ -5299,7 +5299,7 @@ async function loadMusicBytes(bytes, filename, opts = {}) {
 
 let tempoAskSong = null;
 let tempoAskLater = false; // メニューの「テンポの自動検出」から（曲を選んだあとで）開いたとき。音楽の開始位置も、曲を選んだときと同じように合わせ直す（v1.26.3）
-let tempoDetect = null; // 自動検出の結果 { base（見つけた最初のテンポ）, changes: [{ time, bpm, width }], plan（強さごとの置き方）, beats（拍の時刻）, downbeat, firstBeat, onset }
+let tempoDetect = null; // 自動検出の結果 { base（見つけた最初のテンポ）, det（tempo.js の analyzeTempo の結果：拍の時刻・一定の所・小節の頭）, plan（強さごとの置き方） }
 function askTempo(songMetaItem, opts = {}) {
   tempoAskSong = songMetaItem || null;
   tempoAskLater = !!opts.later;
@@ -5327,61 +5327,29 @@ function measureBeatsAt0() {
   const m = ts ? (Number(ts.perMeasure) * 4) / (Number(ts.unit) || 4) : 4;
   return m > 0 ? m : 4;
 }
-// アウフタクト（小節の頭より前から鳴り始める）なら、2 小節目の頭から本編が始まるように音楽開始を決める。
-// 小節の頭がはっきりしないとき・アウフタクトがないときは null（今の音楽開始のまま＝曲の始まりが 0 拍目）
-function planPickup(bpm) {
-  const d = tempoDetect?.downbeat;
-  if (!d || d.margin < 0.5 || !musicBuf) return null;
-  // 拍の時刻は、音の始まりより少し早めに出るので、最初の拍と最初の音のずれで直す（最初の拍が最初の音のときだけ）
-  const bias = Math.abs(tempoDetect.firstBeat - tempoDetect.onset) < 0.05 ? tempoDetect.firstBeat - tempoDetect.onset : -0.01;
-  const down = d.time - bias;
-  const pickupSec = down - tempoDetect.onset;
-  if (pickupSec < 0.15) return null;
-  const M = measureBeatsAt0();
-  const measureSec = (M * 60) / bpm;
-  const measures = Math.max(1, Math.ceil(pickupSec / measureSec - 0.02));
-  const T = new TempoMap([{ beat: 0, bpm, width: 0 }], bpm);
-  const start = Math.round((T.b2s(M * measures) - down - (musicBuf.rhreLeadIn || 0)) * 1000) / 1000;
-  return { start, beats: Math.round(((pickupSec * bpm) / 60) * 2) / 2, measure: measures + 1 };
-}
 
-// 決定したときの音楽の開始位置。アウフタクトならそれに合わせる。メニューの「テンポの自動検出」（あとから）のときは、
-// アウフタクトでなくても、曲を選んだときと同じく曲の始まりが 0 拍目に来るように合わせ直す（v1.26.3。v1.26.1 では動かさなかった）。
-// 動かさないときは null
+// 決定したときの音楽の開始位置（v1.37.0）。見つけた拍がリミックスの拍に乗るように合わせる（tempo.js の planStart）：
+// 曲の最初の音のある拍が 0 拍目。アウフタクト（小節の頭より前から鳴り始める）なら、小節の頭が 2 小節目の頭。
+// 曲を選んだときも、メニューの「テンポの自動検出」（あとから）のときも同じ（v1.26.3 で、あとからでも動かすことにした）。
+// 動かさないとき（再生位置から合わせる・管理者だけが動かせる部屋・見つけたテンポと関係のないテンポ）は null。
+// 結果：{ start, pickup（アウフタクトなら { beats, measure }）, anchor（曲の拍とリミックスの拍の対応。placeExactPlan に渡す） }
 function planMusicStart(bpm) {
   if (tempoFromPos()) return null; // 再生位置から合わせるときは、音楽の開始位置を動かさない
   if (roomStartLocked()) return null; // 管理者が「音楽の開始位置は管理者だけ」にしているとき
-  const pk = planPickup(bpm);
-  if (pk) return { start: pk.start, pickup: pk };
-  if (!tempoAskLater || !tempoDetect || !musicBuf) return null;
-  const start = Math.round((new TempoMap([{ beat: 0, bpm, width: 0 }], bpm).b2s(0) - tempoDetect.onset - (musicBuf.rhreLeadIn || 0)) * 1000) / 1000;
-  return Math.abs(start - remix.musicStartSec) < 0.0005 ? null : { start, pickup: null };
+  if (!tempoDetect?.plan || !musicBuf) return null;
+  const st = planStart(tempoDetect.det, tempoDetect.plan, bpm, measureBeatsAt0(), musicBuf.rhreLeadIn || 0);
+  if (!st) return null;
+  return { start: st.start, pickup: st.pickup > 0 ? { beats: st.pickup, measure: st.measure } : null, anchor: st.anchor };
 }
 
-// 自動検出で見つけたテンポの変化を、リミックスの拍に直す（最初のテンポを bpm にしたとき）。
-// 曲の中の時刻 → リミックスの秒（音楽開始と mp3 の頭のずれを足す）→ その時点までのテンポで拍に直して、整数の拍に丸める
+// 自動検出で見つけたテンポの変化を、リミックスの拍に直す（最初のテンポを bpm にしたとき。tempo.js の placeExactPlan）。
+// 音楽の開始位置を拍に合わせるときは、その拍から数えて、どの変化の所でも曲の拍がリミックスの拍に乗るようにテンポを決める
 function planTempoChanges(bpm) {
-  if (!tempoDetect || !musicBuf) return [];
+  if (!tempoDetect?.plan || !musicBuf) return [];
   if (tempoFromPos()) return planFromPosition(bpm);
-  const f = bpm / tempoDetect.base; // 倍・半分などに直したときは、変化も同じ割合で
-  const musicStart = planMusicStart(bpm)?.start ?? remix.musicStartSec;
-  // 強さ 2〜5：曲の拍とのずれを直すように置く（tempo.js の placeExactPlan）
-  if (tempoDetect.plan?.exact) return placeExactPlan(tempoDetect.plan, bpm, musicStart + (musicBuf.rhreLeadIn || 0));
-  const trackers = [{ beat: 0, bpm, width: 0 }];
-  const out = [];
-  for (const c of tempoDetect.changes) {
-    const T = new TempoMap(trackers, bpm);
-    const sec = c.time + musicStart + (musicBuf.rhreLeadIn || 0);
-    const beat = Math.round(T.s2b(sec));
-    const prev = trackers[trackers.length - 1];
-    if (beat <= 0 || beat <= prev.beat + prev.width) continue;
-    const ch = { beat, bpm: Math.max(20, Math.min(400, Math.round(c.bpm * f))), width: Math.max(0, Math.round(c.width * f)) };
-    // 置いた拍が、曲の中で何秒の所か（音楽開始を動かしたとき、ここに合わせて一緒に動かす）
-    ch.songSec = T.b2s(beat) - musicStart - (musicBuf.rhreLeadIn || 0);
-    trackers.push(ch);
-    out.push(ch);
-  }
-  return out;
+  const ms = planMusicStart(bpm);
+  const musicStart = ms?.start ?? remix.musicStartSec;
+  return placeExactPlan(tempoDetect.plan, bpm, musicStart + (musicBuf.rhreLeadIn || 0), ms?.anchor);
 }
 function tempoDetectInfo() {
   const bpm = parseFloat($('tempoAskInput').value) || tempoDetect.base;
@@ -5428,7 +5396,7 @@ $('tempoAskAuto').addEventListener('click', () => {
       $('tempoAskInfo').textContent = t('テンポを見つけられませんでした。「テンポがわからない」で、曲に合わせてタップして測ってください。');
       return;
     }
-    tempoDetect = { base: r.bpm, changes: r.changes, plan: null, beats: r.beats, steady: r.steadyBpm || 0, downbeat: r.downbeat, firstBeat: r.beats[0] ?? 0, onset: detectOnset(musicBuf) };
+    tempoDetect = { base: r.bpm, det: r, plan: null };
     applyTempoStrength(false);
     $('tempoAskScale').hidden = false;
   }, 30);
@@ -5480,19 +5448,18 @@ function planFromPosition(bpm) {
   const f0 = bpm / tempoDetect.base;
   // ×2・÷2 などのとき（関係ないテンポを入れたときは、曲の拍 1 つ＝リミックスの 1 拍）
   const f = [1, 2, 0.5, 4, 0.25, 3, 1 / 3, 1.5, 2 / 3, 0.75, 4 / 3].find((x) => Math.abs(f0 / x - 1) < 0.005) || 1;
-  const plan = tempoDetect.plan || { changes: tempoDetect.changes };
-  return placeFromPosition(tempoDetect.beats, plan, f, P, T.b2s(P), remix.musicStartSec + (musicBuf.rhreLeadIn || 0), T.tempoAt(P), tempoDetect.plan?.tol || 0.02);
+  const plan = tempoDetect.plan;
+  return placeFromPosition(tempoDetect.det.beats, plan, f, P, T.b2s(P), remix.musicStartSec + (musicBuf.rhreLeadIn || 0), T.tempoAt(P), plan.tol || 0.02);
 }
 
 // 見つけた拍から、今の強さの置き方を作り直す。keep：入れてあるテンポが見つけたテンポの ×2・÷2 などなら、その割合のまま
 function applyTempoStrength(keep) {
   if (!tempoDetect) return;
   const old = tempoDetect.base;
-  const plan = tempoPlan(tempoDetect.beats, tempoStrength(), tempoDetect.steady) || tempoPlan(tempoDetect.beats, 1, tempoDetect.steady);
+  const plan = tempoPlan(tempoDetect.det, tempoStrength()) || tempoPlan(tempoDetect.det, 1);
   if (!plan) return;
   tempoDetect.plan = plan;
   tempoDetect.base = plan.bpm;
-  tempoDetect.changes = plan.changes;
   const cur = parseFloat($('tempoAskInput').value);
   const ratio = keep && cur > 0 && old > 0 ? [1, 2, 0.5, 4, 0.25].find((x) => Math.abs(cur / (old * x) - 1) < 0.003) : 1;
   if (ratio) $('tempoAskInput').value = String(Math.round(plan.bpm * ratio * 100) / 100);
