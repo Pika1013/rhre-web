@@ -4,6 +4,51 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.40.0', date: '2026-12-18',
+    ja: [
+      "みんなで編集で、曲がたまに届かない（0% のまま進まず、「曲が届きませんでした」になる）のを直しました。iPhone が曲を送る側になると、途中で止まることがよくありました。",
+      "曲を持っている人が混んでいるときは順番を待ち、返事がない人（アプリを裏にしている人など）は早めに飛ばして、ほかの人に頼むようにしました。",
+      "届かなかったときは、部屋の画面の「もう一度受け取る」で頼み直せます。アプリに戻ってきたときも、自動で頼み直します。",
+      "スマホを縦にして横向きの画面で使っているとき、ブロックを選ぶと出るバーの再生ボタンが、左の端に重なって出ていたのを直しました。",
+    ],
+    en: [
+      "Fixed songs sometimes not arriving in Edit together (stuck at 0% and ending with a message that the song didn't arrive). When an iPhone was the one sending the song, it often stopped partway.",
+      "If the people with the song are busy, you now wait for your turn, and people who don't respond (for example, with the app in the background) are skipped sooner so someone else is asked.",
+      "If the song doesn't arrive, you can ask again with \"Receive again\" in the room window. It also asks again automatically when you come back to the app.",
+      "Fixed the play buttons of the edit bar (shown when you select blocks) appearing over its left end when the phone is held upright with the screen in landscape.",
+    ],
+    'zh-Hant': [
+      "修正了「一起編輯」中歌曲有時送不到的問題（停在 0% 不動，最後顯示歌曲沒有送達）。由 iPhone 傳送歌曲時，常會在中途停住。",
+      "有這首歌的人在忙時，現在會排隊等候；沒有回應的人（例如把 App 切到背景）會更快跳過，改向其他人索取。",
+      "沒有送達時，可以按房間畫面的「重新接收」再試一次。回到 App 時也會自動重新索取。",
+      "修正了手機直拿、畫面保持橫向時，選取方塊後出現的編輯列中，播放按鈕重疊顯示在左端的問題。",
+    ],
+    ko: [
+      "함께 편집에서 곡이 가끔 도착하지 않던 문제(0%에서 멈추고 결국 곡이 도착하지 않았다고 나옴)를 고쳤어요. iPhone이 곡을 보내는 쪽일 때 중간에 멈추는 일이 많았어요.",
+      "곡을 가진 사람이 바쁠 때는 차례를 기다리고, 응답이 없는 사람(앱을 백그라운드로 보낸 사람 등)은 더 빨리 건너뛰고 다른 사람에게 부탁하도록 했어요.",
+      "도착하지 않았을 때는 방 화면의 \"다시 받기\"로 다시 요청할 수 있어요. 앱으로 돌아왔을 때도 자동으로 다시 요청해요.",
+      "스마트폰을 세로로 들고 가로 화면으로 쓸 때, 블록을 선택하면 나오는 편집 바의 재생 버튼이 왼쪽 끝에 겹쳐 나오던 문제를 고쳤어요.",
+    ],
+    es: [
+      "Se corrigió que a veces la canción no llegara en Editar juntos (se quedaba en 0 % y acababa diciendo que no había llegado). Cuando un iPhone era quien enviaba la canción, a menudo se detenía a mitad.",
+      "Si quienes tienen la canción están ocupados, ahora esperas tu turno, y a quien no responde (por ejemplo, con la app en segundo plano) se le salta antes para pedírsela a otra persona.",
+      "Si la canción no llega, puedes volver a pedirla con «Volver a recibir» en la ventana de la sala. También se vuelve a pedir sola al volver a la app.",
+      "Se corrigió que los botones de reproducción de la barra de edición (la que sale al seleccionar bloques) aparecieran encima de su extremo izquierdo con el móvil en vertical y la pantalla en horizontal.",
+    ],
+    fr: [
+      "Correction : dans Éditer ensemble, la chanson n'arrivait parfois pas (bloquée à 0 %, puis un message indiquant qu'elle n'était pas arrivée). Quand c'était un iPhone qui envoyait la chanson, l'envoi s'arrêtait souvent en cours de route.",
+      "Si les personnes qui ont la chanson sont occupées, vous attendez maintenant votre tour, et celles qui ne répondent pas (par exemple avec l'app en arrière-plan) sont passées plus vite pour demander à quelqu'un d'autre.",
+      "Si la chanson n'arrive pas, vous pouvez la redemander avec « Recevoir à nouveau » dans la fenêtre du salon. Elle est aussi redemandée automatiquement quand vous revenez dans l'app.",
+      "Correction : téléphone tenu à la verticale avec l'écran à l'horizontale, les boutons de lecture de la barre d'édition (affichée quand des blocs sont sélectionnés) apparaissaient par-dessus son extrémité gauche.",
+    ],
+    de: [
+      "Behoben: Beim gemeinsamen Bearbeiten kam das Lied manchmal nicht an (blieb bei 0 % stehen und endete mit der Meldung, dass es nicht angekommen ist). Wenn ein iPhone das Lied gesendet hat, blieb die Übertragung oft mittendrin stehen.",
+      "Wenn alle mit dem Lied beschäftigt sind, wartest du jetzt, bis du dran bist, und wer nicht antwortet (zum Beispiel mit der App im Hintergrund), wird schneller übersprungen, damit jemand anderes gefragt wird.",
+      "Wenn das Lied nicht ankommt, kannst du es im Raumfenster mit „Erneut empfangen“ noch einmal anfordern. Beim Zurückkehren in die App wird es auch automatisch erneut angefordert.",
+      "Behoben: Wenn das Handy hochkant gehalten wird und der Bildschirm im Querformat bleibt, lagen die Wiedergabeknöpfe der Bearbeitungsleiste (erscheint beim Auswählen von Blöcken) über ihrem linken Ende.",
+    ],
+  },
+  {
     v: '1.39.0', date: '2026-12-18',
     ja: [
       "スマホでは、縦にしても（寝転んで使うときなど）画面が横向きのままになるようにしました。ホーム画面に追加した iPhone のアプリで上下が逆になったときは、出てくる「上下を入れ替える」を押してください（次からはその向きになります）。文字を入れるときはキーボードが縦向きで出るので、入力欄も画面の上に縦向きで出します（「完了」で戻ります）。チャットは、入力欄がキーボードのすぐ上に出て、その上に今までの会話が出ます。",

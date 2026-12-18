@@ -286,6 +286,10 @@ export default {
     "On this device": "En este dispositivo",
     "Receiving {p}%": "Recibiendo {p} %",
     "Getting ready to receive…": "Preparando la recepción…",
+    "Connecting to someone who has the song…": "Conectando con alguien que tiene la canción…",
+    "Everyone with the song is busy. Waiting for a turn…": "Todos los que tienen la canción están ocupados. Esperando turno…",
+    "Waiting for the song": "Esperando la canción",
+    "Receive again": "Volver a recibir",
     "The song didn't arrive. Choose the same song ({f}) with \"Choose music\" in the menu.": "La canción no llegó. Elige la misma canción ({f}) con \"Elegir música\" en el menú.",
     "It didn't arrive. Choose the same song with \"Choose music\" in the menu.": "No llegó. Elige la misma canción con \"Elegir música\" en el menú.",
     "None yet. Choose a song with \"Choose music\" in the menu, then you can send it to the room from here.": "Todavía no hay. Elige una canción con \"Elegir música\" en el menú y podrás enviarla a la sala desde aquí.",
@@ -1007,7 +1011,7 @@ export default {
   <li>Sala solo para amigos: solo pueden entrar quienes conozcan el código de sala de 6 caracteres. Compártelo con "Enviar el código de sala".</li>
   <li>Sala pública: cualquiera puede "Pedir entrar" desde la lista, y solo entran las personas que el anfitrión deje pasar.</li>
   <li>En una sala pública, si el anfitrión activa "Dejar entrar sin permiso", cualquiera puede entrar enseguida (el botón de la lista pasa a ser "Entrar").</li>
-  <li>Si eliges una canción con "Elegir música" en el menú estando en una sala, se te preguntará si quieres enviarla como canción de la sala (no si es la misma que la de la sala; si no eres el anfitrión, se le pide permiso). La canción de la sala se envía directamente entre los dispositivos de la sala. La canción recibida desaparece al salir de la sala y no se incluye en los .rhref que guardes. Si no llega, elige tú la misma canción. Aunque tu archivo sea distinto de la canción de la sala, su inicio se alinea con la canción de la sala.</li>
+  <li>Si eliges una canción con "Elegir música" en el menú estando en una sala, se te preguntará si quieres enviarla como canción de la sala (no si es la misma que la de la sala; si no eres el anfitrión, se le pide permiso). La canción de la sala se envía directamente entre los dispositivos de la sala. La canción recibida desaparece al salir de la sala y no se incluye en los .rhref que guardes. Si no llega, pulsa «Volver a recibir» en la ventana de la sala o elige tú la misma canción. Aunque tu archivo sea distinto de la canción de la sala, su inicio se alinea con la canción de la sala.</li>
   <li>Los bloques que otros tienen seleccionados muestran un contorno punteado de su color con su nombre. Deshacer solo deshace tus propios cambios. No se envían los sonidos personalizados.</li>
   <li>Las imágenes de los bloques de imagen y de «Indicador de juego» van directamente entre los dispositivos de la sala. En una sala pública, las imágenes que pone alguien que no es el anfitrión no las ven los demás hasta que el anfitrión las mira y pulsa «Permitir» (el anfitrión abre la lista con «Revisar imágenes» en «Controles del anfitrión» de la ventana de la sala; cuando hay imágenes esperando, una barra arriba de la pantalla le avisa, y se puede desactivar ahí mismo; las imágenes rechazadas solo se ven en la pantalla de quien las puso). En las salas solo para amigos, llegan enseguida.</li>
   <li>Mientras otra persona reproduce, una barra de reproducción de su color se mueve con su nombre (desaparece cuando se detiene).</li>

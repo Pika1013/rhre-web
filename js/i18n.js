@@ -390,6 +390,8 @@ const EN = {
   '部屋に入りました': 'You joined the room', '部屋の曲': "Room's song", '曲 {p}%': 'Song {p}%', '曲を送る': 'Send the song', '送る': 'Send',
   'この曲（{f}）を部屋の人に送ります。送るのは、送ってもよい曲だけにしてください。': 'This song ({f}) will be sent to the people in the room. Only send songs that you are allowed to share.',
   '曲が届きました：{f}': 'Song received: {f}', 'この端末にあります': 'On this device', '受け取っています {p}%': 'Receiving {p}%', '受け取る準備をしています…': 'Getting ready to receive…',
+  '曲を持っている人につないでいます…': 'Connecting to someone who has the song…', '曲を持っている人が混んでいるので、順番を待っています…': 'Everyone with the song is busy. Waiting for a turn…',
+  '曲を待っています': 'Waiting for the song', 'もう一度受け取る': 'Receive again',
   '曲が届きませんでした。メニューの「音楽を選ぶ」で、同じ曲（{f}）を選んでください': 'The song didn\'t arrive. Choose the same song ({f}) with "Choose music" in the menu.',
   '届きませんでした。メニューの「音楽を選ぶ」で、同じ曲を選んでください': 'It didn\'t arrive. Choose the same song with "Choose music" in the menu.',
   'まだありません。メニューの「音楽を選ぶ」で曲を選ぶと、ここから部屋の人に送れます。': 'None yet. Choose a song with "Choose music" in the menu, then you can send it to the room from here.',
@@ -550,11 +552,11 @@ const EN = {
 export const LANGS = [
   { code: 'ja', name: '日本語' },
   { code: 'en', name: 'English' },
-  { code: 'zh-Hant', name: '繁體中文', v: 51 },
-  { code: 'ko', name: '한국어', v: 51 },
-  { code: 'es', name: 'Español', v: 51 },
-  { code: 'fr', name: 'Français', v: 51 },
-  { code: 'de', name: 'Deutsch', v: 51 },
+  { code: 'zh-Hant', name: '繁體中文', v: 52 },
+  { code: 'ko', name: '한국어', v: 52 },
+  { code: 'es', name: 'Español', v: 52 },
+  { code: 'fr', name: 'Français', v: 52 },
+  { code: 'de', name: 'Deutsch', v: 52 },
 ];
 const CODES = LANGS.map((l) => l.code);
 export const validLang = (l) => (CODES.includes(l) ? l : null);

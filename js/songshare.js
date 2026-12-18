@@ -1,10 +1,11 @@
 // みんなで編集：曲を端末どうしで直接送る（WebRTC のデータチャンネル）。
 // 部屋のサーバーは、つなぐための紹介（sig：相手の住所など）を相手に渡すだけで、曲はサーバーを通らない。
-// 中継サーバー（TURN）は使わない。直接つながらないときは失敗にして、ほかの人から受け取るか、自分で同じ曲を選んでもらう。
+// 中継サーバー（TURN）は使わない。直接つながらないときは失敗にして、ほかの人から受け取るか、自分で同じ曲を選んでもらう
+// （v1.40.0 で Cloudflare の中継を試したが、使わないことになった）。
 // 自分の外から見た住所を調べるのに、公開されている STUN サーバー（Google・Cloudflare）を使う（曲は通らない）。
 //
 // 紹介の中身（どれも { k, id, ... }。id は 1 回の受け渡しの番号）
-//  受け取る側 → 送る側： offer（曲の目印 hash と、つなぎ方）／ ice（住所の候補）
+//  受け取る側 → 送る側： offer（曲の目印 hash と、つなぎ方）／ ice（住所の候補）／ bye（あきらめた。送る側の枠を空ける。v1.40.0）
 //  送る側 → 受け取る側： answer ／ ice ／ busy（今たくさん送っている）／ nosong（その曲を持っていない）
 // データチャンネルでは、最初に {"size":バイト数}、次に 16KB ずつの曲、最後に {"end":true} を送る。
 //
@@ -14,8 +15,17 @@
 
 const ICE_SERVERS = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
 const CHUNK = 16 * 1024;
+const ANSWER_TIMEOUT = 8000; // 頼んでから返事（answer）が来るまで待つ。来ない人（アプリを裏にしている人など）は早めにあきらめる（v1.40.0）
 const OPEN_TIMEOUT = 20000; // つながるまで待つ
 const IDLE_TIMEOUT = 15000; // 届くのが止まってから待つ
+const SERVE_OPEN_TIMEOUT = 30000; // 送る側：この間につながらなければ、送る枠を空ける（v1.40.0）
+const BUF_HIGH = 1024 * 1024; // 送り待ちがこれより多くなったら、
+const BUF_LOW = 256 * 1024; // これより少なくなるまで待ってから続ける
+// 届いた量の知らせ（v1.40.0）：受け取る側が ACK_EVERY ごとに {"ack":届いたバイト数} を返し、送る側は届いていない分が
+// ACK_WINDOW を越えないように送る。iPhone（Safari）は送り待ちの量（bufferedAmount）が正しく減らず、それを見て待つと止まるため
+const ACK_EVERY = 64 * 1024;
+const ACK_WINDOW = 256 * 1024;
+const ACK_TIMEOUT = 15000; // 届いた知らせがこれだけ来なければ、あきらめる
 const MAX_UPLOADS = 2; // 同時に送る相手の数（受け取った人も送れるので、部屋を作った人の通信量が軽くなる）
 const MAX_IMG_UPLOADS = 3; // 画像を同時に送る相手の数（曲とは別に数える）
 const IMG_MAX = 5_000_000; // 受け取る画像 1 枚の大きさ（部屋のサーバーと同じ）
@@ -40,56 +50,81 @@ export class SongShare {
     this.imgUploads = 0;
   }
 
-  // 受け取る：provider（相手の番号）から目印 hash の曲をもらう。届いたら Uint8Array、だめなら例外
-  fetch(provider, hash, onProgress) {
-    return new Promise((resolve, reject) => {
-      const id = Math.random().toString(36).slice(2, 10);
-      const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
-      const link = { id, pc, peer: provider, ice: [] };
-      this.links.set(id, link);
-      const chunks = [];
-      let size = 0, got = 0, idle = 0, finished = false;
-      const dc = pc.createDataChannel('song', { ordered: true });
+  // 受け取る側の共通：provider につないでデータチャンネル label を開き、届いたものを onData(中身, end) に渡す。
+  // extra は offer に足す中身（hash か imgs）。終わったら（届いても失敗でも）onEnd(err か null) を 1 回だけ。
+  // onPhase('open')：つながって、届き始める
+  recv(provider, label, extra, onData, onEnd, onPhase) {
+    const id = Math.random().toString(36).slice(2, 10);
+    const link = { id, peer: provider, ice: [] };
+    this.links.set(id, link);
+    let pc = null, dc = null, idle = 0, openTimer = 0, answerTimer = 0, offered = false, finished = false;
+    const end = (err) => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(openTimer);
+      clearTimeout(answerTimer);
+      clearTimeout(idle);
+      this.links.delete(id);
+      // あきらめたら、送る側の枠をすぐ空けてもらう（断られたときは送らない）
+      if (err && offered && !['busy', 'nosong', 'bye'].includes(err.message)) this.sendSig(provider, { k: 'bye', id });
+      try { dc?.close(); } catch (_) { /* もう閉じている */ }
+      try { pc?.close(); } catch (_) { /* もう閉じている */ }
+      onEnd(err || null);
+    };
+    const bump = () => { clearTimeout(idle); idle = setTimeout(() => end(new Error('idle')), IDLE_TIMEOUT); };
+    link.fail = (why) => end(new Error(why));
+    link.answered = () => clearTimeout(answerTimer);
+    (async () => {
+      if (finished) return;
+      pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
+      link.pc = pc;
+      dc = pc.createDataChannel(label, { ordered: true });
       dc.binaryType = 'arraybuffer';
-      const end = (err, bytes) => {
-        if (finished) return;
-        finished = true;
-        clearTimeout(openTimer);
-        clearTimeout(idle);
-        this.links.delete(id);
-        try { dc.close(); } catch (_) { /* もう閉じている */ }
-        try { pc.close(); } catch (_) { /* もう閉じている */ }
-        if (err) reject(err); else resolve(bytes);
-      };
-      const bump = () => { clearTimeout(idle); idle = setTimeout(() => end(new Error('idle')), IDLE_TIMEOUT); };
-      const openTimer = setTimeout(() => end(new Error('connect')), OPEN_TIMEOUT);
-      link.fail = (why) => end(new Error(why));
-      dc.onopen = () => { clearTimeout(openTimer); bump(); };
+      openTimer = setTimeout(() => end(new Error('connect')), OPEN_TIMEOUT);
+      dc.onopen = () => { clearTimeout(openTimer); bump(); onPhase?.('open'); };
+      let rcv = 0, acked = 0;
       dc.onmessage = (e) => {
         bump();
-        if (typeof e.data === 'string') {
-          let m = null;
-          try { m = JSON.parse(e.data); } catch (_) { return; }
-          if (m?.size) size = m.size;
-          else if (m?.end) {
-            const out = new Uint8Array(got);
-            let o = 0;
-            for (const c of chunks) { out.set(new Uint8Array(c), o); o += c.byteLength; }
-            end(null, out);
-          }
-          return;
+        if (typeof e.data !== 'string') {
+          rcv += e.data.byteLength;
+          if (rcv - acked >= ACK_EVERY) { acked = rcv; try { dc.send(JSON.stringify({ ack: rcv })); } catch (_) { /* 閉じかけ */ } }
         }
-        chunks.push(e.data);
-        got += e.data.byteLength;
-        onProgress?.(size ? Math.min(1, got / size) : 0);
+        onData(e.data, end);
       };
       dc.onclose = () => end(new Error('closed'));
       pc.onicecandidate = (e) => { if (e.candidate) this.sendSig(provider, { k: 'ice', id, c: e.candidate.toJSON() }); };
       pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed') end(new Error('connect')); };
-      (async () => {
-        await pc.setLocalDescription(await pc.createOffer());
-        this.sendSig(provider, { k: 'offer', id, hash, sdp: pc.localDescription.toJSON() });
-      })().catch((e) => end(e));
+      await pc.setLocalDescription(await pc.createOffer());
+      if (finished) return;
+      offered = true;
+      this.sendSig(provider, { k: 'offer', id, ...extra, ack: 1, sdp: pc.localDescription.toJSON() });
+      answerTimer = setTimeout(() => end(new Error('noanswer')), ANSWER_TIMEOUT);
+    })().catch((e) => end(e || new Error('connect')));
+  }
+
+  // 受け取る：provider（相手の番号）から目印 hash の曲をもらう。届いたら Uint8Array、だめなら例外
+  // （message は busy・nosong・noanswer・connect・idle・closed など）。onPhase('open')：つながって届き始めた
+  fetch(provider, hash, onProgress, onPhase) {
+    return new Promise((resolve, reject) => {
+      const chunks = [];
+      let size = 0, got = 0, out = null;
+      this.recv(provider, 'song', { hash }, (data, end) => {
+        if (typeof data === 'string') {
+          let m = null;
+          try { m = JSON.parse(data); } catch (_) { return; }
+          if (m?.size) size = m.size;
+          else if (m?.end) {
+            out = new Uint8Array(got);
+            let o = 0;
+            for (const c of chunks) { out.set(new Uint8Array(c), o); o += c.byteLength; }
+            end(null);
+          }
+          return;
+        }
+        chunks.push(data);
+        got += data.byteLength;
+        onProgress?.(size ? Math.min(1, got / size) : 0);
+      }, (err) => { if (out) resolve(out); else reject(err || new Error('closed')); }, onPhase);
     });
   }
 
@@ -97,35 +132,13 @@ export class SongShare {
   // 終わったら、届いた目印の Set を返す（相手が持っていなかったものは入らない）。1 枚も届かずにつながらなかったときは例外
   fetchImages(provider, hashes, onItem) {
     return new Promise((resolve, reject) => {
-      const id = Math.random().toString(36).slice(2, 10);
-      const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
-      const link = { id, pc, peer: provider, ice: [] };
-      this.links.set(id, link);
       const want = new Set(hashes);
       const got = new Set();
       let cur = null; // 届いている途中の画像 { h, size, chunks, n }
-      let idle = 0, finished = false;
-      const dc = pc.createDataChannel('img', { ordered: true });
-      dc.binaryType = 'arraybuffer';
-      const end = (err) => {
-        if (finished) return;
-        finished = true;
-        clearTimeout(openTimer);
-        clearTimeout(idle);
-        this.links.delete(id);
-        try { dc.close(); } catch (_) { /* もう閉じている */ }
-        try { pc.close(); } catch (_) { /* もう閉じている */ }
-        if (err && !got.size) reject(err); else resolve(got);
-      };
-      const bump = () => { clearTimeout(idle); idle = setTimeout(() => end(new Error('idle')), IDLE_TIMEOUT); };
-      const openTimer = setTimeout(() => end(new Error('connect')), OPEN_TIMEOUT);
-      link.fail = (why) => end(new Error(why));
-      dc.onopen = () => { clearTimeout(openTimer); bump(); };
-      dc.onmessage = (e) => {
-        bump();
-        if (typeof e.data === 'string') {
+      this.recv(provider, 'img', { imgs: [...want] }, (data, end) => {
+        if (typeof data === 'string') {
           let m = null;
-          try { m = JSON.parse(e.data); } catch (_) { return; }
+          try { m = JSON.parse(data); } catch (_) { return; }
           if (typeof m?.img === 'string') {
             if (!want.has(m.img) || !(m.size > 0) || m.size > IMG_MAX) { end(new Error('bad')); return; }
             cur = { h: m.img, size: m.size, chunks: [], n: 0 };
@@ -143,17 +156,10 @@ export class SongShare {
           return;
         }
         if (!cur) return;
-        cur.chunks.push(e.data);
-        cur.n += e.data.byteLength;
+        cur.chunks.push(data);
+        cur.n += data.byteLength;
         if (cur.n > cur.size) end(new Error('bad'));
-      };
-      dc.onclose = () => end(new Error('closed'));
-      pc.onicecandidate = (e) => { if (e.candidate) this.sendSig(provider, { k: 'ice', id, c: e.candidate.toJSON() }); };
-      pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed') end(new Error('connect')); };
-      (async () => {
-        await pc.setLocalDescription(await pc.createOffer());
-        this.sendSig(provider, { k: 'offer', id, imgs: [...want], sdp: pc.localDescription.toJSON() });
-      })().catch((e) => end(e));
+      }, (err) => { if (err && !got.size) reject(err); else resolve(got); });
     });
   }
 
@@ -168,13 +174,15 @@ export class SongShare {
     const link = this.links.get(d.id);
     if (!link || link.peer !== from) return;
     if (d.k === 'answer') {
+      if (!link.pc) return;
+      link.answered?.();
       link.remote = link.pc.setRemoteDescription(d.sdp);
       link.remote.then(() => { for (const c of link.ice.splice(0)) link.pc.addIceCandidate(c).catch(() => {}); }, () => link.fail?.('sdp'));
     } else if (d.k === 'ice') {
       // 相手のつなぎ方を受け取る前に届いた住所の候補は、受け取ってから入れる
       if (link.remote) link.remote.then(() => link.pc.addIceCandidate(d.c)).catch(() => {});
       else link.ice.push(d.c);
-    } else if (d.k === 'busy' || d.k === 'nosong') link.fail?.(d.k);
+    } else if (d.k === 'busy' || d.k === 'nosong' || d.k === 'bye') link.fail?.(d.k);
   }
 
   // 送る：相手からの offer に答えて、データチャンネルで曲を送る
@@ -215,45 +223,81 @@ export class SongShare {
 
   // offer に答えてつなぎ、データチャンネルが開いたら sendAll(send) で送る。終わったら（失敗でも）done
   answer(from, d, done, sendAll) {
-    const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
-    const link = { id: d.id, pc, peer: from, ice: this.links.get(d.id)?.ice || [] };
+    // つなぐ準備の間に届いた住所の候補は、ここにためて、つなぐときに入れる
+    const link = { id: d.id, peer: from, ice: this.links.get(d.id)?.ice || [] };
     this.links.set(d.id, link);
-    let over = false;
+    let pc = null, over = false;
     const end = () => {
       if (over) return;
       over = true;
       clearTimeout(safety);
+      clearTimeout(openTimer);
       done();
       this.links.delete(d.id);
-      setTimeout(() => { try { pc.close(); } catch (_) { /* もう閉じている */ } }, 1000);
+      if (pc) setTimeout(() => { try { pc.close(); } catch (_) { /* もう閉じている */ } }, 1000);
     };
     const safety = setTimeout(end, 10 * 60 * 1000); // どうしても終わらないとき
+    const openTimer = setTimeout(end, SERVE_OPEN_TIMEOUT); // つながらないまま枠をふさがない
     link.fail = end;
-    pc.onicecandidate = (e) => { if (e.candidate) this.sendSig(from, { k: 'ice', id: d.id, c: e.candidate.toJSON() }); };
-    pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed' || pc.connectionState === 'closed') end(); };
-    pc.ondatachannel = (e) => {
-      const dc = e.channel;
-      dc.binaryType = 'arraybuffer';
-      dc.bufferedAmountLowThreshold = 256 * 1024;
-      dc.onclose = end;
-      const send = async (data) => {
-        if (dc.readyState !== 'open') throw new Error('closed');
-        // 送り待ちがたまったら、減るまで待つ（一度に詰め込むと落ちる）
-        if (dc.bufferedAmount > 1024 * 1024) await new Promise((r) => { dc.onbufferedamountlow = () => { dc.onbufferedamountlow = null; r(); }; });
-        dc.send(data);
+    (async () => {
+      if (over) return;
+      pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
+      link.pc = pc;
+      pc.onicecandidate = (e) => { if (e.candidate) this.sendSig(from, { k: 'ice', id: d.id, c: e.candidate.toJSON() }); };
+      pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed' || pc.connectionState === 'closed') end(); };
+      pc.ondatachannel = (e) => {
+        const dc = e.channel;
+        dc.binaryType = 'arraybuffer';
+        dc.bufferedAmountLowThreshold = BUF_LOW;
+        dc.onclose = end;
+        // 受け取る側が v1.39 までのとき：送り待ちが減るまで待つ（減った合図が来ないことがあるので、量も見に行く）。
+        // iPhone（Safari）は送り待ちの量が正しく減らず、1MB ほど送ったところで止まっていた。v1.40.0 からは届いた量の知らせで待つ
+        const drain = () => new Promise((r) => {
+          let iv = 0;
+          const go = () => { clearInterval(iv); dc.removeEventListener('bufferedamountlow', go); r(); };
+          dc.addEventListener('bufferedamountlow', go);
+          iv = setInterval(() => { if (dc.readyState !== 'open' || dc.bufferedAmount <= BUF_LOW) go(); }, 25);
+        });
+        // 届いた量の知らせ（受け取る側が v1.40.0 から。offer に ack があるときだけ）
+        const useAck = d.ack === 1;
+        let sentBin = 0, ackedBin = 0, ackWake = null;
+        dc.onmessage = (ev) => {
+          if (typeof ev.data !== 'string') return;
+          let m = null;
+          try { m = JSON.parse(ev.data); } catch (_) { return; }
+          if (m?.ack > ackedBin) { ackedBin = m.ack; ackWake?.(); }
+        };
+        const waitAck = () => new Promise((r, j) => {
+          const t = setTimeout(() => { ackWake = null; j(new Error('ack')); }, ACK_TIMEOUT);
+          ackWake = () => { clearTimeout(t); ackWake = null; r(); };
+        });
+        const send = async (data) => {
+          if (dc.readyState !== 'open') throw new Error('closed');
+          // 一度に詰め込むと落ちるので、届いていない分が多いときは待つ
+          if (useAck) { while (sentBin - ackedBin > ACK_WINDOW) await waitAck(); }
+          else if (dc.bufferedAmount > BUF_HIGH) await drain();
+          if (dc.readyState !== 'open') throw new Error('closed');
+          dc.send(data);
+          if (typeof data !== 'string') sentBin += data.byteLength;
+        };
+        let started = false;
+        const start = async () => {
+          if (started) return;
+          started = true;
+          clearTimeout(openTimer);
+          try { await sendAll(send); } catch (_) { end(); }
+        };
+        dc.onopen = start;
+        // 渡されたときにもう開いていることがある（そのときは open の知らせが来ない）
+        if (dc.readyState === 'open') start();
       };
-      dc.onopen = async () => {
-        try { await sendAll(send); } catch (_) { end(); }
-      };
-    };
-    link.remote = pc.setRemoteDescription(d.sdp);
-    link.remote
-      .then(async () => {
-        for (const c of link.ice.splice(0)) pc.addIceCandidate(c).catch(() => {});
-        await pc.setLocalDescription(await pc.createAnswer());
-        this.sendSig(from, { k: 'answer', id: d.id, sdp: pc.localDescription.toJSON() });
-      })
-      .catch(end);
+      link.remote = pc.setRemoteDescription(d.sdp);
+      await link.remote;
+      for (const c of link.ice.splice(0)) pc.addIceCandidate(c).catch(() => {});
+      await pc.setLocalDescription(await pc.createAnswer());
+      if (over) return;
+      this.sendSig(from, { k: 'answer', id: d.id, sdp: pc.localDescription.toJSON() });
+    })().catch(end);
   }
 
   closeAll() {

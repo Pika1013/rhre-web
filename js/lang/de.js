@@ -286,6 +286,10 @@ export default {
     "On this device": "Auf diesem Gerät",
     "Receiving {p}%": "Wird empfangen: {p} %",
     "Getting ready to receive…": "Empfang wird vorbereitet…",
+    "Connecting to someone who has the song…": "Verbindung zu jemandem mit dem Lied …",
+    "Everyone with the song is busy. Waiting for a turn…": "Alle mit dem Lied sind gerade beschäftigt. Warte, bis du dran bist …",
+    "Waiting for the song": "Warte auf das Lied",
+    "Receive again": "Erneut empfangen",
     "The song didn't arrive. Choose the same song ({f}) with \"Choose music\" in the menu.": "Das Lied ist nicht angekommen. Wähle über „Musik wählen“ im Menü dasselbe Lied ({f}).",
     "It didn't arrive. Choose the same song with \"Choose music\" in the menu.": "Nicht angekommen. Wähle über „Musik wählen“ im Menü dasselbe Lied.",
     "None yet. Choose a song with \"Choose music\" in the menu, then you can send it to the room from here.": "Noch keins. Wähle über „Musik wählen“ im Menü ein Lied, dann kannst du es von hier an den Raum senden.",
@@ -1007,7 +1011,7 @@ export default {
   <li>Raum nur für Freunde: nur wer den 6-stelligen Raumcode kennt, kann beitreten. Teile ihn mit „Raumcode senden“.</li>
   <li>Öffentlicher Raum: jeder kann in der Liste „Beitritt anfragen“, und nur wen der Gastgeber hereinlässt, kann beitreten.</li>
   <li>Wenn der Gastgeber in einem öffentlichen Raum „Ohne Erlaubnis hereinlassen“ einschaltet, kann jeder sofort beitreten (der Knopf in der Liste wird zu „Beitreten“).</li>
-  <li>Wenn du im Raum im Menü mit „Musik wählen“ ein Lied wählst, wirst du gefragt, ob du es als Lied des Raums senden willst (nicht, wenn es dasselbe wie das Lied des Raums ist; wenn du nicht der Gastgeber bist, wird er um Erlaubnis gebeten). Das Lied des Raums wird direkt zwischen den Geräten im Raum gesendet. Ein empfangenes Lied verschwindet, wenn du den Raum verlässt, und wird nicht in gespeicherte .rhref-Dateien aufgenommen. Wenn es nicht ankommt, wähle selbst dasselbe Lied. Auch wenn deine Datei eine andere als das Lied des Raums ist, wird ihr Anfang an das Lied des Raums angepasst.</li>
+  <li>Wenn du im Raum im Menü mit „Musik wählen“ ein Lied wählst, wirst du gefragt, ob du es als Lied des Raums senden willst (nicht, wenn es dasselbe wie das Lied des Raums ist; wenn du nicht der Gastgeber bist, wird er um Erlaubnis gebeten). Das Lied des Raums wird direkt zwischen den Geräten im Raum gesendet. Ein empfangenes Lied verschwindet, wenn du den Raum verlässt, und wird nicht in gespeicherte .rhref-Dateien aufgenommen. Wenn es nicht ankommt, tippe im Raumfenster auf „Erneut empfangen“ oder wähle selbst dasselbe Lied. Auch wenn deine Datei eine andere als das Lied des Raums ist, wird ihr Anfang an das Lied des Raums angepasst.</li>
   <li>Blöcke, die andere ausgewählt haben, zeigen eine gepunktete Umrandung in ihrer Farbe mit ihrem Namen. Rückgängig macht nur deine eigenen Änderungen rückgängig. Eigene Sounds werden nicht gesendet.</li>
   <li>Bilder von Bildblöcken und von „Spielanzeige“ gehen direkt zwischen den Geräten im Raum. In einem öffentlichen Raum sehen die anderen Bilder, die nicht vom Gastgeber platziert wurden, erst, wenn der Gastgeber sie angesehen und „Erlauben“ gedrückt hat (der Gastgeber öffnet die Liste mit „Bilder prüfen“ unter „Gastgeber-Steuerung“ im Raumfenster; wenn Bilder warten, zeigt eine Leiste oben auf dem Bildschirm das an, was sich dort auch ausschalten lässt; abgelehnte Bilder erscheinen nur auf dem Bildschirm der Person, die sie platziert hat). In Räumen nur für Freunde kommen sie sofort an.</li>
   <li>Während jemand anderes abspielt, bewegt sich eine Wiedergabeleiste in seiner Farbe mit seinem Namen (sie verschwindet, wenn gestoppt wird).</li>

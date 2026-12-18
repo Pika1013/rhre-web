@@ -2,24 +2,24 @@ import { loadRemix, loadRemixJSON, emptyRemixJSON, cleanName, isMulti, DEFAULT_D
 import { analyzeTempo, tempoPlan, placeExactPlan, placeFromPosition, planStart } from './tempo.js?v=6';
 import { AudioEngine, Player, Previewer, renderWav, renderMix, mixEndSec, detectOnset, rhreMusicLeadIn, stretchedBuffer } from './audio.js?v=31';
 import { customRegistry, gameFromJSON, parseLenientJSON } from './db.js?v=13';
-import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=98';
+import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=99';
 import { EditorView, fmtTime, LABELS, applyTheme, FONT, setCanvasFont, loadIcon, TEX_SIZE_KEY, texSizeOf } from './view.js?v=55';
 import { makeZip, readZip } from './zip.js?v=6';
 import { PLAYALONG_GAME_ID, PlayalongJudge, WINDOW } from './playalong.js?v=4';
-import { openCalibration } from './calib.js?v=14';
-import { openTapBeats, alignLabel } from './tapbeats.js?v=12';
+import { openCalibration } from './calib.js?v=15';
+import { openTapBeats, alignLabel } from './tapbeats.js?v=13';
 import { canRenderFast, canRecord, renderVideoFast, recordVideoRealtime, makeVideoPreview } from './video.js?v=12';
-import { CHANGELOG } from './changelog.js?v=96';
+import { CHANGELOG } from './changelog.js?v=98';
 import { GAME_NAMES_JA } from './gamenames.js?v=2';
 import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=13';
-import { SongShare, songHash, canShareSongs } from './songshare.js?v=2';
+import { SongShare, songHash, canShareSongs } from './songshare.js?v=9';
 import { extractMp4Audio } from './mp4audio.js?v=1';
 import { DISPLAY_GAME_ID, DISPLAY_TYPE, DISPLAY_KEY, displayOf } from './gamedisplay.js?v=1';
 
 // みんなで編集のリンク（?room=合言葉）で開いたときの合言葉。iPhone の「ホーム画面に追加」の案内にも出す
 const LINK_ROOM = (() => { const c = cleanRoomCode(new URLSearchParams(location.search).get('room')); return isRoomCode(c) ? c : ''; })();
 
-const VERSION = '1.39.0';
+const VERSION = '1.40.0';
 const t2 = t; // ループの変数名 t と重ならないように
 const CUSTOM_GAME_ID = 'custom_web';
 // チャットを別のウィンドウに出している間（chatPip）は、そのウィンドウの中の要素も探す
@@ -1190,8 +1190,11 @@ function updateCtxbar() {
   }
   // 右端に、上のツールバーと同じ 一時停止・再生・停止
   const tr = (c, id, label) => `<button class="tb tr-${c}" data-c="${c}" title="${esc(t(label))}" aria-label="${esc(t(label))}"${$(id).disabled ? ' disabled' : ''}>${$(id).innerHTML}</button>`;
-  html += `<span class="grp ctx-transport">${tr('pause', 'pauseBtn', '一時停止')}${tr('play', 'playBtn', '再生')}${tr('stop', 'stopBtn', '停止')}</span>`;
-  bar.innerHTML = html;
+  // 再生のボタンの左までを横にスクロールする枠に入れる（v1.40.0）。position: sticky は、ページを回しているときの iPhone で右端に残らない
+  const scroll = bar.querySelector('.ctx-scroll')?.scrollLeft || 0;
+  bar.innerHTML = `<div class="ctx-scroll">${html}</div>`
+    + `<span class="grp ctx-transport">${tr('pause', 'pauseBtn', '一時停止')}${tr('play', 'playBtn', '再生')}${tr('stop', 'stopBtn', '停止')}</span>`;
+  bar.querySelector('.ctx-scroll').scrollLeft = scroll;
   show(true);
 }
 
@@ -6629,7 +6632,7 @@ const room = {
   reconnecting: false,
   // 曲（第 2 段階）：部屋の曲の情報・受け取りの様子・送る部品
   song: null, // { hash, name, ext, size, by }
-  get: { busy: false, pct: 0, failed: false, tried: new Set() },
+  get: { busy: false, pct: 0, phase: '', failed: false, tried: new Set(), wait: new Map() },
   share: null,
   sentHave: '',
   chat: [], // チャット（部屋の中だけ。抜けたら消す）
@@ -7745,7 +7748,7 @@ function roomSetSong(song) {
     // 部屋の曲がほかの曲に替わったとき、前の部屋の曲を使っていた人は（自分で選んだファイルでも）新しい部屋の曲に替える（v1.28.1。
     // 曲を読み込むと部屋の曲になるようにしたので、前の曲を送った人もそのままにならないように）。前の部屋の曲と別の曲を使っている人はそのまま
     const hadPrev = !!(prev && musicFile && !musicFile.fromRoom && musicFile.hash && musicFile.hash === prev.hash);
-    room.get = { busy: false, pct: 0, failed: false, tried: new Set(), want: hadPrev };
+    room.get = { busy: false, pct: 0, phase: '', failed: false, tried: new Set(), wait: new Map(), want: hadPrev };
   }
   room.song = song || null;
 }
@@ -7757,6 +7760,8 @@ function roomGetSong() {
 }
 
 // 部屋の曲を持っていなければ、持っている人から受け取る（だめなら別の人。だれからもだめなら、自分で選んでもらう）
+// 「混んでいる」と断られた人には、少し待ってから頼み直す（v1.40.0。それまでは、だめだった人にしていた）
+const SONG_BUSY_TRIES = 20; // 混んでいる人に頼み直す回数（2〜4 秒おきなので、1 分くらい）
 async function roomCheckSong() {
   const s = room.song;
   if (!s || !room.active || !room.client || room.get.busy) return;
@@ -7766,42 +7771,77 @@ async function roomCheckSong() {
   if (musicFile?.hash === s.hash) {
     if (room.sentHave !== s.hash) { room.client.send({ t: 'have', hash: s.hash }); room.sentHave = s.hash; }
     room.get.failed = false;
+    room.get.phase = '';
     renderRoomUi();
     return;
   }
   // 自分で選んだ別の曲を使っているときは、勝手に替えない（「部屋の曲を受け取る」を押したときだけ）。曲の始まりは部屋の曲に合わせる
   if (musicFile && !musicFile.fromRoom && !room.get.want) { renderRoomUi(); return; }
   if (!room.share) { roomSongFailed(); return; }
-  const holders = room.members.filter((m) => m.has === s.hash && m.id !== room.you?.id && !room.get.tried.has(m.id));
-  if (!holders.length) { if (room.get.tried.size) roomSongFailed(); return; }
+  const g = room.get;
+  const holders = room.members.filter((m) => m.has === s.hash && m.id !== room.you?.id && !g.tried.has(m.id));
+  if (!holders.length) { g.phase = ''; if (g.tried.size) roomSongFailed(); return; }
+  const now = Date.now();
+  const ready = holders.filter((m) => !((g.wait.get(m.id)?.at || 0) > now));
+  if (!ready.length) {
+    // 持っている人がみんな混んでいる：いちばん早く頼み直せる時まで待つ
+    const next = Math.min(...holders.map((m) => g.wait.get(m.id)?.at || now));
+    if (g.phase !== 'wait') { g.phase = 'wait'; renderRoomUi(); }
+    clearTimeout(g.timer);
+    g.timer = setTimeout(roomCheckSong, Math.max(200, next - now));
+    return;
+  }
   // 部屋を作った人ばかりに頼まないよう、受け取り済みの人がいればその中から
-  const others = holders.filter((m) => m.id !== s.by);
-  const pick = (others.length ? others : holders)[Math.floor(Math.random() * (others.length || holders.length))];
-  room.get.busy = true;
-  room.get.failed = false;
-  room.get.pct = 0;
+  const others = ready.filter((m) => m.id !== s.by);
+  const pool = others.length ? others : ready;
+  const pick = pool[Math.floor(Math.random() * pool.length)];
+  g.busy = true;
+  g.failed = false;
+  g.pct = 0;
+  g.phase = 'connect';
   renderRoomUi();
   try {
-    const bytes = await room.share.fetch(pick.id, s.hash, (p) => { room.get.pct = p; roomProgressUi(); });
+    const bytes = await room.share.fetch(pick.id, s.hash, (p) => { g.pct = p; roomProgressUi(); }, () => { g.phase = 'recv'; renderRoomUi(); });
     if (room.song !== s) return;
     if ((await songHash(bytes)) !== s.hash) throw new Error('hash');
     await roomUseSong(bytes, s);
-    room.get.busy = false;
+    g.busy = false;
+    g.phase = '';
     room.client?.send({ t: 'have', hash: s.hash });
     room.sentHave = s.hash;
     toast(t('曲が届きました：{f}', { f: s.name }), 3000, 'info');
     renderRoomUi();
   } catch (e) {
     if (room.song !== s) return;
-    room.get.busy = false;
-    room.get.tried.add(pick.id);
+    g.busy = false;
+    if (e?.message === 'busy') {
+      const w = g.wait.get(pick.id) || { n: 0, at: 0 };
+      w.n++;
+      w.at = Date.now() + 2000 + Math.random() * 2000;
+      g.wait.set(pick.id, w);
+      if (w.n >= SONG_BUSY_TRIES) g.tried.add(pick.id);
+    } else g.tried.add(pick.id);
     setTimeout(roomCheckSong, 300);
   }
+}
+
+// 受け取れなかった曲を、もう一度、持っている人みんなに頼み直す
+// （アプリに戻ってきたときも。裏にしている間に届かなかったことがあるため）
+document.addEventListener('visibilitychange', () => { if (!document.hidden && room.active && room.get.failed) roomRetrySong(); });
+function roomRetrySong() {
+  if (!room.song || room.get.busy) return;
+  room.get.tried.clear();
+  room.get.wait.clear();
+  room.get.failed = false;
+  room.get.phase = '';
+  roomCheckSong();
+  renderRoomUi();
 }
 
 function roomSongFailed() {
   if (room.get.failed) return;
   room.get.failed = true;
+  room.get.phase = '';
   toast(t('曲が届きませんでした。メニューの「音楽を選ぶ」で、同じ曲（{f}）を選んでください', { f: room.song?.name || '' }), 6000, 'info');
   renderRoomUi();
 }
@@ -8105,8 +8145,9 @@ function roomSongStatus() {
   if (!s) return '';
   if (musicFile?.hash === s.hash) return t('この端末にあります');
   if (musicFile && !musicFile.fromRoom && !room.get.want) return musicBuf && musicBuf.rhreLeadIn !== (musicBuf.rhreLeadRaw ?? musicBuf.rhreLeadIn) ? t('部屋の曲と別のファイルを使っています（曲の始まりは部屋の曲に合わせています）') : t('部屋の曲とちがう曲を使っています');
-  if (room.get.busy) return t('受け取っています {p}%', { p: Math.floor(room.get.pct * 100) });
+  if (room.get.busy) return room.get.phase === 'recv' ? t('受け取っています {p}%', { p: Math.floor(room.get.pct * 100) }) : t('曲を持っている人につないでいます…');
   if (room.get.failed) return t('届きませんでした。メニューの「音楽を選ぶ」で、同じ曲を選んでください');
+  if (room.get.phase === 'wait') return t('曲を持っている人が混んでいるので、順番を待っています…');
   return t('受け取る準備をしています…');
 }
 // 受け取っている途中は、札と曲の欄の文字だけ書き換える（0.3 秒に 1 回まで）
@@ -8170,7 +8211,8 @@ function renderRoomUi() {
       }
       badge.append(room.info.title ? t('{title}・{n} 人', { title: room.info.title, n: room.members.length })
         : room.info.public ? t('公開の部屋 #{num}・{n} 人', { num: room.info.num, n: room.members.length }) : t('部屋 {code}・{n} 人', { code: room.code, n: room.members.length }));
-      if (room.get.busy) badge.append(` ・${t('曲 {p}%', { p: Math.floor(room.get.pct * 100) })}`);
+      if (room.get.busy && room.get.phase === 'recv') badge.append(` ・${t('曲 {p}%', { p: Math.floor(room.get.pct * 100) })}`);
+      else if (room.get.busy || room.get.phase === 'wait') badge.append(` ・${t('曲を待っています')}`);
     }
   }
   const chatOn = !!(room.client && room.active); // チャットは部屋に入っている間だけ
@@ -8247,6 +8289,13 @@ function renderRoomUi() {
   const sec = el('div', 'room-song');
   if (room.song) {
     sec.append(el('p', 'room-song-name', `${room.song.name}（${fmtMB(room.song.size)}）`), el('p', 'note', roomSongStatus()));
+    if (room.get.failed) {
+      const rb = el('button', 'btn primary', t('もう一度受け取る'));
+      rb.addEventListener('click', roomRetrySong);
+      const rr = el('div', 'row');
+      rr.append(rb);
+      sec.append(rr);
+    }
   } else {
     sec.append(el('p', 'note', t('まだありません。メニューの「音楽を選ぶ」で曲を選ぶと、部屋の曲にして送るか聞かれます。')));
   }

@@ -6,7 +6,7 @@
 // 最後のタップの少し後）の拍がタップに置き換わる。決定すると onApply(拍の並び) を呼ぶ（テンポの変更に直すのは app.js）。
 // タップした時刻の測り方は、プレイアロングの判定（app.js の paTime）と同じ：AudioContext の時刻から出力の遅れと、
 // 設定の「タイミング調整」（指はタッチ、キー・マウスはボタン）を引く。
-import { t } from './i18n.js?v=98';
+import { t } from './i18n.js?v=99';
 import { onsetCurve } from './tempo.js?v=6';
 
 const $ = (id) => document.getElementById(id);

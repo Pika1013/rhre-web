@@ -286,6 +286,10 @@ export default {
     "On this device": "Sur cet appareil",
     "Receiving {p}%": "Réception {p} %",
     "Getting ready to receive…": "Préparation de la réception…",
+    "Connecting to someone who has the song…": "Connexion à quelqu'un qui a la chanson…",
+    "Everyone with the song is busy. Waiting for a turn…": "Tous ceux qui ont la chanson sont occupés. En attente de votre tour…",
+    "Waiting for the song": "En attente de la chanson",
+    "Receive again": "Recevoir à nouveau",
     "The song didn't arrive. Choose the same song ({f}) with \"Choose music\" in the menu.": "La chanson n'est pas arrivée. Choisissez la même chanson ({f}) avec « Choisir la musique » dans le menu.",
     "It didn't arrive. Choose the same song with \"Choose music\" in the menu.": "Elle n'est pas arrivée. Choisissez la même chanson avec « Choisir la musique » dans le menu.",
     "None yet. Choose a song with \"Choose music\" in the menu, then you can send it to the room from here.": "Aucune pour l'instant. Choisissez une chanson avec « Choisir la musique » dans le menu, puis vous pourrez l'envoyer au salon d'ici.",
@@ -1007,7 +1011,7 @@ export default {
   <li>Salon entre amis : seules les personnes qui connaissent le code à 6 caractères peuvent entrer. Partagez-le avec « Envoyer le code du salon ».</li>
   <li>Salon public : tout le monde peut « Demander à entrer » depuis la liste, et seules les personnes que l'hôte laisse entrer peuvent le rejoindre.</li>
   <li>Dans un salon public, si l'hôte active « Laisser entrer sans autorisation », tout le monde peut entrer tout de suite (le bouton de la liste devient « Entrer »).</li>
-  <li>Si vous choisissez une chanson avec « Choisir la musique » dans le menu dans un salon, on vous demande si vous voulez l'envoyer comme chanson du salon (pas si c'est la même que celle du salon ; si vous n'êtes pas l'hôte, l'autorisation lui est demandée). La chanson du salon est envoyée directement entre les appareils du salon. Une chanson reçue disparaît quand vous quittez le salon et n'est pas incluse dans les .rhref que vous enregistrez. Si elle n'arrive pas, choisissez vous-même la même chanson. Même si votre fichier est différent du morceau du salon, son début est aligné sur celui du salon.</li>
+  <li>Si vous choisissez une chanson avec « Choisir la musique » dans le menu dans un salon, on vous demande si vous voulez l'envoyer comme chanson du salon (pas si c'est la même que celle du salon ; si vous n'êtes pas l'hôte, l'autorisation lui est demandée). La chanson du salon est envoyée directement entre les appareils du salon. Une chanson reçue disparaît quand vous quittez le salon et n'est pas incluse dans les .rhref que vous enregistrez. Si elle n'arrive pas, appuyez sur « Recevoir à nouveau » dans la fenêtre du salon ou choisissez vous-même la même chanson. Même si votre fichier est différent du morceau du salon, son début est aligné sur celui du salon.</li>
   <li>Les blocs sélectionnés par les autres affichent un contour pointillé de leur couleur avec leur nom. Annuler n'annule que vos propres modifications. Les sons personnalisés ne sont pas envoyés.</li>
   <li>Les images des blocs d'image et de « Affichage du jeu » passent directement entre les appareils du salon. Dans un salon public, les images placées par quelqu'un d'autre que l'hôte ne sont visibles par les autres qu'une fois que l'hôte les a vues et a appuyé sur « Autoriser » (l'hôte ouvre la liste avec « Vérifier les images » dans « Commandes de l'hôte » de la fenêtre du salon ; quand des images attendent, une barre en haut de l'écran le prévient, ce qu'on peut désactiver au même endroit ; une image refusée ne s'affiche que sur l'écran de la personne qui l'a placée). Dans un salon entre amis, elles arrivent tout de suite.</li>
   <li>Pendant qu'une autre personne lit le remix, une barre de lecture de sa couleur se déplace avec son nom (elle disparaît quand elle s'arrête).</li>
