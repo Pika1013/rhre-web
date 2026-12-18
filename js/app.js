@@ -9,7 +9,7 @@ import { PLAYALONG_GAME_ID, PlayalongJudge, WINDOW } from './playalong.js?v=4';
 import { openCalibration } from './calib.js?v=15';
 import { openTapBeats, alignLabel } from './tapbeats.js?v=13';
 import { canRenderFast, canRecord, renderVideoFast, recordVideoRealtime, makeVideoPreview } from './video.js?v=12';
-import { CHANGELOG } from './changelog.js?v=98';
+import { CHANGELOG } from './changelog.js?v=99';
 import { GAME_NAMES_JA } from './gamenames.js?v=2';
 import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=13';
 import { SongShare, songHash, canShareSongs } from './songshare.js?v=9';
@@ -19,7 +19,7 @@ import { DISPLAY_GAME_ID, DISPLAY_TYPE, DISPLAY_KEY, displayOf } from './gamedis
 // みんなで編集のリンク（?room=合言葉）で開いたときの合言葉。iPhone の「ホーム画面に追加」の案内にも出す
 const LINK_ROOM = (() => { const c = cleanRoomCode(new URLSearchParams(location.search).get('room')); return isRoomCode(c) ? c : ''; })();
 
-const VERSION = '1.40.0';
+const VERSION = '1.40.1';
 const t2 = t; // ループの変数名 t と重ならないように
 const CUSTOM_GAME_ID = 'custom_web';
 // チャットを別のウィンドウに出している間（chatPip）は、そのウィンドウの中の要素も探す
@@ -7762,11 +7762,18 @@ function roomGetSong() {
 // 部屋の曲を持っていなければ、持っている人から受け取る（だめなら別の人。だれからもだめなら、自分で選んでもらう）
 // 「混んでいる」と断られた人には、少し待ってから頼み直す（v1.40.0。それまでは、だめだった人にしていた）
 const SONG_BUSY_TRIES = 20; // 混んでいる人に頼み直す回数（2〜4 秒おきなので、1 分くらい）
+const SONG_STUCK_MS = 45_000; // 念のため：「つないでいます」のままこれより長いときは、その受け取りをあきらめて頼み直す（v1.40.1）
 async function roomCheckSong() {
   const s = room.song;
-  if (!s || !room.active || !room.client || room.get.busy) return;
+  if (!s || !room.active || !room.client) return;
+  if (room.get.busy) {
+    if (!(room.get.phase === 'connect' && Date.now() - room.get.busyAt > SONG_STUCK_MS)) return;
+    room.get.busy = false;
+    room.get.run = (room.get.run || 0) + 1; // 前の受け取りの結果は使わない
+  }
   if (songNeedsHash(musicFile)) await ensureSongHash(musicFile).catch(() => '');
-  if (room.song !== s) return;
+  // 部屋のサーバーにつなぎ直すと、同じ曲でも room.song が新しいものになるので、曲は目印で比べる（v1.40.1）
+  if (room.song?.hash !== s.hash) return;
   roomAlignSong();
   if (musicFile?.hash === s.hash) {
     if (room.sentHave !== s.hash) { room.client.send({ t: 'have', hash: s.hash }); room.sentHave = s.hash; }
@@ -7795,15 +7802,26 @@ async function roomCheckSong() {
   const others = ready.filter((m) => m.id !== s.by);
   const pool = others.length ? others : ready;
   const pick = pool[Math.floor(Math.random() * pool.length)];
+  const run = g.run = (g.run || 0) + 1; // この受け取りの番号（あきらめた受け取りの結果を使わないため）
+  const mine = () => g.run === run;
+  // 曲が替わった（g が新しくなった）・部屋を抜けた
+  const gone = () => room.get !== g || room.song?.hash !== s.hash || !room.active;
   g.busy = true;
+  g.busyAt = Date.now();
   g.failed = false;
   g.pct = 0;
   g.phase = 'connect';
   renderRoomUi();
+  setTimeout(roomCheckSong, SONG_STUCK_MS + 1000); // 止まっていたら、ここで頼み直す
   try {
-    const bytes = await room.share.fetch(pick.id, s.hash, (p) => { g.pct = p; roomProgressUi(); }, () => { g.phase = 'recv'; renderRoomUi(); });
-    if (room.song !== s) return;
+    const bytes = await room.share.fetch(pick.id, s.hash, (p) => { if (mine()) { g.pct = p; roomProgressUi(); } }, () => { if (mine()) { g.phase = 'recv'; renderRoomUi(); } });
+    if (!mine()) return;
+    // v1.40.0 までは、ここと下で room.song が新しいもの（つなぎ直したとき）だと busy のまま戻り、
+    // ずっと「つないでいます」のままになっていた
+    if (gone()) { g.busy = false; return; }
     if ((await songHash(bytes)) !== s.hash) throw new Error('hash');
+    if (!mine()) return;
+    if (gone()) { g.busy = false; return; }
     await roomUseSong(bytes, s);
     g.busy = false;
     g.phase = '';
@@ -7812,8 +7830,9 @@ async function roomCheckSong() {
     toast(t('曲が届きました：{f}', { f: s.name }), 3000, 'info');
     renderRoomUi();
   } catch (e) {
-    if (room.song !== s) return;
+    if (!mine()) return;
     g.busy = false;
+    if (gone()) return;
     if (e?.message === 'busy') {
       const w = g.wait.get(pick.id) || { n: 0, at: 0 };
       w.n++;
@@ -7827,7 +7846,7 @@ async function roomCheckSong() {
 
 // 受け取れなかった曲を、もう一度、持っている人みんなに頼み直す
 // （アプリに戻ってきたときも。裏にしている間に届かなかったことがあるため）
-document.addEventListener('visibilitychange', () => { if (!document.hidden && room.active && room.get.failed) roomRetrySong(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && room.active) { if (room.get.failed) roomRetrySong(); else roomCheckSong(); } });
 function roomRetrySong() {
   if (!room.song || room.get.busy) return;
   room.get.tried.clear();

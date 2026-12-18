@@ -4,6 +4,37 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.40.1', date: '2026-12-18',
+    ja: [
+      "みんなで編集で、曲を受け取っている途中にほかのアプリに切り替えて戻ったときなどに、「曲を持っている人につないでいます…」のまま進まなくなることがあったのを直しました。",
+      "それでも「つないでいます」のまま 45 秒たったときは、自動で頼み直すようにしました。",
+    ],
+    en: [
+      "Fixed songs in Edit together sometimes getting stuck at \"Connecting to someone who has the song…\", for example after switching to another app and back while the song was arriving.",
+      "If it still stays at \"Connecting…\" for 45 seconds, it now asks again automatically.",
+    ],
+    'zh-Hant': [
+      "修正了在「一起編輯」中，接收歌曲途中切換到其他 App 再回來時等情況下，有時會一直停在「正在連線到有這首歌的人…」的問題。",
+      "如果仍然停在「正在連線」超過 45 秒，現在會自動重新請求。",
+    ],
+    ko: [
+      "함께 편집에서 곡을 받는 도중 다른 앱으로 전환했다가 돌아왔을 때 등, \"곡을 가진 사람과 연결하는 중…\"에서 멈추는 일이 있던 문제를 고쳤어요.",
+      "그래도 \"연결하는 중\"인 채로 45초가 지나면 자동으로 다시 요청해요.",
+    ],
+    es: [
+      "Se corrigió que, en Editar juntos, la canción a veces se quedaba en \"Conectando con alguien que tiene la canción…\", por ejemplo al cambiar a otra app y volver mientras llegaba.",
+      "Si aun así se queda en \"Conectando…\" durante 45 segundos, ahora lo vuelve a pedir automáticamente.",
+    ],
+    fr: [
+      "Correction : dans Éditer ensemble, la chanson restait parfois bloquée sur « Connexion à quelqu'un qui a la chanson… », par exemple après être passé à une autre app et revenu pendant la réception.",
+      "Si elle reste malgré tout sur « Connexion… » pendant 45 secondes, la demande est maintenant relancée automatiquement.",
+    ],
+    de: [
+      "Behoben: In Gemeinsam bearbeiten blieb das Lied manchmal bei „Verbindung zu jemandem mit dem Lied …“ hängen, zum Beispiel nach dem Wechsel in eine andere App und zurück, während das Lied ankam.",
+      "Bleibt es trotzdem 45 Sekunden bei „Verbindung …“, wird jetzt automatisch neu angefragt.",
+    ],
+  },
+  {
     v: '1.40.0', date: '2026-12-18',
     ja: [
       "みんなで編集で、曲がたまに届かない（0% のまま進まず、「曲が届きませんでした」になる）のを直しました。iPhone が曲を送る側になると、途中で止まることがよくありました。",
