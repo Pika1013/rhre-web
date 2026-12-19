@@ -4,6 +4,51 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.41.0', date: '2026-12-19',
+    ja: [
+      "みんなで編集のチャットの高さを変えられるようにしました。上の端のつまみを上下にドラッグします（ダブルタップで元に戻ります）。",
+      "横向きでチャットを打つとき、入力欄がキーボードに隠れることがあったのを直しました。打っている途中でスマホを縦にしたときに隠れるのも直しました。",
+      "部屋に入ったとき、チャットが古いメッセージの所から出ていたのを、新しいメッセージが見えるようにしました。",
+      "スマホを横にしたままホーム画面のアプリを開くと、画面の一部しか出ないことがあったのを直しました。",
+    ],
+    en: [
+      "You can now change the height of the chat in Edit together. Drag the grip on its top edge up or down (double-tap to reset).",
+      "Fixed the chat input sometimes being hidden behind the keyboard in landscape. It also no longer gets hidden when you turn the phone upright while typing.",
+      "When you join a room, the chat now starts at the newest messages instead of the oldest ones.",
+      "Fixed only part of the screen sometimes showing when opening the Home Screen app while holding the phone sideways.",
+    ],
+    'zh-Hant': [
+      "現在可以調整「一起編輯」聊天的高度。上下拖曳上緣的把手即可（點兩下恢復原狀）。",
+      "修正了橫向輸入聊天訊息時，輸入欄有時會被鍵盤遮住的問題。輸入途中把手機轉成直向時也不會再被遮住。",
+      "進入房間時，聊天會顯示最新的訊息，而不是從最舊的訊息開始。",
+      "修正了手機橫拿時開啟主畫面上的 App，有時只會顯示部分畫面的問題。",
+    ],
+    ko: [
+      "함께 편집의 채팅 높이를 바꿀 수 있어요. 위쪽 끝의 손잡이를 위아래로 드래그하세요(두 번 탭하면 원래대로).",
+      "가로 화면에서 채팅을 입력할 때 입력란이 키보드에 가려지는 일이 있던 문제를 고쳤어요. 입력 중에 휴대폰을 세로로 돌렸을 때 가려지는 것도 고쳤어요.",
+      "방에 들어갔을 때 채팅이 오래된 메시지부터 보이던 것을, 새 메시지가 보이도록 했어요.",
+      "휴대폰을 가로로 든 채 홈 화면의 앱을 열면 화면의 일부만 나오는 일이 있던 문제를 고쳤어요.",
+    ],
+    es: [
+      "Ahora puedes cambiar la altura del chat de Editar juntos. Arrastra hacia arriba o abajo el tirador del borde superior (doble toque para restablecer).",
+      "Se corrigió que, en horizontal, el teclado a veces tapara el campo de texto del chat. Tampoco queda tapado ya si giras el teléfono a vertical mientras escribes.",
+      "Al entrar en una sala, el chat ahora muestra los mensajes más recientes en lugar de empezar por los más antiguos.",
+      "Se corrigió que a veces solo se viera parte de la pantalla al abrir la app de la pantalla de inicio con el teléfono en horizontal.",
+    ],
+    fr: [
+      "Vous pouvez maintenant changer la hauteur du chat dans Éditer ensemble. Faites glisser la poignée du bord supérieur vers le haut ou le bas (double toucher pour réinitialiser).",
+      "Correction : en mode paysage, le champ du chat était parfois caché par le clavier. Il n'est plus caché non plus si vous redressez le téléphone pendant la saisie.",
+      "Quand vous entrez dans un salon, le chat affiche maintenant les messages les plus récents au lieu de commencer par les plus anciens.",
+      "Correction : une partie seulement de l'écran s'affichait parfois quand on ouvrait l'app de l'écran d'accueil avec le téléphone à l'horizontale.",
+    ],
+    de: [
+      "Die Höhe des Chats in Gemeinsam bearbeiten lässt sich jetzt ändern. Ziehe den Griff am oberen Rand nach oben oder unten (doppelt tippen zum Zurücksetzen).",
+      "Behoben: Im Querformat wurde das Chat-Eingabefeld manchmal von der Tastatur verdeckt. Auch wenn du das Handy beim Tippen hochkant drehst, bleibt es jetzt sichtbar.",
+      "Beim Betreten eines Raums zeigt der Chat jetzt die neuesten Nachrichten statt der ältesten.",
+      "Behoben: Wurde die Home-Bildschirm-App mit quer gehaltenem Handy geöffnet, war manchmal nur ein Teil des Bildschirms zu sehen.",
+    ],
+  },
+  {
     v: '1.40.1', date: '2026-12-18',
     ja: [
       "みんなで編集で、曲を受け取っている途中にほかのアプリに切り替えて戻ったときなどに、「曲を持っている人につないでいます…」のまま進まなくなることがあったのを直しました。",

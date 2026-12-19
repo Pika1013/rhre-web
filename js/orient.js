@@ -71,6 +71,7 @@
     root.style.setProperty('--rw', `${w}px`);
     root.style.setProperty('--rh', `${h}px`);
     if (start && blind) window.dispatchEvent(new Event('land-blind'));
+    if (start) setTimeout(adopt, 0);
     return true;
   }
 
@@ -249,6 +250,12 @@
       else proxy.setSelectionRange(proxy.value.length, proxy.value.length);
     } catch (_) { /* 数の欄は選べない */ }
   }
+  // 横向きで文字を打っている途中で縦にしたとき：キーボードも縦向きになって元の入力欄が隠れるので、縦向きの入力欄に移す（v1.41.0）
+  function adopt() {
+    const el = document.activeElement;
+    if (!rot || orig || el === proxy || !el?.matches?.(TYPING) || el.readOnly || el.disabled) return;
+    open(el);
+  }
   // チャットのとき、入力欄の箱をキーボードの上（見えている所）に合わせる。キーボードがまだ出ていなければ前の高さで
   function fitChat() {
     const p = document.getElementById('kbPanel');
@@ -311,4 +318,8 @@
   window.addEventListener('orientationchange', onTurn);
   screen.orientation?.addEventListener?.('change', onTurn);
   coarse.addEventListener?.('change', later);
+  // iPhone のホーム画面のアプリを、スマホを横にしたまま開くと、はじめは縦の大きさで、そのあと横になったのに resize が来ないことがある
+  // （縦のつもりで回したまま、画面の半分しか描かれなかった）。ページの大きさを直接見て、変わっていたら合わせる（v1.41.0）
+  try { new ResizeObserver(later).observe(root); } catch (_) { /* 古いブラウザ */ }
+  window.visualViewport?.addEventListener('resize', later);
 })();

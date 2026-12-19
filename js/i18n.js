@@ -552,11 +552,11 @@ const EN = {
 export const LANGS = [
   { code: 'ja', name: '日本語' },
   { code: 'en', name: 'English' },
-  { code: 'zh-Hant', name: '繁體中文', v: 52 },
-  { code: 'ko', name: '한국어', v: 52 },
-  { code: 'es', name: 'Español', v: 52 },
-  { code: 'fr', name: 'Français', v: 52 },
-  { code: 'de', name: 'Deutsch', v: 52 },
+  { code: 'zh-Hant', name: '繁體中文', v: 53 },
+  { code: 'ko', name: '한국어', v: 53 },
+  { code: 'es', name: 'Español', v: 53 },
+  { code: 'fr', name: 'Français', v: 53 },
+  { code: 'de', name: 'Deutsch', v: 53 },
 ];
 const CODES = LANGS.map((l) => l.code);
 export const validLang = (l) => (CODES.includes(l) ? l : null);
@@ -705,7 +705,7 @@ const STATIC_EN = {
   'プレイモード': 'Play mode', 'プレイモードをやめる': 'Exit play mode', '✕ やめる': '✕ Exit', 'プレイモードをやめる': 'Exit play mode',
 'プレイアロング': 'Playalong', 'タイミング調整': 'Timing offset', 'もう一度': 'Retry',
   '音が遅れて聞こえる（Bluetooth イヤホンなど）ときはプラスにします。パソコンのキーボードでは A＝J、B＝K、十字＝矢印キーです。': 'Use a plus value if the sound reaches you late (Bluetooth earphones etc.). On a keyboard: A = J, B = K, D-pad = arrow keys.',
-'ゲーム一覧の高さ': 'Game list height', 'ドラッグで高さを変える（ダブルタップで元に戻す）': 'Drag to resize (double-tap to reset)', '保存': 'Save', 'ホーム画面に追加して使ってください': 'Add to your Home Screen to use it', '全画面で使う': 'Use in full screen',
+'ゲーム一覧の高さ': 'Game list height', 'チャットの高さ': 'Chat height', 'ドラッグで高さを変える（ダブルタップで元に戻す）': 'Drag to resize (double-tap to reset)', '保存': 'Save', 'ホーム画面に追加して使ってください': 'Add to your Home Screen to use it', '全画面で使う': 'Use in full screen',
   '全画面で始める': 'Start in full screen', 'アプリとして追加': 'Install as an app', '作業中のリミックスを .rhref で保存': 'Save the current remix as .rhref',
 '名前を決めて保存します。RHRE fresh でそのまま開けます。': 'Name it and save. It opens as-is in RHRE fresh.', '名前を変える': 'Rename', '保存するときの .rhref の名前です。': 'The name used when saving the .rhref.',
   '新規作成': 'New', '開く（.rhref）': 'Open (.rhref)', 'サンプルを開く': 'Open sample', '保存（.rhref）': 'Save (.rhref)',

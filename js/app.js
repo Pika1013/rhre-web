@@ -2,14 +2,14 @@ import { loadRemix, loadRemixJSON, emptyRemixJSON, cleanName, isMulti, DEFAULT_D
 import { analyzeTempo, tempoPlan, placeExactPlan, placeFromPosition, planStart } from './tempo.js?v=6';
 import { AudioEngine, Player, Previewer, renderWav, renderMix, mixEndSec, detectOnset, rhreMusicLeadIn, stretchedBuffer } from './audio.js?v=31';
 import { customRegistry, gameFromJSON, parseLenientJSON } from './db.js?v=13';
-import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=99';
+import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=100';
 import { EditorView, fmtTime, LABELS, applyTheme, FONT, setCanvasFont, loadIcon, TEX_SIZE_KEY, texSizeOf } from './view.js?v=55';
 import { makeZip, readZip } from './zip.js?v=6';
 import { PLAYALONG_GAME_ID, PlayalongJudge, WINDOW } from './playalong.js?v=4';
-import { openCalibration } from './calib.js?v=15';
-import { openTapBeats, alignLabel } from './tapbeats.js?v=13';
+import { openCalibration } from './calib.js?v=16';
+import { openTapBeats, alignLabel } from './tapbeats.js?v=14';
 import { canRenderFast, canRecord, renderVideoFast, recordVideoRealtime, makeVideoPreview } from './video.js?v=12';
-import { CHANGELOG } from './changelog.js?v=99';
+import { CHANGELOG } from './changelog.js?v=100';
 import { GAME_NAMES_JA } from './gamenames.js?v=2';
 import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=13';
 import { SongShare, songHash, canShareSongs } from './songshare.js?v=9';
@@ -19,7 +19,7 @@ import { DISPLAY_GAME_ID, DISPLAY_TYPE, DISPLAY_KEY, displayOf } from './gamedis
 // みんなで編集のリンク（?room=合言葉）で開いたときの合言葉。iPhone の「ホーム画面に追加」の案内にも出す
 const LINK_ROOM = (() => { const c = cleanRoomCode(new URLSearchParams(location.search).get('room')); return isRoomCode(c) ? c : ''; })();
 
-const VERSION = '1.40.1';
+const VERSION = '1.41.0';
 const t2 = t; // ループの変数名 t と重ならないように
 const CUSTOM_GAME_ID = 'custom_web';
 // チャットを別のウィンドウに出している間（chatPip）は、そのウィンドウの中の要素も探す
@@ -6128,6 +6128,51 @@ window.addEventListener('resize', () => { if (guide.on) requestAnimationFrame(po
   });
 }
 
+// ---- 編集画面の入力欄（チャット・ミニゲームの検索）がキーボードの下に隠れないように（v1.41.0）
+// iPhone は、入力欄を押すとページを上に動かしてキーボードの上に見せてくれるが、キーボードが閉じかけているときに押すと
+// （閉じてすぐ押し直したときなど）、ページを元の位置に戻してしまい、入力欄が隠れたままになる。scrollTo・scrollIntoView も効かない。
+// 隠れている分だけ、アプリの画面（#app）を上にずらして、いつもと同じ見た目にする。iPhone が動かしたときは 0（何もしない）。
+// キーボードが出ているのに、iPhone が何も知らせてこない（visualViewport が全体のまま）こともたまにある。そのときは前に出たときの高さで決める。
+// ページを回しているとき（js/orient.js）は、縦向きの入力欄（#kbPanel）がするので、ここでは何もしない
+if (isTouch && window.visualViewport) {
+  const vv = window.visualViewport;
+  const app = $('app');
+  const iphone = 'standalone' in navigator && Math.min(screen.width, screen.height) < 600;
+  const docH = () => document.documentElement.clientHeight;
+  let shift = 0; // 今ずらしている量
+  let seen = null; // 前にキーボードが出たときの、ページの高さと見えている高さ
+  const fit = (late = false) => {
+    const el = document.activeElement;
+    let want = 0;
+    if (!window.__land?.rot && el?.matches?.('#roomChatInput, #search')) {
+      const r = el.getBoundingClientRect();
+      // 見えている所の上の端（getBoundingClientRect と同じ測り方で）。iPhone では pageTop が遅れて前の値のまま（マイナス）になることがある
+      const top = Math.max(0, vv.pageTop - window.scrollY);
+      const full = docH();
+      let h = vv.height;
+      if (full - h > 120) seen = { full, h };
+      // 入力欄を押して少したっても全体が見えていることになっている：iPhone はいつも何か（キーボードか、その上の ✓ の帯）を出すので、
+      // 知らせが来ていない。前の高さ（なければ、画面の短いほうの 6 割が隠れるとみる）を使う
+      else if (iphone && full - h < 8 && window.scrollY < 8 && (late || shift)) {
+        h = seen?.full === full ? seen.h : full - Math.round(Math.min(screen.width, screen.height) * 0.6);
+      }
+      const over = r.bottom + shift - (top + h); // ずらす前の、隠れている分
+      if (over > 0) want = Math.max(0, Math.round(Math.min(over + 14, r.top + shift - top - 4)));
+    }
+    if (want === shift) return;
+    shift = want;
+    app.style.transform = want ? `translateY(${-want}px)` : '';
+  };
+  for (const ty of ['resize', 'scroll']) {
+    vv.addEventListener(ty, () => fit());
+    window.addEventListener(ty, () => fit());
+  }
+  // 押した直後は、見えている所の大きさがまだ前のまま。キーボードが出きったころに確かめる
+  let timers = [];
+  document.addEventListener('focusin', () => { timers.forEach(clearTimeout); timers = [450, 900].map((ms) => setTimeout(fit, ms, true)); });
+  document.addEventListener('focusout', () => { timers.forEach(clearTimeout); setTimeout(fit, 0); });
+}
+
 // ---------------------------------------------------------------- 設定（言語・再生速度・テーマ・画面の言語）
 
 // ---- テーマ：色の組をいろいろ用意。カスタムは 背景・線・アクセント を自分で選べる
@@ -7595,6 +7640,63 @@ $('roomChatHead').addEventListener('click', (e) => {
   setRoomChatOpen(!roomChatOpen());
 });
 
+// チャットの高さ（v1.41.0）：上の端のつまみを上下にドラッグ。ダブルタップで元の高さに（ゲーム一覧の #panelGrip と同じ）。
+// 背の低い画面（スマホの横向き）とそれ以外で、別々に覚える（settings.chatH）。編集画面に入らない分は CSS の max-height で縮む
+function applyChatHeight() {
+  const h = settings.chatH?.[isShort() ? 'short' : 'tall'];
+  const chat = $('roomChat');
+  chat.classList.toggle('sized', !!h);
+  if (h) chat.style.setProperty('--chat-h', `${h}px`); else chat.style.removeProperty('--chat-h');
+}
+{
+  const grip = $('roomChatGrip');
+  let lastDown = 0;
+  // いちばん下（新しいメッセージ）を見ていたら、高さが変わっても（つまみ・ゲーム一覧の開け閉め・画面の大きさ）そのまま下に
+  const log = $('roomChatLog');
+  let atEnd = true;
+  log.addEventListener('scroll', () => { atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 24; });
+  try { new ResizeObserver(() => { if (atEnd) log.scrollTop = log.scrollHeight; }).observe(log); } catch (_) { /* 古いブラウザ */ }
+  grip.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    const key = isShort() ? 'short' : 'tall';
+    const now = performance.now();
+    if (now - lastDown < 320) {
+      lastDown = 0;
+      if (settings.chatH) delete settings.chatH[key];
+      saveSettings();
+      applyChatHeight();
+      return;
+    }
+    lastDown = now;
+    try { grip.setPointerCapture(e.pointerId); } catch (_) { /* 合成イベントなど */ }
+    const chat = $('roomChat');
+    const y0 = e.clientY, h0 = chat.offsetHeight;
+    let moved = false;
+    grip.classList.add('dragging');
+    const move = (ev) => {
+      if (!moved && Math.abs(ev.clientY - y0) < 3) return;
+      moved = true;
+      chat.classList.add('sized');
+      chat.style.setProperty('--chat-h', `${Math.round(Math.max(84, h0 - (ev.clientY - y0)))}px`);
+    };
+    const up = () => {
+      grip.classList.remove('dragging');
+      grip.removeEventListener('pointermove', move);
+      grip.removeEventListener('pointerup', up);
+      grip.removeEventListener('pointercancel', up);
+      if (!moved) return;
+      settings.chatH = { ...(settings.chatH || {}), [key]: chat.offsetHeight }; // 見えている高さ（上下の限りで止まった高さ）
+      saveSettings();
+      applyChatHeight();
+    };
+    grip.addEventListener('pointermove', move);
+    grip.addEventListener('pointerup', up);
+    grip.addEventListener('pointercancel', up);
+  });
+  window.addEventListener('resize', applyChatHeight);
+  applyChatHeight();
+}
+
 // ---- チャットを別のウィンドウに出す（v1.32.0）：本人「3 です。パソコンでの Chromium 系に対応して。僕は Brave 使ってます」。
 // パソコンの Chrome・Edge・Brave など（Document Picture-in-Picture がある Chromium）だけ、「常識の範囲内で！」の右にボタン。
 // ほかのウィンドウより上に出る小さなウィンドウへ #roomChat をそのまま移す（書きかけ・一覧・ボタンの動きはそのまま）。
@@ -8236,8 +8338,12 @@ function renderRoomUi() {
   }
   const chatOn = !!(room.client && room.active); // チャットは部屋に入っている間だけ
   if (!chatOn && chatPip) closeChatPip(); // 部屋を抜けたら、別のウィンドウのチャットも閉じる
-  if (chatOn && $('roomChat').hidden) renderRoomChat();
+  const chatNew = chatOn && $('roomChat').hidden;
   $('roomChat').hidden = !chatOn;
+  if (chatNew) { // 出してから描く（隠れたままだと、いちばん下（新しいメッセージ）に合わせられない）
+    renderRoomChat();
+    $('roomChatLog').scrollTop = $('roomChatLog').scrollHeight;
+  }
   const body = $('roomBody');
   body.textContent = '';
   const el = (tag, cls, text) => { const x = document.createElement(tag); if (cls) x.className = cls; if (text != null) x.textContent = text; return x; };

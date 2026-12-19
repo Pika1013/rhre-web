@@ -782,6 +782,19 @@
   }
   #roomChat[hidden] { display: none; }
   #roomChat.collapsed { width: auto; }
+  /* 上の端のつまみを上下にドラッグして決めた高さ（--chat-h。v1.41.0）。編集画面より高くはならない（上の ≫ のボタンの下まで） */
+  #roomChat.sized:not(.collapsed):not(.in-pip) { height: var(--chat-h); max-height: calc(100% - 50px); min-height: 84px; }
+  #roomChat.sized:not(.collapsed):not(.in-pip) #roomChatBody { display: flex; flex: 1; min-height: 0; flex-direction: column; }
+  #roomChat.sized:not(.collapsed):not(.in-pip) #roomChatLog { flex: 1; min-height: 0; max-height: none; }
+  #roomChat.sized:not(.collapsed):not(.in-pip) #roomChatInput { flex: none; margin-top: auto; }
+  #roomChatGrip {
+    position: absolute; left: 0; right: 0; top: -14px; height: 20px; z-index: 1; display: grid; place-items: center; padding-top: 8px; box-sizing: border-box;
+    touch-action: none; cursor: ns-resize; -webkit-tap-highlight-color: transparent;
+  }
+  #roomChatGrip span { width: 40px; height: 5px; border-radius: 3px; background: #8c8c8c; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35); }
+  #roomChatGrip.dragging span { background: var(--accent); }
+  @media (hover: hover) { #roomChatGrip:hover span { background: var(--accent); } }
+  #roomChat.collapsed #roomChatGrip, #roomChat.in-pip #roomChatGrip { display: none; }
   /* 上の段：「チャット」・小さな灰色の文字・（パソコンの Chromium だけ）別のウィンドウに出すボタン・畳む印。段のどこを押しても畳む・開く */
   #roomChatHead { display: flex; align-items: center; height: 20px; padding-right: 5px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   #roomChatToggle {
@@ -1276,7 +1289,7 @@
   }
   @media (prefers-reduced-motion: reduce) { .bar > div, #search { transition: none; } }
 </style>
-<script src="js/orient.js?v=6"></script>
+<script src="js/orient.js?v=8"></script>
 </head>
 <body>
 <div id="gate" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
@@ -1384,6 +1397,7 @@
     <div id="navR" class="nav-btns"><button type="button" id="navRight" title="右へ高速移動（押し続けると流れ続ける）" aria-label="右へ高速移動"><svg viewBox="0 0 24 24"><path d="M12 5l7 7-7 7"/><path d="M4 5l7 7-7 7"/></svg></button></div>
     <div id="toast" role="status" hidden></div>
     <div id="roomChat" hidden>
+      <div id="roomChatGrip" role="separator" aria-orientation="horizontal" aria-label="チャットの高さ" title="ドラッグで高さを変える（ダブルタップで元に戻す）"><span></span></div>
       <div id="roomChatHead">
         <button id="roomChatToggle" type="button" aria-expanded="true" aria-controls="roomChatBody"><span>チャット</span><span id="roomChatNote">常識の範囲内で！</span><span id="roomChatUnread" hidden></span></button>
         <button id="roomChatPop" type="button" title="チャットを別のウィンドウに出す" aria-label="チャットを別のウィンドウに出す" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-8 8M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></button>
@@ -2066,7 +2080,7 @@
       <li>「部屋にいる人」の「管理者にする」で、ほかの人に管理者を渡せます。管理者が抜けると、いちばん前からいる人が管理者になり、部屋を作った人（渡したときは渡された人）が戻ってくると、その人が管理者に戻ります</li>
       <li>「部屋を巻き戻す」：部屋の中身は、編集があると 3 分ごとに部屋のサーバーに取っておかれます（新しい 5 個まで）。管理者は、その中から選んで、部屋の中身を全員の分戻せます。戻す前の中身も取っておくので、またあとで戻せます</li>
       <li>開く・サンプル・新規作成（部屋のリミックスが全員の分入れ替わります）、部屋の曲を決める、トラックの数・上下反転は、管理者だけができます。ほかの人が押すと、管理者に許可をお願いできます</li>
-      <li>チャット：部屋に入っている間、編集画面の右下に出ます。部屋の人どうしで短いメッセージを送り合えます（120 文字まで、10 秒に 5 回まで）。「チャット」を押すと畳んだり開いたりできます。部屋にいる人にだけ見え、部屋がなくなると消えます。パソコンの Chrome・Edge・Brave など（Chromium を使ったブラウザ）では、「常識の範囲内で！」の右のボタンで、チャットを別の小さなウィンドウに出せます（ほかのウィンドウより上に出ます。閉じると元の場所に戻ります）。管理者には、そのウィンドウの上にも許可を待っているもの（入りたい人・お願い・画像）が出て、届くと音が鳴ります（画像は元の画面の「見る」で確かめます）</li>
+      <li>チャット：部屋に入っている間、編集画面の右下に出ます。部屋の人どうしで短いメッセージを送り合えます（120 文字まで、10 秒に 5 回まで）。「チャット」を押すと畳んだり開いたりできます。上の端のつまみを上下にドラッグすると、高さを変えられます（ダブルタップで元に戻ります）。部屋にいる人にだけ見え、部屋がなくなると消えます。パソコンの Chrome・Edge・Brave など（Chromium を使ったブラウザ）では、「常識の範囲内で！」の右のボタンで、チャットを別の小さなウィンドウに出せます（ほかのウィンドウより上に出ます。閉じると元の場所に戻ります）。管理者には、そのウィンドウの上にも許可を待っているもの（入りたい人・お願い・画像）が出て、届くと音が鳴ります（画像は元の画面の「見る」で確かめます）</li>
       <li>全員が抜けると 2 分で、だれも何もしない時間が 2 時間続くと、部屋はなくなります</li>
       <li>チャットやみんなで編集でのやりとりは、使う人どうしの自己責任でお願いします。作者はチャットの中身を見ておらず、やりとりで起きたトラブルの責任は負えません。名前・住所・連絡先など、自分のことが分かる情報は書かないでください。困った人がいたら、部屋を抜けるか、管理者が外してください。</li>
     </ul>
@@ -2144,7 +2158,7 @@
       <li>The host (at first, the person who made the room) can name the room (the name also shows in the list), use "Play together" (starts playback on everyone's device at the same time), remove people, and close the room to new people. Removed people can be let back in with "Restore" under "Removed people". With "Only the host moves the music start" on, other people can't move the music start (red flag), and tempo auto-detect won't move it either.</li>
       <li>"Make host" in "People in the room" hands the host role to someone else. When the host leaves, the person who has been there longest becomes the host, and when the person who made the room (or the person it was handed to) comes back, they become the host again.</li>
       <li>"Rewind the room": while people edit, the room is saved on the room server every 3 minutes (the newest 5 are kept). The host can pick one and take the room back to it for everyone. What it was before is saved too, so you can go back again later.</li>
-      <li>Chat: while you are in a room, it appears at the bottom right of the editor. People in the room can send each other short messages (up to 120 characters, 5 every 10 seconds). Tap "Chat" to fold or open it. Only people in the room see them, and they disappear with the room. In Chrome, Edge, Brave and other Chromium-based browsers on a computer, the button to the right of "Use common sense!" opens the chat in a small separate window (it stays on top of other windows; close it to put the chat back). If you are the host, things waiting for your OK (people who want to join, requests, images) also show at the top of that window, with a chime when one arrives (check images with "View" on the main screen).</li>
+      <li>Chat: while you are in a room, it appears at the bottom right of the editor. People in the room can send each other short messages (up to 120 characters, 5 every 10 seconds). Tap "Chat" to fold or open it. Drag the grip on its top edge up or down to change its height (double-tap to reset). Only people in the room see them, and they disappear with the room. In Chrome, Edge, Brave and other Chromium-based browsers on a computer, the button to the right of "Use common sense!" opens the chat in a small separate window (it stays on top of other windows; close it to put the chat back). If you are the host, things waiting for your OK (people who want to join, requests, images) also show at the top of that window, with a chime when one arrives (check images with "View" on the main screen).</li>
       <li>Open, open sample and new (these replace the room's remix for everyone), choosing the room's song, the number of tracks and flipping tracks can only be done by the host. If someone else tries, they can ask the host for permission.</li>
       <li>A room disappears 2 minutes after everyone leaves, or after 2 hours with no activity.</li>
       <li>Chat and everything else in &quot;Edit together&quot; are at your own risk between users. The author doesn't see chat messages and can't take responsibility for trouble between users. Don't write anything that identifies you, such as your name, address or contact details. If someone causes trouble, leave the room or have the host remove them.</li>
@@ -2170,7 +2184,7 @@
 <input type="file" id="customInput" accept="audio/*,.mp3,.ogg,.wav,.m4a,.aac,.flac" multiple hidden>
 <input type="file" id="customZipInput" accept=".zip,application/zip" multiple hidden>
 <input type="file" id="customDirInput" webkitdirectory hidden>
-<script type="module" src="js/app.js?v=201"></script>
+<script type="module" src="js/app.js?v=205"></script>
 <!-- アクセス数（GoatCounter：Cookie なし・個人を特定する情報は集めない）。
      更新したときの ?u=… などで別のページに分かれないように、ページ名は場所だけにする -->
 <script>window.goatcounter = { path: function () { return location.pathname || '/'; } };</script>
