@@ -645,11 +645,11 @@ const EN = {
 export const LANGS = [
   { code: 'ja', name: '日本語' },
   { code: 'en', name: 'English' },
-  { code: 'zh-Hant', name: '繁體中文', v: 55 },
-  { code: 'ko', name: '한국어', v: 55 },
-  { code: 'es', name: 'Español', v: 55 },
-  { code: 'fr', name: 'Français', v: 55 },
-  { code: 'de', name: 'Deutsch', v: 55 },
+  { code: 'zh-Hant', name: '繁體中文', v: 56 },
+  { code: 'ko', name: '한국어', v: 56 },
+  { code: 'es', name: 'Español', v: 56 },
+  { code: 'fr', name: 'Français', v: 56 },
+  { code: 'de', name: 'Deutsch', v: 56 },
 ];
 const CODES = LANGS.map((l) => l.code);
 export const validLang = (l) => (CODES.includes(l) ? l : null);
