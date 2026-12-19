@@ -2,14 +2,14 @@ import { loadRemix, loadRemixJSON, emptyRemixJSON, cleanName, isMulti, DEFAULT_D
 import { analyzeTempo, tempoPlan, placeExactPlan, placeFromPosition, planStart } from './tempo.js?v=6';
 import { AudioEngine, Player, Previewer, renderWav, renderMix, mixEndSec, detectOnset, rhreMusicLeadIn, stretchedBuffer } from './audio.js?v=31';
 import { customRegistry, gameFromJSON, parseLenientJSON } from './db.js?v=13';
-import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=100';
+import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=101';
 import { EditorView, fmtTime, LABELS, applyTheme, FONT, setCanvasFont, loadIcon, TEX_SIZE_KEY, texSizeOf } from './view.js?v=55';
 import { makeZip, readZip } from './zip.js?v=6';
 import { PLAYALONG_GAME_ID, PlayalongJudge, WINDOW } from './playalong.js?v=4';
-import { openCalibration } from './calib.js?v=16';
-import { openTapBeats, alignLabel } from './tapbeats.js?v=14';
+import { openCalibration } from './calib.js?v=17';
+import { openTapBeats, alignLabel } from './tapbeats.js?v=15';
 import { canRenderFast, canRecord, renderVideoFast, recordVideoRealtime, makeVideoPreview } from './video.js?v=12';
-import { CHANGELOG } from './changelog.js?v=101';
+import { CHANGELOG } from './changelog.js?v=102';
 import { GAME_NAMES_JA } from './gamenames.js?v=2';
 import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=13';
 import { SongShare, songHash, canShareSongs } from './songshare.js?v=9';
@@ -19,7 +19,7 @@ import { DISPLAY_GAME_ID, DISPLAY_TYPE, DISPLAY_KEY, displayOf } from './gamedis
 // みんなで編集のリンク（?room=合言葉）で開いたときの合言葉。iPhone の「ホーム画面に追加」の案内にも出す
 const LINK_ROOM = (() => { const c = cleanRoomCode(new URLSearchParams(location.search).get('room')); return isRoomCode(c) ? c : ''; })();
 
-const VERSION = '1.41.1';
+const VERSION = '1.41.2';
 const t2 = t; // ループの変数名 t と重ならないように
 const CUSTOM_GAME_ID = 'custom_web';
 // チャットを別のウィンドウに出している間（chatPip）は、そのウィンドウの中の要素も探す
@@ -4221,6 +4221,9 @@ function customTile(g) {
 
 // フォルダを選べるのは、パソコンのブラウザと iPhone・iPad（iOS 18.4 から）。Android はまだ選べないことが多いので zip で
 const isIOS = !isAndroid && (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)); // iPad はパソコンのふりをするので、タッチの数で見分ける
+// iCloud の「プライベートリレー」（iPhone・iPad と、Mac の Safari）は、端末どうしの直接の通信も遠回りさせるので、
+// 部屋の曲が届かないことがある（v1.41.2、本人の iPhone で切ったら直った）
+const MAY_RELAY = isIOS || (IS_MAC && /Safari\//.test(navigator.userAgent) && !/Chrom|Edg|Firefox|OPR/.test(navigator.userAgent));
 const canPickFolder = (!isTouch || isIOS) && 'webkitdirectory' in document.createElement('input');
 
 function renderCustomGrid(grid) {
@@ -8423,6 +8426,7 @@ function renderRoomUi() {
   if (room.song) {
     sec.append(el('p', 'room-song-name', `${room.song.name}（${fmtMB(room.song.size)}）`), el('p', 'note', roomSongStatus()));
     if (room.get.failed) {
+      if (MAY_RELAY) sec.append(el('p', 'note room-relay', t('iCloud の「プライベートリレー」や VPN を使っていると、曲が届かないことがあります。設定の自分の名前 →「iCloud」→「プライベートリレー」で切ってから、「もう一度受け取る」を押してみてください（切っている間は、見ているサイトに IP アドレスが伝わります）。')));
       const rb = el('button', 'btn primary', t('もう一度受け取る'));
       rb.addEventListener('click', roomRetrySong);
       const rr = el('div', 'row');

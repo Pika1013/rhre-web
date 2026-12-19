@@ -393,6 +393,7 @@ const EN = {
   '曲を持っている人につないでいます…': 'Connecting to someone who has the song…', '曲を持っている人が混んでいるので、順番を待っています…': 'Everyone with the song is busy. Waiting for a turn…',
   '曲を待っています': 'Waiting for the song', 'もう一度受け取る': 'Receive again',
   '曲が届きませんでした。メニューの「音楽を選ぶ」で、同じ曲（{f}）を選んでください': 'The song didn\'t arrive. Choose the same song ({f}) with "Choose music" in the menu.',
+  'iCloud の「プライベートリレー」や VPN を使っていると、曲が届かないことがあります。設定の自分の名前 →「iCloud」→「プライベートリレー」で切ってから、「もう一度受け取る」を押してみてください（切っている間は、見ているサイトに IP アドレスが伝わります）。': 'Songs may not arrive while iCloud "Private Relay" or a VPN is on. Turn it off in Settings > your name > "iCloud" > "Private Relay", then press "Receive again" (while it\'s off, sites you visit can see your IP address).',
   '届きませんでした。メニューの「音楽を選ぶ」で、同じ曲を選んでください': 'It didn\'t arrive. Choose the same song with "Choose music" in the menu.',
   'まだありません。メニューの「音楽を選ぶ」で曲を選ぶと、ここから部屋の人に送れます。': 'None yet. Choose a song with "Choose music" in the menu, then you can send it to the room from here.',
   '自分の曲を部屋の曲にする': 'Make my song the room\'s song', '部屋の曲を受け取る': "Get the room's song", '部屋の曲とちがう曲を使っています': "You're using a different song from the room's", 'この曲を部屋の人に送る': 'Send this song to the room', '公開の部屋を作る': 'Create a public room', '公開の部屋をさがす': 'Find public rooms', '公開の部屋': 'Public room', '公開の部屋の一覧': 'Public rooms',
@@ -552,11 +553,11 @@ const EN = {
 export const LANGS = [
   { code: 'ja', name: '日本語' },
   { code: 'en', name: 'English' },
-  { code: 'zh-Hant', name: '繁體中文', v: 53 },
-  { code: 'ko', name: '한국어', v: 53 },
-  { code: 'es', name: 'Español', v: 53 },
-  { code: 'fr', name: 'Français', v: 53 },
-  { code: 'de', name: 'Deutsch', v: 53 },
+  { code: 'zh-Hant', name: '繁體中文', v: 54 },
+  { code: 'ko', name: '한국어', v: 54 },
+  { code: 'es', name: 'Español', v: 54 },
+  { code: 'fr', name: 'Français', v: 54 },
+  { code: 'de', name: 'Deutsch', v: 54 },
 ];
 const CODES = LANGS.map((l) => l.code);
 export const validLang = (l) => (CODES.includes(l) ? l : null);

@@ -4,6 +4,30 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.41.2', date: '2026-12-19',
+    ja: [
+      "みんなで編集で部屋の曲が届かないとき、iPhone・iPad・Mac の Safari では、iCloud の「プライベートリレー」を切る方法を部屋の画面に出すようにしました。使い方にも書きました。",
+    ],
+    en: [
+      "When the room's song doesn't arrive in Edit together, Safari on iPhone, iPad and Mac now shows how to turn off iCloud \"Private Relay\" in the room window. It's in the help too.",
+    ],
+    'zh-Hant': [
+      "在「一起編輯」中收不到房間的歌曲時，iPhone、iPad 和 Mac 的 Safari 會在房間畫面顯示如何關閉 iCloud 的「私密轉送」。使用說明中也有寫。",
+    ],
+    ko: [
+      "함께 편집에서 방의 곡이 도착하지 않을 때, iPhone·iPad·Mac의 Safari에서는 iCloud \"비공개 릴레이\"를 끄는 방법이 방 화면에 나와요. 사용법에도 적어 두었어요.",
+    ],
+    es: [
+      "Cuando la canción de la sala no llega en Editar juntos, Safari en iPhone, iPad y Mac ahora muestra en la ventana de la sala cómo desactivar el «Relay privado» de iCloud. También está en la ayuda.",
+    ],
+    fr: [
+      "Quand la chanson du salon n'arrive pas dans Éditer ensemble, Safari sur iPhone, iPad et Mac indique maintenant dans la fenêtre du salon comment désactiver le « Relais privé » iCloud. C'est aussi dans l'aide.",
+    ],
+    de: [
+      "Wenn das Lied des Raums in Gemeinsam bearbeiten nicht ankommt, zeigt Safari auf iPhone, iPad und Mac jetzt im Raumfenster, wie man iCloud „Privat-Relay“ ausschaltet. Es steht auch in der Hilfe.",
+    ],
+  },
+  {
     v: '1.41.1', date: '2026-12-19',
     ja: [
       "iPhone の横向きでチャットを打つとき、入力欄がまだキーボードに隠れることがあったのを直しました。",

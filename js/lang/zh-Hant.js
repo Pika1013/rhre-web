@@ -291,6 +291,7 @@ export default {
     "Waiting for the song": "正在等待歌曲",
     "Receive again": "重新接收",
     "The song didn't arrive. Choose the same song ({f}) with \"Choose music\" in the menu.": "歌曲沒有送達。請從選單的「選擇音樂」選擇同一首歌（{f}）。",
+    "Songs may not arrive while iCloud \"Private Relay\" or a VPN is on. Turn it off in Settings > your name > \"iCloud\" > \"Private Relay\", then press \"Receive again\" (while it's off, sites you visit can see your IP address).": "使用 iCloud 的「私密轉送」或 VPN 時，歌曲可能無法送達。請到「設定」→ 你的名字 →「iCloud」→「私密轉送」將它關閉，再按「重新接收」（關閉期間，你瀏覽的網站會看到你的 IP 位址）。",
     "It didn't arrive. Choose the same song with \"Choose music\" in the menu.": "沒有送達。請從選單的「選擇音樂」選擇同一首歌。",
     "None yet. Choose a song with \"Choose music\" in the menu, then you can send it to the room from here.": "還沒有。從選單的「選擇音樂」選好歌曲後，就能從這裡傳送給房間裡的人。",
     "Make my song the room's song": "把我的歌設為房間的歌曲",
@@ -1012,7 +1013,7 @@ export default {
   <li>好友限定房間：只有知道 6 個字元房間代碼的人能進來。可以用「傳送房間代碼」傳給朋友</li>
   <li>公開房間：任何人都能從清單「申請加入」，只有房主按下「允許加入」的人才能進來</li>
   <li>在公開房間中，房主開啟「不需許可就能加入」後，任何人都能馬上加入（清單裡的按鈕會變成「加入」）</li>
-  <li>在房間裡用選單的「選擇音樂」選歌後，會問你要不要把它設為房間的歌曲並傳送（和房間的歌曲相同時不會問。不是房主的人會向房主請求許可）。房間的歌曲會在房間裡的人的裝置之間直接傳送。收到的歌曲在離開房間後會消失，也不會放進儲存的 .rhref。沒有送達時，請按房間畫面的「重新接收」，或自己選擇同一首歌。即使檔案和房間的歌曲不同，歌曲的開頭也會對齊房間的歌曲</li>
+  <li>在房間裡用選單的「選擇音樂」選歌後，會問你要不要把它設為房間的歌曲並傳送（和房間的歌曲相同時不會問。不是房主的人會向房主請求許可）。房間的歌曲會在房間裡的人的裝置之間直接傳送。收到的歌曲在離開房間後會消失，也不會放進儲存的 .rhref。沒有送達時，請按房間畫面的「重新接收」，或自己選擇同一首歌。在 iPhone、iPad 或 Mac 的 Safari 使用 iCloud 的「私密轉送」，或使用 VPN 時，裝置之間可能無法直接連線，歌曲就無法送達。「私密轉送」可以在「設定」→ 你的名字 →「iCloud」→「私密轉送」關閉（關閉期間，你瀏覽的網站會看到你的 IP 位址）。即使檔案和房間的歌曲不同，歌曲的開頭也會對齊房間的歌曲</li>
   <li>其他人選取的方塊會顯示那個人顏色的虛線框和名字。「復原」只會復原自己的操作。自訂音效不會傳送</li>
   <li>圖片方塊的圖和「遊戲顯示」的圖片，會在房間裡的裝置之間直接傳送。在公開房間中，不是房主的人放的圖片，要等房主看過並按「允許」後，其他人才看得到（房主可以在房間畫面「房主的操作」中的「確認圖片」打開清單。有圖片在等待時，畫面上方會通知房主，也可以在那裡關掉。被拒絕的圖片只會出現在放圖片的人的畫面上）。在好友限定房間中，會馬上傳到</li>
   <li>其他人播放時，會有那個人顏色的播放列帶著名字移動（停止後就會消失）</li>
