@@ -251,6 +251,54 @@
   #roomBody .room-song p.room-relay { margin: 6px 0 4px; }
   #roomBody .room-song-name { font-weight: 800; word-break: break-all; }
   #roomBody .room-join input { width: 8em; text-transform: uppercase; letter-spacing: 0.12em; font-weight: 700; }
+  /* イベント：トラックの下のまん中の帯・評価・発表 */
+  #evBar {
+    position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); z-index: 4; display: flex; align-items: center; gap: 4px; max-width: calc(100% - 24px);
+    padding: 3px; border-radius: 8px; background: rgba(16, 16, 16, 0.86); border: 1px solid #555; color: #fff; font-size: 13px; font-weight: 700; white-space: nowrap;
+  }
+  #evBar[hidden] { display: none; }
+  #evBar button { flex: none; height: 30px; padding: 0 10px; border: 0; border-radius: 5px; background: #3a3a3a; color: #fff; font: inherit; cursor: pointer; }
+  #evBar .eb-nav { width: 30px; padding: 0; font-size: 20px; line-height: 1; }
+  #evBar .eb-main { background: #1f8f1f; }
+  #evBar .eb-info { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 0 8px; background: none; }
+  #evBar .eb-time { flex: none; font-variant-numeric: tabular-nums; color: #ffd84d; }
+  #evBar .eb-time.soon { color: #ff7a7a; }
+  #evBar .eb-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .presenting #evBar, .pa-playing #evBar { display: none; }
+  /* 横の幅が足りないとき（スマホ）：左の「ゲームを選ぶ」と右のチャットの間に収める。一覧は名前の所を押しても開く */
+  @container app (max-width: 1080px) {
+    #evBar { left: 112px; right: 232px; transform: none; width: fit-content; max-width: calc(100% - 344px); box-sizing: border-box; margin: 0 auto; font-size: 12px; }
+    #evBar button { padding: 0 8px; } #evBar .eb-nav { padding: 0; } #evBar .eb-info { padding: 0 4px; gap: 6px; }
+    #evBar.judge .eb-sub, #evBar.judge .eb-time { display: none; }
+  }
+  @container app (max-width: 640px) { #evBar { left: 8px; right: 8px; bottom: 44px; max-width: calc(100% - 16px); } }
+  .ev-rank { font-weight: 800; }
+  .ev-rank.r0 { color: #6fa8ff; } .ev-rank.r1 { color: #ffd84d; } .ev-rank.r2 { color: #ff7ab8; }
+  .ev-ranks { display: flex; gap: 8px; margin: 8px 0 10px; }
+  .ev-ranks button { flex: 1; min-height: 52px; border-radius: 10px; border: 2px solid var(--line, #555); background: rgba(127, 127, 127, 0.12); font: inherit; font-size: 17px; font-weight: 800; cursor: pointer; }
+  .ev-ranks button.on { border-color: currentColor; background: rgba(127, 127, 127, 0.3); }
+  .ev-rate-name { margin: 0; font-weight: 800; font-size: 17px; }
+  #evRateText { width: 100%; box-sizing: border-box; font-size: 16px; padding: 10px 12px; }
+  #evRateText + .note { margin: 8px 0 0; }
+  #evResult { position: fixed; inset: 0; z-index: 58; display: grid; place-items: center; background: rgba(0, 0, 0, 0.72); cursor: pointer; }
+  #evResult[hidden] { display: none; }
+  #evResult .er-card { width: min(560px, calc(100% - 48px)); padding: 22px 24px; border-radius: 14px; background: #111; border: 3px solid #fff; color: #fff; text-align: center; box-sizing: border-box; }
+  #evResult p { margin: 0 0 12px; font-size: 18px; font-weight: 700; line-height: 1.5; overflow-wrap: anywhere; }
+  #evResult #evResName { font-size: 15px; opacity: 0.8; }
+  #evResult #evResText { font-size: 20px; min-height: 1.5em; }
+  #evResult .ev-rank { display: block; font-size: 44px; line-height: 1.2; }
+  #roomBody .ev-left { margin: 2px 0 8px; font-size: 18px; font-weight: 800; color: var(--accent, #5fd3ff); font-variant-numeric: tabular-nums; }
+  #roomBody .ev-mins { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+  #roomBody .ev-mins .chip.on { outline: 2px solid var(--accent, #5fd3ff); }
+  #roomBody .row + .note { margin-top: 8px; }
+  #roomBody .ev-people li { padding: 6px 8px; border-radius: 8px; }
+  #roomBody .ev-people li.now { background: rgba(127, 127, 127, 0.22); }
+  #roomBody .ev-who { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  #roomBody .ev-who small { display: block; }
+  #roomBody .room-lobby li.ev { border: 2px solid var(--accent, #5fd3ff); }
+  #roomBody .rl-head em { font-style: normal; font-size: 12px; font-weight: 800; color: var(--accent, #5fd3ff); }
+  #noticeBar #noticeJoin { flex: none; height: 32px; padding: 0 12px; border-radius: 5px; border: 0; font-weight: 800; font-size: 14px; background: #e0b43a; color: #2a1f00; }
+  #noticeBar #noticeJoin[hidden] { display: none; }
   #toast {
     position: absolute; left: 50%; top: 8px; transform: translateX(-50%); z-index: 5; width: min(520px, calc(100% - 24px));
     box-sizing: border-box; padding: 8px 12px; border-radius: 6px; background: #5a1d1d; border: 2px solid #c94a4a;
@@ -1414,7 +1462,8 @@
     <div id="updateBar" role="status" hidden><span id="updateText">新しい版があります</span><button id="updateBtn">更新する</button><button id="updateLater" aria-label="あとで">あとで</button></div>
     <div id="newsBar" role="status" hidden><span id="newsText">アップデートしました！</span><button id="newsOpen">内容を確認</button><button id="newsDismiss" aria-label="閉じる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div id="flipBar" role="status" hidden><span>画面が逆さまなら</span><button id="flipBtn">上下を入れ替える</button><button id="flipDismiss" aria-label="閉じる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <div id="noticeBar" role="status" hidden><span id="noticeText"></span><button id="noticeDismiss" aria-label="閉じる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div id="evBar" hidden></div>
+    <div id="noticeBar" role="status" hidden><span id="noticeText"></span><button id="noticeJoin" type="button" hidden>参加する</button><button id="noticeDismiss" aria-label="閉じる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <button id="panelToggle" title="ゲーム一覧を隠す／出す" aria-label="ゲーム一覧を隠す／出す" aria-expanded="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg><span>ゲームを選ぶ</span></button>
     <div id="loading">
       <div class="card">
@@ -1632,6 +1681,19 @@
     <div class="row"><button class="btn" id="roomClose">閉じる</button></div>
   </div>
 </div>
+
+<!-- イベントの評価（主催者） -->
+<div class="modal" id="evRateModal" hidden>
+  <div class="card">
+    <h2>評価する</h2>
+    <p id="evRateName" class="ev-rate-name"></p>
+    <div id="evRateRanks" class="ev-ranks"></div>
+    <input id="evRateText" class="room-input" type="text" maxlength="80" placeholder="ひとこと（80 文字まで）" enterkeyhint="done" autocomplete="off">
+    <p class="note">「発表する」を押すと、全員の画面に大きく出ます。</p>
+    <div class="row"><button class="btn primary" id="evRateOk">発表する</button><button class="btn" id="evRateCancel">やめる</button></div>
+  </div>
+</div>
+<div id="evResult" hidden><div class="er-card"><p id="evResName"></p><p id="evResText"></p><b id="evResRank"></b></div></div>
 
 <div class="modal" id="textModal" hidden>
   <div class="card">
@@ -2073,6 +2135,7 @@
       <li>友だちだけの部屋：6 文字の合言葉を知っている人だけが入れます。「合言葉を送る」で LINE などに送れます</li>
       <li>公開の部屋：だれでも一覧から「入りたい」を送れて、管理者が「入れる」を押した人だけが入れます</li>
       <li>公開の部屋で、管理者が「許可なしで入れる」をオンにすると、入りたい人はだれでもすぐ入れます（一覧のボタンが「入る」になります）</li>
+      <li>イベント：公開の部屋の一覧のいちばん上に「イベント」が出ていたら、「参加する」で入れます。みんなが同じ曲で 1 人ずつリミックスを作り（残り時間は画面の下に出ます）、時間になると編集が締め切られます。最後に主催者が作品を 1 つずつ全員の画面に流し、3 段階とひとことで評価します。作っているところは主催者だけに見え、作品・名前・評価は最後に参加者みんなに出ます。自分の作品は、終わったあとも自分の端末に残ります</li>
       <li>部屋にいるときにメニューの「音楽を選ぶ」で曲を選ぶと、部屋の曲にして送るか聞かれます（部屋の曲と同じ曲なら聞かれません。管理者でない人は、管理者に許可をお願いします）。部屋の曲は、部屋の人の端末どうしで直接届きます。届いた曲は部屋を抜けると消え、保存する .rhref にも入りません。届かないときは、部屋の画面の「もう一度受け取る」を押すか、同じ曲を自分で選んでください。iPhone・iPad・Mac の Safari で iCloud の「プライベートリレー」を使っているときや、VPN を使っているときは、端末どうしが直接つながれず、届かないことがあります。プライベートリレーは、設定の自分の名前 →「iCloud」→「プライベートリレー」で切れます（切っている間は、見ているサイトに IP アドレスが伝わります）。部屋の曲と別のファイルでも、曲の始まりは部屋の曲に合わせます</li>
       <li>ほかの人が選んでいるブロックには、その人の色の点線と名前が出ます。元に戻すで戻るのは自分の操作だけです。カスタム効果音は送られません</li>
       <li>画像のブロックの絵と、ゲームの表示の画像は、部屋の人の端末どうしで直接届きます。公開の部屋で管理者でない人が置いた画像は、管理者が見て「許可」するまで、ほかの人には見えません（管理者は、部屋の画面の「管理者の操作」にある「画像を確認」から一覧を開いて決めます。確認を待っている画像があると、画面の上に知らせます。知らせるのは、そこでオフにもできます。「拒否」した画像は、置いた人の画面にだけ出ます）。友だちだけの部屋では、すぐ届きます</li>
@@ -2152,6 +2215,7 @@
       <li>Friends-only room: only people who know the 6-character room code can join. Use "Send the room code" to share it.</li>
       <li>Public room: anyone can "Ask to join" from the list, and only the people the host lets in can join.</li>
       <li>In a public room, if the host turns on "Let people in without permission", anyone can join right away (the button in the list becomes "Join").</li>
+      <li>Events: when an "Event" appears at the top of the public room list, press "Take part" to join. Everyone makes their own remix of the same song (the time left is shown at the bottom), and editing closes when time is up. At the end, the organizer shows the remixes one by one on everyone's screen and rates them with one of three ranks and a short comment. Only the organizer can see you while you work; your remix, name and rating are shown to all participants at the end. Your remix stays on your device afterwards</li>
       <li>When you choose a song with "Choose music" in the menu while in a room, you'll be asked whether to send it as the room's song (not if it's the same as the room's song; if you're not the host, this asks the host for permission). The room's song goes directly between the devices in the room. A song you receive disappears when you leave the room and is not included in .rhref files you save. If it doesn't arrive, press "Receive again" in the room window or choose the same song yourself. If you use iCloud "Private Relay" in Safari (iPhone, iPad or Mac) or a VPN, the devices may not be able to connect directly and the song won't arrive. You can turn Private Relay off in Settings > your name > "iCloud" > "Private Relay" (while it's off, sites you visit can see your IP address). Even if your file is different from the room's song, its start is lined up with the room's song.</li>
       <li>Blocks others have selected show a dotted outline in their color with their name. Undo only undoes your own changes. Custom sounds are not sent.</li>
       <li>Image block pictures and images in game display blocks go directly between the devices in the room. In a public room, images placed by someone other than the host are not shown to others until the host looks at them and presses "Allow" (the host opens the list with "Check images" under "Host controls" in the room window; when images are waiting, a bar at the top of the screen tells the host, and this can be turned off there; denied images only show on the screen of the person who placed them). In friends-only rooms, they arrive right away.</li>
@@ -2185,7 +2249,7 @@
 <input type="file" id="customInput" accept="audio/*,.mp3,.ogg,.wav,.m4a,.aac,.flac" multiple hidden>
 <input type="file" id="customZipInput" accept=".zip,application/zip" multiple hidden>
 <input type="file" id="customDirInput" webkitdirectory hidden>
-<script type="module" src="js/app.js?v=210"></script>
+<script type="module" src="js/app.js?v=212"></script>
 <!-- アクセス数（GoatCounter：Cookie なし・個人を特定する情報は集めない）。
      更新したときの ?u=… などで別のページに分かれないように、ページ名は場所だけにする -->
 <script>window.goatcounter = { path: function () { return location.pathname || '/'; } };</script>

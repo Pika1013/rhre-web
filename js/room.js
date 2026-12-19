@@ -3,6 +3,7 @@
 //  handlers：hello(you, back, song, room) ／ state(msg) ／ seeded() ／ ops(msg, mine) ／ sel(id, uids) ／ members(list) ／ song(info) ／ sig(from, data)
 //            waiting() ／ knock(id, nick) ／ room(info) ／ play(msg) ／ stop() ／ ask(id, nick, kind) ／ grant(kind, ok) ／ remix(id, nick) ／ err(code) ／ drop()
 //            chat(item) ／ chatlog(list) ／ chatslow() ／ pb(msg)（ほかの人の再生バー）
+//            ev(ev)（イベントの様子）／ evres(m)（評価の発表）
 //            imgs(list, no)（部屋の画像の一覧と、拒否された画像。v1.30.0）／ imgfull()（部屋の画像がいっぱい）
 
 // 合言葉に使う文字（見分けにくい I・O・0・1 は使わない。サーバーと同じ）
@@ -33,10 +34,11 @@ export class RoomClient {
 
   get open() { return this.ws?.readyState === 1; }
 
-  connect(code, { create = false, nick = '', device = '', isPublic = false, lang = '', free = false } = {}) {
+  connect(code, { create = false, nick = '', device = '', isPublic = false, lang = '', free = false, event = false } = {}) {
     this.code = code;
     this.left = false;
     this.create = create;
+    this.event = event; // イベントを作る
     this.isPublic = isPublic;
     this.freeJoin = free; // 公開の部屋を作るとき：許可なしで入れる（free() と別の名前にする）
     this.lang = lang;
@@ -47,9 +49,10 @@ export class RoomClient {
 
   dial() {
     clearTimeout(this.timer);
-    const q = new URLSearchParams({ room: this.code, d: this.device, nick: this.nick });
+    const q = new URLSearchParams({ room: this.code, d: this.device, nick: this.nick, ev: '1' }); // ev：イベントが分かるアプリ
     if (this.create) {
       q.set('create', '1');
+      if (this.event) { q.set('event', '1'); q.set('lang', this.lang); }
       if (this.isPublic) { q.set('public', '1'); q.set('lang', this.lang); if (this.freeJoin) q.set('free', '1'); }
     }
     let ws;
@@ -123,6 +126,8 @@ export class RoomClient {
       case 'g': this.h.g?.(m.g || null); break;
       case 'imgs': this.h.imgs?.(Array.isArray(m.list) ? m.list : [], Array.isArray(m.no) ? m.no : []); break;
       case 'imgfull': this.h.imgfull?.(); break;
+      case 'ev': this.h.ev?.(m.ev || null); break;
+      case 'evres': this.h.evres?.(m); break;
       case 'time': {
         // 時計合わせ：行って帰ってくるのが一番速かったときの値を使う
         const now = Date.now();
@@ -207,6 +212,16 @@ export class RoomClient {
   // 部屋の画像を載せる（{ k, c, size } の並び。画像そのものは送らない）／ 許可待ちの画像を許可する・拒否する（管理者）
   img(list) { for (let i = 0; i < list.length; i += 50) this.send({ t: 'img', list: list.slice(i, i + 50) }); }
   imgOk(ks, ok) { this.send({ t: 'imgok', ks, ok: !!ok }); }
+
+  // イベント（主催者だけ）：始める・時間をのばす・今すぐ締め切る・作品を見る・評価へ進む（終わる）・みんなに流す・評価を付ける・閉じる
+  evStart(min) { this.send({ t: 'evstart', min }); }
+  evAdd(ms) { this.send({ t: 'evtime', add: ms }); }
+  evStop() { this.send({ t: 'evtime', stop: true }); }
+  evWatch(pk) { this.send({ t: 'evwatch', pk: pk || '' }); }
+  evPhase(phase) { this.send({ t: 'evphase', phase }); }
+  evShow(pk) { this.send({ t: 'evshow', pk }); }
+  evRate(pk, rank, text) { this.send({ t: 'evrate', pk, rank, text }); }
+  evClose() { this.send({ t: 'evclose' }); }
 
   // 端末どうしを直接つなぐための紹介を、相手に渡してもらう
   sendSig(to, data) { return this.send({ t: 'sig', to, data }); }

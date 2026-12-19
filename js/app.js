@@ -2,16 +2,16 @@ import { loadRemix, loadRemixJSON, emptyRemixJSON, cleanName, isMulti, DEFAULT_D
 import { analyzeTempo, tempoPlan, placeExactPlan, placeFromPosition, planStart } from './tempo.js?v=6';
 import { AudioEngine, Player, Previewer, renderWav, renderMix, mixEndSec, detectOnset, rhreMusicLeadIn, stretchedBuffer } from './audio.js?v=31';
 import { customRegistry, gameFromJSON, parseLenientJSON } from './db.js?v=13';
-import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=101';
+import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=102';
 import { EditorView, fmtTime, LABELS, applyTheme, FONT, setCanvasFont, loadIcon, TEX_SIZE_KEY, texSizeOf } from './view.js?v=55';
 import { makeZip, readZip } from './zip.js?v=6';
 import { PLAYALONG_GAME_ID, PlayalongJudge, WINDOW } from './playalong.js?v=4';
-import { openCalibration } from './calib.js?v=17';
-import { openTapBeats, alignLabel } from './tapbeats.js?v=15';
+import { openCalibration } from './calib.js?v=18';
+import { openTapBeats, alignLabel } from './tapbeats.js?v=16';
 import { canRenderFast, canRecord, renderVideoFast, recordVideoRealtime, makeVideoPreview } from './video.js?v=12';
-import { CHANGELOG } from './changelog.js?v=102';
+import { CHANGELOG } from './changelog.js?v=103';
 import { GAME_NAMES_JA } from './gamenames.js?v=2';
-import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=13';
+import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=14';
 import { SongShare, songHash, canShareSongs } from './songshare.js?v=9';
 import { extractMp4Audio } from './mp4audio.js?v=1';
 import { DISPLAY_GAME_ID, DISPLAY_TYPE, DISPLAY_KEY, displayOf } from './gamedisplay.js?v=1';
@@ -19,7 +19,7 @@ import { DISPLAY_GAME_ID, DISPLAY_TYPE, DISPLAY_KEY, displayOf } from './gamedis
 // みんなで編集のリンク（?room=合言葉）で開いたときの合言葉。iPhone の「ホーム画面に追加」の案内にも出す
 const LINK_ROOM = (() => { const c = cleanRoomCode(new URLSearchParams(location.search).get('room')); return isRoomCode(c) ? c : ''; })();
 
-const VERSION = '1.41.2';
+const VERSION = '1.42.0';
 const t2 = t; // ループの変数名 t と重ならないように
 const CUSTOM_GAME_ID = 'custom_web';
 // チャットを別のウィンドウに出している間（chatPip）は、そのウィンドウの中の要素も探す
@@ -425,6 +425,7 @@ function edit(fn) {
   if (mode === 'playing') { toast(t('再生中は編集できません。■ で止めてから編集してください。'), 3500, 'info'); return false; }
   // 部屋に入る途中（つないでいる間）は、変更がほかの人に届かないので待ってもらう
   if (room.client && !room.active) { toast(t('つないでいます…'), 2000, 'info'); return false; }
+  if (evLocked()) { evLockedToast(); return false; }
   const snap = remix.snapshot();
   const ms0 = remix.musicStartSec;
   const r = fn();
@@ -476,6 +477,7 @@ function afterEdit() {
 function undo() {
   if (!remix || !undoStack.length || playMode) return;
   if (mode === 'playing') { toast(t('再生中は元に戻せません。'), 2500, 'info'); return; }
+  if (evLocked()) { evLockedToast(); return; }
   if (room.active) { roomUndo(false); return; }
   redoStack.push(remix.snapshot());
   remix.restore(undoStack.pop());
@@ -486,6 +488,7 @@ function undo() {
 function redo() {
   if (!remix || !redoStack.length || playMode) return;
   if (mode === 'playing') return;
+  if (evLocked()) { evLockedToast(); return; }
   if (room.active) { roomUndo(true); return; }
   undoStack.push(remix.snapshot());
   remix.restore(redoStack.pop());
@@ -564,10 +567,13 @@ let autosaveTimer = 0;
 let remixKeep = true;
 function scheduleAutosave() {
   clearTimeout(autosaveTimer);
-  autosaveTimer = setTimeout(() => {
-    if (!remix) return;
-    store.set('remix', { json: remix.toJSON(musicFile), name: fileName, extra: extraFiles, savedAt: Date.now(), keep: remixKeep });
-  }, 700);
+  autosaveTimer = setTimeout(autosaveNow, 700);
+}
+// イベントでほかの人の作品を出している間（room.other）は、自分の自動保存に書かない
+function autosaveNow() {
+  clearTimeout(autosaveTimer);
+  if (!remix || room.other) return undefined;
+  return store.set('remix', { json: remix.toJSON(musicFile), name: fileName, extra: extraFiles, savedAt: Date.now(), keep: remixKeep });
 }
 
 // ---- 前のリミックス（v1.31.0）：本人「データが消えにくく直して」。自動保存は 1 つ分しかないので、
@@ -2140,6 +2146,8 @@ function startPlayback(fromSec) {
 
 function play() {
   if (!remix || loading || mode === 'playing') return;
+  // イベントの評価：主催者の ▶ は、みんなで再生
+  if (room.other && room.ev?.phase === 'judge' && room.you?.host && mode !== 'paused') { roomPlayTogether(); return; }
   engine.unlock(); // iPhone ではタップの中で音を有効にする必要がある（await より前に呼ぶ）
   $('toast').hidden = true;
   const fresh = mode !== 'paused';
@@ -2256,6 +2264,9 @@ requestAnimationFrame(frame);
 // ---------------------------------------------------------------- ボタン
 
 function doAction(act) {
+  // イベント：ほかの人の作品は保存・書き出しできない。曲は主催者が決めたもの
+  if (room.other && ['save', 'export', 'video'].includes(act)) { toast(t('ほかの人の作品は、保存や書き出しができません'), 3000, 'info'); return; }
+  if (room.ev && !room.you?.host && ['musicRemove', 'musicStart'].includes(act)) { toast(t('イベントの曲は、主催者が決めます'), 3000, 'info'); return; }
   switch (act) {
     case 'new':
       if (room.active) { roomNeedHost('new', () => { roomAllowLoad(); newRemix(); }); break; }
@@ -6138,16 +6149,21 @@ window.addEventListener('resize', () => { if (guide.on) requestAnimationFrame(po
 // キーボードが出ているのに、visualViewport が全体のままか、キーボードの上の ✓ の帯の分（48px くらい）しか減らないこともよくある
 // （そのときは iPhone もその分しか動かさない）。キーボードにしては小さすぎる減り方は信じないで、いちばん高いキーボードとみて決める。
 // ページを回しているとき（js/orient.js）は、縦向きの入力欄（#kbPanel）がするので、ここでは何もしない
+// iPad は画面が広いので、画面は上げない（v1.42.0。本人「iPad ではキーボード打つ時画面上げなくていいよ」）。チャットの箱だけを、キーボードの上に動かす。
+// iPad が自分で画面を上げないように、入力欄を押したら preventScroll で選ぶ。ミニゲームの検索は iPad にまかせる
 if (isTouch && window.visualViewport) {
   const vv = window.visualViewport;
   const app = $('app');
   const short = () => Math.min(screen.width, screen.height);
   const iphone = 'standalone' in navigator && short() < 600;
+  const ipad = 'standalone' in navigator && short() >= 600;
+  const moved = ipad ? $('roomChat') : app; // 動かすもの
   const KB_MIN = 120; // これより小さい減り方は、キーボードではない
   const KB_MAX = 262; // iPhone の横向きのキーボード（予測の帯と ✓ の帯も）は、高くてもこのくらい
-  const isInput = (el) => !!el?.matches?.('#roomChatInput, #search');
+  const isInput = (el) => !!el?.matches?.(ipad ? '#roomChatInput' : '#roomChatInput, #search');
   let shift = 0; // 今ずらしている量
   let since = 0; // 入力欄を押した時刻
+  let lower = 0; // 下げてよくなった時刻（iPad）
   const fit = () => {
     const el = document.activeElement;
     let want = 0;
@@ -6163,12 +6179,36 @@ if (isTouch && window.visualViewport) {
         h = Math.min(h, short() - KB_MAX - (navigator.standalone ? 0 : Math.max(0, short() - full)));
       }
       const over = r.bottom + shift - (top + h); // ずらす前の、隠れている分
-      if (over > 0) want = Math.max(0, Math.round(Math.min(over + 14, r.top + shift - top - 4)));
+      if (over > 0) want = Math.max(0, Math.round(Math.min(over + (ipad ? 6 : 14), r.top + shift - top - 4)));
     }
+    // iPad：文字を決めたときなどに、キーボードの帯が一瞬だけ消えてまた出ることがある。そのすきに箱を下げると、iPad が画面を上げてしまうので、
+    // 下げるのは 0.4 秒続いてから
+    if (ipad && want < shift) {
+      if (!lower) { lower = Date.now(); setTimeout(fit, 420); }
+      if (Date.now() - lower < 400) return;
+    }
+    lower = 0;
     if (want === shift) return;
     shift = want;
-    app.style.transform = want ? `translateY(${-want}px)` : '';
+    moved.style.transform = want ? `translateY(${-want}px)` : '';
+    // iPad：高くしてあるチャットは、編集画面の上の端からはみ出さない高さにする（上の ≫ のボタンの下まで）
+    if (ipad) {
+      moved.style.maxHeight = want ? `${Math.max(84, moved.parentElement.clientHeight - want - 56)}px` : '';
+      $('roomChatLog').scrollTop = $('roomChatLog').scrollHeight;
+    }
   };
+  if (ipad) {
+    const inp = $('roomChatInput');
+    let tap = null;
+    inp.addEventListener('touchstart', (e) => { const p = e.touches[0]; tap = e.touches.length === 1 && document.activeElement !== inp ? { x: p.clientX, y: p.clientY } : null; }, { passive: true });
+    inp.addEventListener('touchend', (e) => {
+      const p = e.changedTouches[0];
+      if (!tap || !p || Math.hypot(p.clientX - tap.x, p.clientY - tap.y) > 10) return;
+      tap = null;
+      e.preventDefault();
+      inp.focus({ preventScroll: true });
+    }, { passive: false });
+  }
   for (const ty of ['resize', 'scroll']) {
     vv.addEventListener(ty, fit);
     window.addEventListener(ty, fit);
@@ -6611,7 +6651,7 @@ $('newsClose').addEventListener('click', () => { $('newsModal').hidden = true; }
 
 // 作者からのお知らせ（v1.27.3）。サイトの notice.json を、開いたとき（と、10 分以上たって戻ってきたとき）に読む。
 // アプリを更新しなくても、notice.json を書き換えるだけで出し替えられる（消すときは notice.json を消すか、id を空に）。
-// { id: 'お知らせごとの名前', until: '…まで出す（ISO の時刻。無ければずっと）', ja: '…', en: '…', 'zh-Hant'・ko・es・fr・de: '…'（無ければ英語） }
+// { id: 'お知らせごとの名前', event: true なら「参加する」のボタンを付ける, until: '…まで出す（ISO の時刻。無ければずっと）', ja: '…', en: '…', 'zh-Hant'・ko・es・fr・de: '…'（無ければ英語） }
 // ✕ で閉じたお知らせ（id）は、その端末ではもう出さない（rhre-notice-seen）
 const NOTICE_SEEN_KEY = 'rhre-notice-seen';
 let noticeCheckedAt = 0;
@@ -6633,11 +6673,13 @@ async function checkNotice() {
     }
     $('noticeText').textContent = text.trim().slice(0, 400);
     $('noticeBar').dataset.id = id;
+    $('noticeJoin').hidden = n.event !== true; // イベントのお知らせには「参加する」を付ける
     $('noticeBar').hidden = false;
   } catch (_) { /* 読めなくてもアプリは使える */ }
 }
 setTimeout(checkNotice, 1500);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - noticeCheckedAt > 10 * 60_000) checkNotice(); });
+$('noticeJoin').addEventListener('click', () => { if (room.client) return; openRoomModal(); room.goLobby = true; });
 $('noticeDismiss').addEventListener('click', () => {
   const id = $('noticeBar').dataset.id || '';
   $('noticeBar').hidden = true;
@@ -6713,6 +6755,15 @@ const room = {
   iconsSig: '',
   lobby: null, // 開いている公開の部屋の一覧（null＝一覧を見ていない）
   // 部屋の画像（v1.30.0）：画像のブロック・ゲームの表示の画像を、端末どうしで直接送る
+  // イベント：参加者が 1 人ずつ作り、最後に主催者がみんなに流して評価する（server/room の event.js）
+  ev: null, // { phase: wait・make・judge・end, min, end, show, me, people: [{ pk, nick, on, n, at, rank, text }] }
+  evView: '', // 今画面に出している作品（pk。空は土台）
+  evWant: '', // 主催者が見たい作品（つなぎ直したときに、もう一度頼む）
+  evMin: 60, // 主催者が選んだ時間（分）
+  evNoticed: false, // 参加する前の説明を見た
+  evWarned: 0, // 残り時間を知らせた（分）
+  evOwned: false, // 自分の作品（主催者は土台）を出したことがある
+  other: false, // ほかの人の作品を出している（自分の自動保存に書かない）
   imgs: [], // 部屋の画像の一覧 [{ k: ブロックが使う名前, c: 中身の目印, size, by: 載せた人, nick, ok: 許可されている }]
   imgNo: new Set(), // 管理者が拒否した画像の中身の目印
   imgSent: new Set(), // 部屋に載せたが、まだ一覧に入っていない画像（k）
@@ -6728,6 +6779,7 @@ const room = {
 };
 const ROOM_HTTP = ROOM_URL.replace(/^ws/, 'http').replace(/\/ws$/, '');
 const ROOM_MAX = 10;
+const EVENT_MAX = 60; // イベント（サーバーと同じ）
 const PUBLIC_NOTE = () => t('公開の部屋では、曲や画像を送るために相手の端末と直接つながります。そのため、相手にだいたいの地域や回線の会社が分かることがあります（名前や細かい住所は分かりません）。');
 const ROOM_G_KEYS = ['tempoTrackers', 'musicVolumes', 'timeSignatures', 'musicStartSec', 'defaultTempo', 'trackCount'];
 const roomG = (g) => ({ ...g, db: remix.db.commit, name: fileName });
@@ -6778,7 +6830,7 @@ function roomLocalEdit(beforeStr) {
   if (!fwd.length) return;
   roomSend(fwd);
   undoStack.push({ room: true, fwd, inv });
-  roomSendIcons();
+  if (!room.ev) roomSendIcons();
   roomImgSoon(); // 画像を置いたら、部屋に載せる
 }
 
@@ -6890,6 +6942,11 @@ const ASK_LABEL = {
 const REPLACE_KINDS = ['open', 'sample', 'new'];
 function roomNeedHost(kind, run, { gesture = false } = {}) {
   if (!room.active) { run(); return; }
+  // イベント：自分の作品のトラックの数・上下は自由。リミックスや曲の入れ替えは、始まる前の主催者だけ
+  if (room.ev) {
+    if (evLocked()) { evLockedToast(); return; }
+    if (!room.you?.host) { if (['tracks', 'flip'].includes(kind)) run(); else toast(t('イベントの間は、ほかのリミックスや曲に替えられません'), 3000, 'info'); return; }
+  }
   // 部屋のリミックスが入れ替わるものは、一度確かめてから
   const go = () => {
     if (REPLACE_KINDS.includes(kind)) confirmBox(t('部屋のリミックスを入れ替える'), t('部屋のリミックスが、全員の分入れ替わります。よろしいですか？'), t('入れ替える'), run);
@@ -7106,7 +7163,7 @@ function roomAskG(delay = 0) {
 setInterval(() => roomAskG(), ROOM_G_CHECK_MS);
 function roomCheckG(g) {
   // 自分の変更がまだサーバーに届いていない間は、自分の変更が勝つので比べない
-  if (!g || typeof g !== 'object' || !room.active || !remix || room.pendG) return;
+  if (!g || typeof g !== 'object' || !room.active || !remix || room.pendG || room.ev) return; // イベントは作品ごとに設定がちがう
   const pick = (x) => Object.fromEntries(ROOM_G_KEYS.filter((k) => x[k] !== undefined).map((k) => [k, x[k]]));
   const want = pick(g);
   // トラックの数は、はみ出すブロックがあれば足りる数まで（setRoomGlobals と同じ）
@@ -7202,6 +7259,7 @@ async function roomUnstash(useIt) {
 const roomHandlers = {
   hello(you, back, song, info) {
     room.you = you;
+    evSet(info.ev || null);
     room.state = null;
     room.info = roomInfoOf(info);
     room.waiting = false;
@@ -7219,7 +7277,7 @@ const roomHandlers = {
   seeded() {
     room.creating = false;
     roomStarted();
-    toast(!room.info.public ? t('部屋を作りました。合言葉を送って、友だちを呼びましょう') : room.info.free ? t('公開の部屋を作りました。だれでもすぐ入れます') : t('公開の部屋を作りました。入りたい人が来たら、画面の上に出ます'), 4000, 'info');
+    toast(room.ev ? t('イベントを作りました。お題と時間を決めて、みんなが集まったら始めてください') : !room.info.public ? t('部屋を作りました。合言葉を送って、友だちを呼びましょう') : room.info.free ? t('公開の部屋を作りました。だれでもすぐ入れます') : t('公開の部屋を作りました。入りたい人が来たら、画面の上に出ます'), 4000, 'info');
     // 曲があれば、部屋の人に送るか聞く
     if (musicFile && !musicFile.fromRoom) roomShareSong(false);
   },
@@ -7246,13 +7304,14 @@ const roomHandlers = {
     const before = room.info.title || '';
     const lockBefore = !!room.info.lockStart;
     room.info = roomInfoOf(info);
-    if (room.active && room.info.lockStart !== lockBefore) {
+    if (room.active && !room.ev && room.info.lockStart !== lockBefore) {
       if (room.you?.host) toast(room.info.lockStart ? t('音楽の開始位置を、管理者だけが動かせるようにしました') : t('音楽の開始位置を、だれでも動かせるようにしました'), 2500, 'info');
       else toast(room.info.lockStart ? t('管理者が、音楽の開始位置を動かせないようにしました') : t('音楽の開始位置を、また動かせるようになりました'), 3500, 'info');
     }
     // 部屋の名前が変わったら知らせる（変えた本人には「変えました」）
     if (room.active && room.info.title !== before) {
-      if (room.you?.host) { room.titleDraft = null; toast(t('部屋の名前を変えました'), 2000, 'info'); }
+      if (room.you?.host) { room.titleDraft = null; toast(room.ev ? t('お題を決めました') : t('部屋の名前を変えました'), 2000, 'info'); }
+      else if (room.ev) { if (room.info.title) toast(t('お題：{name}', { name: room.info.title }), 4000, 'info'); }
       else if (room.info.title) toast(t('部屋の名前が「{name}」になりました', { name: room.info.title }), 3000, 'info');
     }
     renderRoomUi();
@@ -7323,6 +7382,7 @@ const roomHandlers = {
   state(m) {
     const st = room.state || (room.state = { g: null, ents: [] });
     if (m.g) st.g = m.g;
+    if (typeof m.pk === 'string') st.pk = m.pk;
     st.ents.push(...(m.ents || []));
     if (!m.last) return;
     room.state = null;
@@ -7330,7 +7390,7 @@ const roomHandlers = {
   },
   ops(m, mine) {
     if (mine) { roomAck(m.cid); return; }
-    roomJobs(() => roomApplyRemote(m.ops || []));
+    roomJobs(() => { if (!room.ev) return roomApplyRemote(m.ops || []); if ((m.pk || '') !== room.evView) return undefined; return roomApplyRemote(m.ops || []).then(() => { if (room.other) setStatus(summaryText()); evFollow(m.ops || []); }); });
   },
   g(g) { roomJobs(() => roomCheckG(g)); },
   // 部屋の画像の一覧（v1.30.0）
@@ -7355,6 +7415,8 @@ const roomHandlers = {
     roomImgReview();
     roomImgSoon(0);
   },
+  ev(ev) { evSet(ev); renderRoomUi(); },
+  evres(m) { evShowResult(m); },
   imgfull() { toast(t('画像が多すぎるので、部屋の人に届かない画像があります'), 3500, 'info'); },
   sel(id, uids) {
     const p = view.peers?.get(id);
@@ -7369,7 +7431,7 @@ const roomHandlers = {
     const hostBefore = room.members.find((m) => m.host)?.id;
     room.members = list;
     room.you = list.find((m) => m.id === room.you?.id) || room.you;
-    if (room.active && !room.reconnecting) {
+    if (room.active && !room.reconnecting && !(room.ev && !(room.you?.host && room.ev.phase === 'wait'))) { // イベントは人が多いので、始まる前の主催者にだけ
       // 同じ人がつなぎ直して入れ替わっただけ（同じ色・同じ名前）のときは知らせない
       const joined = list.filter((m) => !before.has(m.id) && m.id !== room.you?.id);
       const left = [...before.values()].filter((m) => !list.some((x) => x.id === m.id) && m.id !== room.you?.id);
@@ -7392,10 +7454,12 @@ const roomHandlers = {
     roomImgSoon(); // 入ってきた人が画像を持っているかもしれない
   },
   err(code) {
-    if (code === 'exists' && room.creating && room.tries++ < 3) { connectRoom(newRoomCode(), true); return; }
+    if (code === 'exists' && room.creating && room.tries++ < 3) { connectRoom(newRoomCode(), true, room.evCreate); return; }
     const msg = {
+      old: t('アプリが古いので入れません。ページを読み込み直してください'),
+      evclosed: t('イベントが終わりました。来てくれてありがとう！'),
       noroom: room.active ? t('部屋がなくなりました') : t('その合言葉の部屋は見つかりませんでした'),
-      full: t('部屋がいっぱいです（10 人まで）'),
+      full: t('部屋がいっぱいです'),
       locked: t('この部屋は締め切られています'),
       denied: t('入れませんでした（管理者がことわりました）'),
       kicked: t('部屋から外されました'),
@@ -7410,14 +7474,15 @@ const roomHandlers = {
   },
 };
 
-function connectRoom(code, create) {
+function connectRoom(code, create, event = false) {
   room.client?.leave();
   room.code = code;
   room.state = null;
   room.client = new RoomClient(ROOM_URL, roomHandlers);
   room.share?.closeAll();
   room.share = canShareSongs() ? new SongShare((to, data) => room.client?.sendSig(to, data), roomGetSong, roomGetImage) : null;
-  room.client.connect(code, { create, nick: settings.nick || '', device: onlineDeviceId(), isPublic: room.isPublic, lang: getLang(), free: !!settings.roomFree });
+  room.client.connect(code, { create, nick: settings.nick || '', device: onlineDeviceId(), isPublic: room.isPublic, lang: getLang(), free: !!settings.roomFree, event });
+  room.evCreate = event;
   renderRoomUi();
 }
 
@@ -7439,6 +7504,20 @@ function createRoom(isPublic, noticed) {
   connectRoom(newRoomCode(), true);
 }
 
+// イベントを作る（主催者の端末だけ。今のリミックスが、みんなの土台になる）
+function createEvent(ok) {
+  if (!remix || loading) return;
+  if (!ok) {
+    confirmBox(t('イベントを作る'), `${t('今のリミックス（曲・テンポ・置いてあるブロック）が、全員の始まりの形になります。イベントは公開の部屋の一覧に出て、だれでもすぐ入れます。')}\n\n${PUBLIC_NOTE()}`, t('作る'), () => createEvent(true));
+    return;
+  }
+  if (mode === 'playing') stopPlayback();
+  room.isPublic = true;
+  room.creating = true;
+  room.tries = 0;
+  connectRoom(newRoomCode(), true, true);
+}
+
 function joinRoom(code) {
   code = cleanRoomCode(code);
   if (!isRoomCode(code)) { toast(t('合言葉は 6 文字です（I・O・0・1 は使いません）'), 3000, 'info'); return; }
@@ -7452,6 +7531,7 @@ function joinRoom(code) {
 // 部屋に入った：部屋のリミックスを開く
 async function roomLoadState(st) {
   await roomStash();
+  if (room.ev) evBeforeShow(st.pk || '');
   const json = emptyRemixJSON();
   json.databaseVersionCommit = st.g?.db || DEFAULT_DB_COMMIT;
   json.entities = st.ents.map(({ uid, e }) => ({ ...e, _uid: uid }));
@@ -7465,10 +7545,12 @@ async function roomLoadState(st) {
   }, null, { roomJob: true });
   if (!remix || !room.client) return;
   roomStarted();
+  if (room.ev) evAfterShow();
 }
 
 // つなぎ直した：サーバーの中身に合わせてから、届いたか分からない自分の変更を入れ直して送り直す
 async function roomRebase(st) {
+  if (room.ev) { await autosaveNow(); if (!room.client) return; evBeforeShow(st.pk || ''); }
   const ops = [];
   const have = new Set(st.ents.map((x) => x.uid));
   for (const { uid, e } of st.ents) ops.push({ k: 'put', uid, e });
@@ -7481,6 +7563,7 @@ async function roomRebase(st) {
   room.client.resend();
   room.reconnecting = false;
   afterRemoteEdit();
+  if (room.ev) evAfterShow();
   renderRoomUi();
   roomAskG(3000); // 送り直した変更が届いたあとで、部屋の設定を比べ直す
   roomImgSoon();
@@ -7506,6 +7589,8 @@ function roomStarted() {
 
 function leaveRoom(reason) {
   const was = room.active;
+  const other = room.other, owned = room.evOwned || !!room.ev?.me;
+  evReset();
   room.chat = [];
   room.unread = 0;
   $('roomChatInput').value = '';
@@ -7560,6 +7645,14 @@ function leaveRoom(reason) {
   renderRoomUi();
   if (reason) toast(reason, 4000, 'info');
   if (!was) return;
+  // イベントでほかの人の作品を出していた：自分の作品（自動保存）に戻してから。自分の作品が無い人（見るだけ）は、入る前のリミックスに戻す
+  if (other) {
+    (owned ? openAutosave().catch(() => false) : roomUnstash(true)).then(() => { if (owned) askAfterRoom(); });
+    return;
+  }
+  askAfterRoom();
+}
+function askAfterRoom() {
   // 入る前のリミックスに戻すか選ぶ（部屋を作った人は、もともと自分のリミックスなので聞かない）。
   // 続けるほうを選ぶと、取っておいたリミックスは消える（ボタンの名前と文で分かるようにする）。
   // 左上の × で閉じたときは決めずに残す（次に開いたときに、もう一度聞く）
@@ -8009,7 +8102,7 @@ async function roomShareSong(ok) {
 // 管理者でない人は、送ると答えたら管理者に許可をお願いする（許可されたら送る）。どちらを選んでも、そのあと next（テンポを聞く）へ
 async function roomOfferSong(next) {
   const mf = musicFile;
-  if (!room.active || !room.client || !mf || mf.fromRoom || guide.on) { next(); return; }
+  if (!room.active || !room.client || !mf || mf.fromRoom || guide.on || (room.ev && !room.you?.host)) { next(); return; }
   if (room.song) {
     await ensureSongHash(mf).catch(() => '');
     if (musicFile !== mf) return;
@@ -8059,6 +8152,7 @@ function roomImgPending() { return room.you?.host ? room.imgs.filter((x) => !x.o
 
 // 自分の画像を部屋に載せ、部屋の画像で持っていないものを受け取る
 async function roomSyncImages() {
+  if (room.ev) return; // イベントでは画像は送らない
   if (!room.active || !room.client || room.reconnecting || !remix) return;
   const known = new Set(room.imgs.map((x) => x.k));
   const add = [];
@@ -8322,6 +8416,7 @@ function openRoomModal() {
   closeFeatureTip('tipCollab'); // 「みんなで編集」を開いたら、お知らせはもう出さない
   $('menuModal').hidden = true;
   room.lobby = null;
+  room.goLobby = false;
   room.step = 'name';
   renderRoomUi();
   $('roomModal').hidden = false;
@@ -8335,18 +8430,19 @@ function renderRoomUi() {
     badge.textContent = '';
     if (room.reconnecting || !room.active) badge.textContent = room.active ? t('つなぎ直しています…') : room.waiting ? t('返事を待っています…') : t('つないでいます…');
     else {
-      for (const m of room.members) {
+      if (!room.ev) for (const m of room.members) {
         const d = document.createElement('span');
         d.className = 'room-dot';
         d.style.background = PEER_COLORS[m.color % PEER_COLORS.length];
         badge.appendChild(d);
       }
-      badge.append(room.info.title ? t('{title}・{n} 人', { title: room.info.title, n: room.members.length })
+      badge.append(room.ev ? t('イベント・{n} 人', { n: room.members.length }) : room.info.title ? t('{title}・{n} 人', { title: room.info.title, n: room.members.length })
         : room.info.public ? t('公開の部屋 #{num}・{n} 人', { num: room.info.num, n: room.members.length }) : t('部屋 {code}・{n} 人', { code: room.code, n: room.members.length }));
       if (room.get.busy && room.get.phase === 'recv') badge.append(` ・${t('曲 {p}%', { p: Math.floor(room.get.pct * 100) })}`);
       else if (room.get.busy || room.get.phase === 'wait') badge.append(` ・${t('曲を待っています')}`);
     }
   }
+  renderEvBar();
   const chatOn = !!(room.client && room.active); // チャットは部屋に入っている間だけ
   if (!chatOn && chatPip) closeChatPip(); // 部屋を抜けたら、別のウィンドウのチャットも閉じる
   const chatNew = chatOn && $('roomChat').hidden;
@@ -8378,6 +8474,7 @@ function renderRoomUi() {
     body.append(row);
     return;
   }
+  if (room.ev) { renderEvent(body, el); return; }
   const kind = room.info.public ? t('公開の部屋 #{num}', { num: room.info.num }) : t('友だちだけの部屋');
   if (room.info.title) body.append(el('h3', 'room-title', room.info.title), el('p', 'room-label', kind));
   else body.append(el('h3', 'room-h', kind));
@@ -8420,41 +8517,7 @@ function renderRoomUi() {
     body.append(row);
   }
   if (room.reconnecting) body.append(el('p', 'note', t('つなぎ直しています…')));
-  // 曲
-  body.append(el('h3', 'room-h', t('部屋の曲')));
-  const sec = el('div', 'room-song');
-  if (room.song) {
-    sec.append(el('p', 'room-song-name', `${room.song.name}（${fmtMB(room.song.size)}）`), el('p', 'note', roomSongStatus()));
-    if (room.get.failed) {
-      if (MAY_RELAY) sec.append(el('p', 'note room-relay', t('iCloud の「プライベートリレー」や VPN を使っていると、曲が届かないことがあります。設定の自分の名前 →「iCloud」→「プライベートリレー」で切ってから、「もう一度受け取る」を押してみてください（切っている間は、見ているサイトに IP アドレスが伝わります）。')));
-      const rb = el('button', 'btn primary', t('もう一度受け取る'));
-      rb.addEventListener('click', roomRetrySong);
-      const rr = el('div', 'row');
-      rr.append(rb);
-      sec.append(rr);
-    }
-  } else {
-    sec.append(el('p', 'note', t('まだありません。メニューの「音楽を選ぶ」で曲を選ぶと、部屋の曲にして送るか聞かれます。')));
-  }
-  // 曲の目印をまだ作っていなければ作ってから出し直す（部屋の曲と同じ曲かを見分けるため）
-  if (songNeedsHash(musicFile) && !roomHashing.has(musicFile)) {
-    const mf = musicFile;
-    roomHashing.add(mf);
-    ensureSongHash(mf).then(() => { if (musicFile === mf) { renderRoomUi(); roomCheckSong(); } }).catch(() => {}).finally(() => roomHashing.delete(mf));
-  }
-  if (musicFile && !musicFile.fromRoom && musicFile.hash && !songNeedsHash(musicFile) && (!room.song || musicFile.hash !== room.song.hash)) {
-    const r = el('div', 'row');
-    if (room.song && !room.get.want) {
-      const gb = el('button', 'btn', t('部屋の曲を受け取る'));
-      gb.addEventListener('click', () => { room.get.want = true; room.get.tried.clear(); room.get.failed = false; roomCheckSong(); renderRoomUi(); });
-      r.append(gb);
-    }
-    const sb = el('button', 'btn', room.song ? t('自分の曲を部屋の曲にする') : t('この曲を部屋の人に送る'));
-    sb.addEventListener('click', () => roomNeedHost('song', () => roomShareSong(false)));
-    r.append(sb);
-    sec.append(r);
-  }
-  body.append(sec);
+  renderRoomSong(body, el);
   body.append(el('h3', 'room-h', t('部屋にいる人（{n}/{max}）', { n: room.members.length, max: ROOM_MAX })));
   const ul = el('ul', 'room-members');
   for (const m of room.members) {
@@ -8587,6 +8650,44 @@ function renderRoomUi() {
   body.append(row2);
 }
 
+// 部屋の曲の欄（部屋の画面・イベントの画面）
+function renderRoomSong(body, el) {
+  body.append(el('h3', 'room-h', t('部屋の曲')));
+  const sec = el('div', 'room-song');
+  if (room.song) {
+    sec.append(el('p', 'room-song-name', `${room.song.name}（${fmtMB(room.song.size)}）`), el('p', 'note', roomSongStatus()));
+    if (room.get.failed) {
+      if (MAY_RELAY) sec.append(el('p', 'note room-relay', t('iCloud の「プライベートリレー」や VPN を使っていると、曲が届かないことがあります。設定の自分の名前 →「iCloud」→「プライベートリレー」で切ってから、「もう一度受け取る」を押してみてください（切っている間は、見ているサイトに IP アドレスが伝わります）。')));
+      const rb = el('button', 'btn primary', t('もう一度受け取る'));
+      rb.addEventListener('click', roomRetrySong);
+      const rr = el('div', 'row');
+      rr.append(rb);
+      sec.append(rr);
+    }
+  } else {
+    sec.append(el('p', 'note', t('まだありません。メニューの「音楽を選ぶ」で曲を選ぶと、部屋の曲にして送るか聞かれます。')));
+  }
+  // 曲の目印をまだ作っていなければ作ってから出し直す（部屋の曲と同じ曲かを見分けるため）
+  if (songNeedsHash(musicFile) && !roomHashing.has(musicFile)) {
+    const mf = musicFile;
+    roomHashing.add(mf);
+    ensureSongHash(mf).then(() => { if (musicFile === mf) { renderRoomUi(); roomCheckSong(); } }).catch(() => {}).finally(() => roomHashing.delete(mf));
+  }
+  if (musicFile && !musicFile.fromRoom && musicFile.hash && !songNeedsHash(musicFile) && (!room.song || musicFile.hash !== room.song.hash)) {
+    const r = el('div', 'row');
+    if (room.song && !room.get.want) {
+      const gb = el('button', 'btn', t('部屋の曲を受け取る'));
+      gb.addEventListener('click', () => { room.get.want = true; room.get.tried.clear(); room.get.failed = false; roomCheckSong(); renderRoomUi(); });
+      r.append(gb);
+    }
+    const sb = el('button', 'btn', room.song ? t('自分の曲を部屋の曲にする') : t('この曲を部屋の人に送る'));
+    sb.addEventListener('click', () => roomNeedHost('song', () => roomShareSong(false)));
+    r.append(sb);
+    sec.append(r);
+  }
+  body.append(sec);
+}
+
 // 部屋の巻き戻し：取っておいたのがどれくらい前か（1 分より前は「1 分以内」）
 const roomAgo = (ms) => (ms < 60000 ? t('1 分以内') : t('{m} 分前', { m: Math.round(ms / 60000) }));
 
@@ -8618,7 +8719,13 @@ function renderRoomSteps(body, el) {
     ni.placeholder = t('名前');
     ni.value = settings.nick || '';
     const next = el('button', 'btn primary', t('次へ'));
-    const go = () => { settings.nick = ni.value.trim().slice(0, 16); saveSettings(); room.step = 'choose'; renderRoomUi(); };
+    const go = () => {
+      settings.nick = ni.value.trim().slice(0, 16);
+      saveSettings();
+      if (room.goLobby) { room.goLobby = false; room.step = 'join'; showLobby(); return; } // お知らせの「参加する」から来た
+      room.step = 'choose';
+      renderRoomUi();
+    };
     next.addEventListener('click', go);
     ni.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
     const r = el('div', 'row');
@@ -8641,6 +8748,8 @@ function renderRoomSteps(body, el) {
     body.append(
       choice(t('友だちだけの部屋'), t('合言葉を知っている人だけが入れます'), () => createRoom(false), true),
       choice(t('公開の部屋'), settings.roomFree ? t('だれでも一覧から見つけて、許可なしですぐ入れます') : t('だれでも一覧から見つけて「入りたい」を送れます。入れるのは、あなたが許可した人だけです'), () => createRoom(true)),
+      // イベントは、隠しコマンド（右下のバージョンの長押し）で人数を出している端末（作者）だけに出す
+      ...(settings.showOnline || location.hostname.startsWith('rhre-web-preview.') ? [choice(t('イベント'), t('同じ曲でみんなが 1 人ずつ作り、あなたが見て回って、最後に全員で聴いて評価します（この端末だけに出ています）'), () => createEvent())] : []),
       back('choose'),
     );
     return;
@@ -8681,7 +8790,7 @@ function renderLobby(body, el) {
     for (const r of L.rooms) {
       const li = el('li');
       const head = el('div', 'rl-head');
-      head.append(el('b', null, r.title || `#${r.num}`), el('span', null, [r.title ? `#${r.num}` : '', langName(r.lang), t('{n}/{max} 人', { n: r.count, max: L.max || ROOM_MAX })].filter(Boolean).join(' ・ ')));
+      head.append(el('b', null, r.title || `#${r.num}`), el('span', null, [r.title ? `#${r.num}` : '', langName(r.lang), t('{n}/{max} 人', { n: r.count, max: r.max || L.max || ROOM_MAX })].filter(Boolean).join(' ・ ')));
       const icons = el('div', 'rl-icons');
       for (const id of r.icons || []) {
         const img = el('img');
@@ -8691,10 +8800,11 @@ function renderLobby(body, el) {
         img.onerror = () => { img.remove(); };
         icons.append(img);
       }
-      const full = r.count >= (L.max || ROOM_MAX);
-      const jb = el('button', 'btn primary', full ? t('満員') : r.free ? t('入る') : t('入りたい'));
+      const full = r.count >= (r.max || L.max || ROOM_MAX);
+      if (r.event) { li.className = 'ev'; head.prepend(el('em', null, r.event === 'wait' ? t('イベント・もうすぐ') : r.event === 'make' ? t('イベント・開催中') : t('イベント・評価の時間'))); }
+      const jb = el('button', 'btn primary', full ? t('満員') : r.event ? t('参加する') : r.free ? t('入る') : t('入りたい'));
       jb.disabled = full;
-      jb.addEventListener('click', () => joinRoom(r.code));
+      jb.addEventListener('click', () => { if (r.event) evAskJoin(() => { room.evNoticed = true; joinRoom(r.code); }); else joinRoom(r.code); });
       li.append(head, icons, jb);
       ul.append(li);
     }
@@ -8711,7 +8821,7 @@ function renderLobby(body, el) {
 
 async function shareRoom() {
   const url = `${location.origin}${location.pathname}?room=${room.code}`;
-  const text = t('RHRE Web で一緒にリミックスを作ろう！合言葉：{code}', { code: room.code });
+  const text = room.ev ? t('RHRE Web のイベントに参加しよう！{name}', { name: room.info.title || '' }) : t('RHRE Web で一緒にリミックスを作ろう！合言葉：{code}', { code: room.code });
   try {
     if (navigator.share) { await navigator.share({ text, url }); return; }
   } catch (e) { if (e?.name === 'AbortError') return; }
@@ -8722,6 +8832,371 @@ async function shareRoom() {
     toast(`${text} ${url}`, 6000, 'info');
   }
 }
+// ---------------------------------------------------------------- イベント（本人「イベントを開催する。僕はみんなが個人個人で編集しているところを
+// 見れる。そして最後に僕がみんなのやつを聞いて、評価する」）。同じ曲・同じ土台から 1 人ずつ作り、最後に主催者がみんなに流して評価する。
+// 仕組みは部屋と同じ（サーバーは server/room の event.js）。作っている間、ほかの人の作品は主催者だけが見られる。
+// 今画面に出している作品は room.evView。ほかの人の作品の間（room.other）は、編集も自動保存もしない
+const EV_RANK = () => [t('やり直し'), t('平凡'), t('ハイレベル')];
+const EV_MINUTES = [30, 45, 60, 90, 120];
+const evHost = () => !!(room.ev && room.you?.host);
+const evLeft = () => (room.ev ? Math.max(0, room.ev.end - (room.client ? room.client.serverNow() : Date.now())) : 0); // 残り（ミリ秒）
+const evPerson = (pk) => room.ev?.people.find((p) => p.pk === pk) || null;
+const evName = (p) => p?.nick || t('名前なし');
+const evClock = (ms) => {
+  const s = Math.ceil(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, p2 = (n) => String(n).padStart(2, '0');
+  return h ? `${h}:${p2(m)}:${p2(s % 60)}` : `${m}:${p2(s % 60)}`;
+};
+
+// 今は編集できない理由（できるなら空）
+function evLocked() {
+  const ev = room.ev;
+  if (!ev || !room.active) return '';
+  if (room.other) return 'other';
+  if (room.you?.host) return ev.phase === 'wait' ? '' : 'host';
+  if (ev.phase === 'wait') return 'wait';
+  if (ev.phase === 'make') return !ev.me ? 'look' : evLeft() <= 0 ? 'time' : '';
+  return 'over';
+}
+function evLockedToast() {
+  toast({
+    other: t('ほかの人の作品なので、見るだけです'),
+    host: t('イベントが始まったので、土台は変えられません'),
+    wait: t('まだ始まっていません。始まると編集できます'),
+    look: t('見るだけの参加です'),
+    time: t('時間です。編集は締め切りました'),
+    over: t('編集の時間は終わりました'),
+  }[evLocked()] || '', 2500, 'info');
+}
+
+// イベントの様子が届いた
+function evSet(ev) {
+  const was = room.ev;
+  room.ev = ev;
+  if (!ev) return;
+  ev.people = Array.isArray(ev.people) ? ev.people : [];
+  if (!was) {
+    room.evWarned = ev.phase === 'make' ? Math.ceil((ev.end - (ev.now || Date.now())) / 60000) : 999;
+    if (!room.you?.host && !room.evNoticed && !room.rejoin) evAskJoin(() => { room.evNoticed = true; }, () => leaveRoom());
+  } else if (was.phase !== ev.phase) {
+    if (ev.phase === 'make') {
+      room.evWarned = 999;
+      $('roomModal').hidden = !room.you?.host;
+      toast(room.you?.host ? t('始まりました！「一覧」から、みんなの様子を見られます') : t('スタート！{m} 分で作ってください', { m: ev.min }), 5000, 'info');
+    } else if (ev.phase === 'judge') toast(t('そこまで！評価の時間です。みんなで聴きましょう'), 5000, 'info');
+    else if (ev.phase === 'end') { $('evRateModal').hidden = true; $('roomModal').hidden = false; }
+  } else if (ev.phase === 'make' && ev.end > was.end + 1000) {
+    room.evWarned = 999;
+    toast(t('時間が {m} 分のびました', { m: Math.round((ev.end - Math.max(was.end, ev.now || 0)) / 60000) }), 4000, 'info');
+  }
+}
+function evReset() {
+  if (room.ev) clearTimeout(autosaveTimer); // ほかの人の作品を、自分の自動保存に書かない
+  room.ev = null;
+  room.evView = '';
+  room.evWant = '';
+  room.evNoticed = false;
+  room.evOwned = false;
+  room.other = false;
+  $('evRateModal').hidden = true;
+  $('evResult').hidden = true;
+  renderEvBar();
+}
+
+// 参加する前の説明（主催者に見えること・最後に全員に出ること）
+function evAskJoin(go, cancel) {
+  confirmBox(t('イベントに参加する'), `${t('みんなが同じ曲で、1 人ずつリミックスを作ります。作っているところは、主催者に見えます。最後に、作品・名前・主催者の評価が、参加者みんなに出ます。')}\n\n${PUBLIC_NOTE()}`, t('参加する'), go, cancel);
+}
+
+// 画面に出す作品が替わる前（pk：空は土台）。自分の作品は、呼ぶ前に自動保存してある
+function evBeforeShow(pk) {
+  const mine = pk === '' || pk === room.ev.me;
+  const changed = pk !== room.evView;
+  if ((changed || !mine) && mode !== 'stopped') stopPlayback();
+  room.other = !mine;
+  if (mine) room.evOwned = true;
+  if (changed || !mine) {
+    if (room.client) room.client.unacked = [];
+    room.pend.clear();
+    room.parts.clear();
+    room.pendG = 0;
+    undoStack.length = 0;
+    redoStack.length = 0;
+    view.selection.clear();
+    view.drag = null;
+    view.moveState = null;
+    view.resizeState = null;
+    if (view.peers) for (const p of view.peers.values()) { p.uids = new Set(); p.pb = null; }
+  }
+  room.evView = pk;
+  room.evMoved = changed;
+}
+function evAfterShow() {
+  if (!room.ev || !remix) return;
+  setStatus(summaryText());
+  if (room.evMoved) {
+    room.evMoved = false;
+    view.momentum = null;
+    // 曲が 0 拍より前から始まるときは、曲の始まりから再生する
+    remix.playbackStart = Math.min(0, remix.tempo.s2b(remix.musicStartSec || 0));
+    const ends = remix.entities.filter((e) => e.type !== 'endEntity').map((e) => e.beat + e.width);
+    if (room.other && room.ev.phase === 'make' && ends.length) evScrollTo(Math.max(...ends), 0.6); // 見ている人が作っている所（いちばん後ろ）
+    else view.scrollBeat = -(view.W * 0.3) / view.ppb;
+    updateTimebox(remix.tempo.b2s(remix.playbackStart), remix.playbackStart);
+  }
+  // つなぎ直したあと：見ていた人の作品を、もう一度出してもらう
+  if (evHost() && room.ev.phase === 'make' && room.evWant && room.evWant !== room.evView) room.client?.evWatch(room.evWant);
+  view.dirty = true;
+  renderEvBar();
+}
+function evScrollTo(beat, at) { view.scrollBeat = Math.max(-(view.W * 0.3) / view.ppb, beat - (view.W * at) / view.ppb); view.dirty = true; }
+// 見ている人が、画面の外にブロックを置いた・変えたら、そこへ動かす（主催者が画面を動かした直後は動かさない）
+function evFollow(ops) {
+  if (!room.other || room.ev?.phase !== 'make' || mode !== 'stopped') return;
+  if (performance.now() - (view.lastUser || 0) < 4000) return;
+  const op = [...ops].reverse().find((o) => o.k === 'put' && Number.isFinite(Number(o.e?.beat)));
+  if (!op) return;
+  const beat = Number(op.e.beat), x = (beat - view.scrollBeat) * view.ppb;
+  if (x < view.W * 0.08 || x > view.W * 0.85) evScrollTo(beat, 0.5);
+}
+
+function evWatch(pk) { room.evWant = pk; room.client?.evWatch(pk); }
+// 一覧の次・前の人（評価では、みんなに流す作品を替える）
+function evStep(d) {
+  const list = room.ev.people;
+  if (!list.length) { toast(t('まだだれも参加していません'), 2000, 'info'); return; }
+  const i = list.findIndex((p) => p.pk === room.evView);
+  const p = list[i < 0 ? (d > 0 ? 0 : list.length - 1) : (i + d + list.length) % list.length];
+  if (room.ev.phase === 'judge') room.client?.evShow(p.pk); else evWatch(p.pk);
+}
+
+// 帯（トラックの下のまん中）：残り時間・お題・見ている作品。主催者には、見る人を替えるボタンと評価のボタンも
+let evBarSig = '';
+function evTimeText() {
+  const ev = room.ev;
+  if (ev.phase === 'wait') return t('もうすぐ始まります');
+  if (ev.phase === 'make') { const l = evLeft(); return l > 0 ? t('残り {t}', { t: evClock(l) }) : t('締め切りました'); }
+  return ev.phase === 'judge' ? t('評価の時間') : t('おつかれさまでした！');
+}
+function renderEvBar() {
+  const bar = $('evBar');
+  const ev = room.active ? room.ev : null;
+  if (!ev) { bar.hidden = true; evBarSig = ''; return; }
+  const host = evHost(), p = evPerson(room.evView);
+  const playing = mode === 'playing' && room.together;
+  const sig = JSON.stringify([getLang(), ev.phase, host, room.evView, p?.nick, host ? p?.n : 0, p?.rank, room.other, room.info.title, playing, ev.people.length]);
+  bar.hidden = false;
+  bar.classList.toggle('judge', host && ev.phase === 'judge' && room.other);
+  if (sig !== evBarSig) {
+    evBarSig = sig;
+    bar.textContent = '';
+    const mk = (tag, cls, text) => { const x = document.createElement(tag); if (cls) x.className = cls; if (text != null) x.textContent = text; return x; };
+    const btn = (text, fn, cls = '', label = '') => { const b = mk('button', cls, text); b.type = 'button'; if (label) b.setAttribute('aria-label', label); b.addEventListener('click', fn); return b; };
+    const time = mk('span', 'eb-time');
+    time.id = 'evTime';
+    const info = btn('', openRoomModal, 'eb-info', t('イベントの画面を開く'));
+    info.append(time, mk('span', 'eb-text', room.other ? `${t('{name} の作品', { name: evName(p) })}${host && p?.n != null ? `（${t('{n} 個', { n: p.n })}）` : ''}${p?.rank != null ? ` ・ ${EV_RANK()[p.rank]}` : ''}` : room.info.title ? t('お題：{name}', { name: room.info.title }) : t('イベント')));
+    bar.append(info);
+    if (host && (ev.phase === 'make' || ev.phase === 'judge')) {
+      bar.prepend(btn('‹', () => evStep(-1), 'eb-nav', t('前の人')));
+      bar.append(btn('›', () => evStep(1), 'eb-nav', t('次の人')));
+      if (ev.phase === 'judge' && room.other) {
+        bar.append(btn(playing ? t('止める') : t('みんなで再生'), () => { if (playing) stopPlayback(); else roomPlayTogether(); }, 'eb-main'), btn(t('評価する'), () => openEvRate(room.evView), 'eb-main'));
+      }
+      bar.append(btn(t('一覧'), openRoomModal, 'eb-sub'));
+    }
+  }
+  evTick();
+}
+// 残り時間の文字と、「あと 5 分」などの知らせ
+function evTick() {
+  const ev = room.active ? room.ev : null, x = $('evTime');
+  if (!ev || !x) return;
+  const text = evTimeText();
+  if (x.textContent !== text) x.textContent = text;
+  const left = evLeft();
+  x.classList.toggle('soon', ev.phase === 'make' && left < 60_000);
+  for (const n of document.querySelectorAll('.ev-left')) if (n.textContent !== text) n.textContent = text;
+  if (ev.phase !== 'make') return;
+  for (const m of [0, 1, 5, 10]) {
+    if (left <= m * 60_000 && room.evWarned > m) {
+      room.evWarned = m;
+      if (!m) {
+        if (view.drag && view.drag.mode !== 'scroll') { view.drag = null; view.moveState = null; view.resizeState = null; view.dirty = true; }
+        toast(room.you?.host ? t('時間です！「一覧」から評価に進めます') : t('時間です！編集を締め切りました。評価が始まるまで待ってください'), 6000, 'info');
+        renderRoomUi();
+      } else if (left > (m - 1) * 60_000) toast(t('あと {m} 分です', { m }), 3500, 'info');
+      break;
+    }
+  }
+}
+setInterval(() => { if (room.ev) renderEvBar(); }, 500);
+
+// 評価を付ける（主催者）
+let evRatePk = '', evRateRank = null;
+function openEvRate(pk) {
+  const p = evPerson(pk);
+  if (!p) return;
+  evRatePk = pk;
+  evRateRank = p.rank ?? null;
+  $('evRateName').textContent = t('{name} の作品', { name: evName(p) });
+  $('evRateText').value = p.text || '';
+  evRateDraw();
+  $('roomModal').hidden = true;
+  $('evRateModal').hidden = false;
+}
+function evRateDraw() {
+  const box = $('evRateRanks');
+  box.textContent = '';
+  EV_RANK().forEach((name, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = `ev-rank r${i}${evRateRank === i ? ' on' : ''}`;
+    b.setAttribute('aria-pressed', String(evRateRank === i));
+    b.textContent = name;
+    b.addEventListener('click', () => { evRateRank = i; evRateDraw(); });
+    box.append(b);
+  });
+  $('evRateOk').disabled = evRateRank == null;
+}
+$('evRateOk').addEventListener('click', () => {
+  if (evRateRank == null) return;
+  $('evRateModal').hidden = true;
+  room.client?.evRate(evRatePk, evRateRank, [...$('evRateText').value.trim()].slice(0, 80).join(''));
+});
+$('evRateCancel').addEventListener('click', () => { $('evRateModal').hidden = true; });
+
+// 評価の発表（全員の画面に大きく。ひとことを先に、少しおいて段階）
+let evResTimer = 0, evResTimer2 = 0;
+function evShowResult(m) {
+  if (!room.ev || ![0, 1, 2].includes(m.rank)) return;
+  clearTimeout(evResTimer);
+  clearTimeout(evResTimer2);
+  const box = $('evResult'), rank = $('evResRank');
+  $('evResName').textContent = t('{name} の作品', { name: m.nick || t('名前なし') });
+  $('evResText').textContent = m.text || '';
+  rank.className = `ev-rank r${m.rank}`;
+  rank.textContent = EV_RANK()[m.rank];
+  rank.style.visibility = 'hidden';
+  box.hidden = false;
+  evResTimer = setTimeout(() => { rank.style.visibility = ''; }, m.text ? 1600 : 700);
+  evResTimer2 = setTimeout(() => { box.hidden = true; }, 9000);
+}
+$('evResult').addEventListener('click', () => { clearTimeout(evResTimer); clearTimeout(evResTimer2); $('evResult').hidden = true; });
+
+// 「みんなで編集」のウィンドウの中（イベントにいる間）
+function renderEvent(body, el) {
+  const ev = room.ev, host = evHost();
+  const row = (...xs) => { const r = el('div', 'row'); r.append(...xs); return r; };
+  const btn = (text, fn, cls = 'btn') => { const b = el('button', cls, text); b.addEventListener('click', fn); return b; };
+  const close = () => { $('roomModal').hidden = true; };
+  body.append(el('p', 'room-label', t('イベント')), el('h3', 'room-title', room.info.title || t('お題はまだ決まっていません')), el('p', 'ev-left', evTimeText()));
+  if (room.reconnecting) body.append(el('p', 'note', t('つなぎ直しています…')));
+  if (host && (ev.phase === 'wait' || ev.phase === 'make')) {
+    // お題（部屋の名前と同じ仕組み。描き直しても入れかけの文字を残す）
+    const ti = el('input', 'room-input');
+    ti.maxLength = 80;
+    ti.autocomplete = 'off';
+    ti.enterKeyHint = 'done';
+    ti.placeholder = t('お題（40 文字まで）');
+    ti.setAttribute('aria-label', t('お題'));
+    ti.value = room.titleDraft ?? room.info.title ?? '';
+    ti.addEventListener('input', () => { room.titleDraft = ti.value; });
+    ti.addEventListener('focus', () => { room.titleFocus = true; });
+    ti.addEventListener('blur', () => { room.titleFocus = false; });
+    const set = btn(t('決める'), () => {
+      const v = [...ti.value.trim()].slice(0, 40).join('');
+      room.titleDraft = null;
+      room.titleFocus = false;
+      if (v !== (room.info.title || '')) room.client?.title(v);
+    });
+    ti.addEventListener('keydown', (e) => { if (e.key === 'Enter') set.click(); });
+    const tr = el('div', 'room-title-row');
+    tr.append(ti, set);
+    body.append(tr);
+    if (room.titleFocus && !$('roomModal').hidden) requestAnimationFrame(() => { ti.focus(); ti.setSelectionRange(ti.value.length, ti.value.length); });
+  }
+  if (host && ev.phase === 'wait') {
+    body.append(el('h3', 'room-h', t('作る時間')));
+    const r = el('div', 'ev-mins');
+    for (const m of EV_MINUTES) {
+      const b = btn(t('{m} 分', { m }), () => { room.evMin = m; renderRoomUi(); }, `chip${room.evMin === m ? ' on' : ''}`);
+      b.setAttribute('aria-pressed', String(room.evMin === m));
+      r.append(b);
+    }
+    body.append(r, row(
+      btn(t('始める'), () => confirmBox(t('イベントを始める'), `${t('{m} 分の時間が始まります。始まったら、土台（曲・テンポ・ブロック）は変えられません。', { m: room.evMin })}${room.song ? '' : `\n\n${t('まだ曲を送っていません。曲がないまま始めますか？')}`}`, t('始める'), () => { room.evWant = ''; room.client?.evStart(room.evMin); }), 'btn primary'),
+      btn(t('リンクを送る'), shareRoom),
+    ), el('p', 'note', t('参加者は、あなたの今のリミックスから始めます。始まる前に入った人には、先に曲が届きます。')));
+  }
+  if (host && ev.phase === 'make') {
+    body.append(row(
+      btn(t('評価に進む'), () => confirmBox(t('評価に進む'), evLeft() > 0 ? t('まだ時間が残っています。編集を締め切って、評価に進みますか？') : t('評価に進みますか？このあと、参加者の作品は変えられません。'), t('進む'), () => { room.evWant = ''; room.client?.evPhase('judge'); }), evLeft() > 0 ? 'btn' : 'btn primary'),
+      btn(t('5 分のばす'), () => room.client?.evAdd(5 * 60_000)),
+      btn(t('リンクを送る'), shareRoom),
+    ));
+  }
+  if (host && ev.phase === 'judge') {
+    body.append(el('p', 'note', t('「流す」を押すと、その作品が全員の画面に出ます。画面の下の「みんなで再生」で一緒に聴いて、「評価する」で発表します。')),
+      row(btn(t('結果を出して終わる'), () => {
+        const n = ev.people.filter((p) => p.rank == null).length;
+        confirmBox(t('結果を出して終わる'), n ? t('まだ評価していない作品が {n} 個あります。終わりますか？', { n }) : t('全員の画面に、結果の一覧が出ます。'), t('終わる'), () => room.client?.evPhase('end'));
+      })));
+  }
+  if (!host) {
+    const say = { wait: t('始まるまで待っていてください。始まると、自分の作品を編集できます。'), make: ev.me ? t('自分の作品を作ってください。作品は自動で主催者に届くので、何もしなくて大丈夫です。') : t('見るだけの参加です'), judge: t('主催者が 1 つずつ流します。一緒に聴いてください。') }[ev.phase];
+    if (say) body.append(el('p', 'note', say));
+  }
+  // 参加者の一覧（評価の前は主催者だけが中身を見られる。終わったら、評価の高い順）
+  const people = [...ev.people];
+  if (ev.phase === 'end') people.sort((a, b) => (b.rank ?? -1) - (a.rank ?? -1));
+  if (ev.phase === 'wait') {
+    const ms = room.members.filter((m) => !m.host);
+    body.append(el('h3', 'room-h', t('集まっている人（{n} 人）', { n: ms.length })));
+    const ul = el('ul', 'room-members');
+    for (const m of ms) {
+      const li = el('li', null, roomWho(m));
+      if (m.id === room.you?.id) li.append(el('small', null, t('（あなた）')));
+      if (host) { if (room.song) li.append(el('small', null, m.has === room.song.hash ? t('曲が届いた') : t('曲はまだ'))); li.append(evKick(m.id, roomWho(m), el)); }
+      ul.append(li);
+    }
+    body.append(ul);
+  } else {
+    body.append(el('h3', 'room-h', ev.phase === 'end' ? t('結果') : t('参加者（{n} 人）', { n: people.length })));
+    const ul = el('ul', 'room-members ev-people');
+    for (const p of people) {
+      const li = el('li', room.evView === p.pk && p.pk !== ev.me ? 'now' : null);
+      const who = el('span', 'ev-who');
+      who.append(evName(p));
+      if (p.pk === ev.me) who.append(el('small', null, t('（あなた）')));
+      if (host && ev.phase === 'make') who.append(el('small', null, `${t('ブロック {n} 個', { n: p.n || 0 })}${p.at ? ` ・ ${roomAgo(Math.max(0, (room.client ? room.client.serverNow() : Date.now()) - p.at))}` : ''}${p.on ? '' : ` ・ ${t('いません')}`}`));
+      if (p.rank != null && p.text) who.append(el('small', null, p.text));
+      li.append(who);
+      if (p.rank != null) li.append(el('b', `ev-rank r${p.rank}`, EV_RANK()[p.rank]));
+      if (host) {
+        const acts = el('span', 'room-acts');
+        if (ev.phase === 'make') { acts.append(btn(t('見る'), () => { close(); evWatch(p.pk); }, 'chip')); if (p.id) acts.append(evKick(p.id, evName(p), el)); }
+        if (ev.phase === 'judge') acts.append(btn(t('流す'), () => { close(); room.client?.evShow(p.pk); }, 'chip'), btn(p.rank == null ? t('評価') : t('付け直す'), () => openEvRate(p.pk), 'chip'));
+        li.append(acts);
+      }
+      ul.append(li);
+    }
+    if (!people.length) body.append(el('p', 'note', t('まだだれも参加していません')));
+    body.append(ul);
+    if (host && ev.phase === 'make' && room.other) body.append(row(btn(t('土台に戻る'), () => { close(); evWatch(''); })));
+  }
+  renderRoomSong(body, el);
+  if (host && ev.phase === 'end') body.append(row(btn(t('イベントを閉じる'), () => confirmBox(t('イベントを閉じる'), t('全員がイベントを抜けて、イベントの中身は消えます。参加者の作品は、それぞれの端末に残ります。'), t('閉じる'), () => { close(); room.client?.evClose(); }), 'btn danger')));
+  body.append(row(btn(t('イベントを抜ける'), () => {
+    if (ev.phase === 'end') { close(); leaveRoom(); return; }
+    confirmBox(t('イベントを抜ける'), host ? t('抜けてもイベントは続きます。30 分以内に、公開の部屋の一覧かリンクから戻ると、また主催者になります。') : t('抜けても、作品は主催者に残ります。もう一度入ると、続きから作れます。'), t('抜ける'), () => { close(); leaveRoom(); });
+  }, 'btn')));
+}
+function evKick(id, name, el) {
+  const b = el('button', 'chip', t('外す'));
+  b.addEventListener('click', () => confirmBox(t('外す'), t('{name}をイベントから外しますか？この端末からは、もう入れなくなります。', { name }), t('外す'), () => room.client?.kick(id)));
+  return b;
+}
+
 $('roomBadge').addEventListener('click', openRoomModal);
 $('roomClose').addEventListener('click', () => { $('roomModal').hidden = true; room.lobby = null; room.titleFocus = false; });
 

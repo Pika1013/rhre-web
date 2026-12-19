@@ -46,10 +46,18 @@
 //    合言葉の部屋と、管理者の画像は、すぐ許可（ok: true）。部屋の画像は 100 個まで（いっぱいのときは、使われていないものを外す）。
 //    許可待ちの画像を載せた人が抜けたら、その許可待ちは外す（つなぎ直したら、アプリがまた載せる）。
 //    変わるたびに、全員に imgs（list・no）を送る。入ってきた人にも送る
+//  イベント（meta.event。作るときに &event=1。入る側は &ev=1 を付けたアプリだけ）：同じ曲・同じ土台から、参加者が 1 人ずつ自分の作品を作り、
+//    最後に主催者（部屋の持ち主の端末だけ。いない間もほかの人に引き継がない）が 1 つずつみんなに流して評価する。必ず公開・許可なしで入れる部屋。
+//    段階（phase）：wait（始まる前。主催者の土台を見るだけ。曲は先に届く）→ make（作る。end まで）→ judge（聴いて評価）→ end（結果）
+//    作品は event.js の EventWorks に pk（参加者の番号。端末ごと）で持つ。ops は自分の作品にだけ入り、見ている主催者にだけ渡す
+//    届く（主催者だけ）：evstart（min 分で始める）／ evtime（add ミリ秒のばす・stop で今すぐ締め切る）／ evwatch（pk の作品を見る。空なら土台）／
+//      evphase（judge・end）／ evshow（pk の作品をみんなに出す）／ evrate（pk に rank 0〜2 とひとこと）／ evclose（閉じる）
+//    送る：ev（段階・時間・参加者の一覧・評価。hello の room.ev にも）。state と ops には、どの作品か（pk。土台は空）を付ける
 import { DurableObject } from 'cloudflare:workers';
 import { sendPush } from './push.js';
 import { SafeStore } from './safestore.js';
 import { RoomStore } from './roomstore.js';
+import { EventWorks, countOf } from './event.js';
 
 const ALLOWED_ORIGINS = ['https://pika1013.github.io', 'http://localhost:8123', 'http://127.0.0.1:8123'];
 // 確認用の部屋のサーバー（wrangler.preview.toml の EXTRA_ORIGINS）だけ、確認用のページの住所も受け付ける
@@ -58,6 +66,11 @@ const CHAT_MAX = 120; // 1 回の文字数
 const CHAT_KEEP = 50; // 部屋に置いておく数
 const CHAT_RATE = 5; // 10 秒に送れる数
 const MAX_MEMBERS = 10;
+const EVENT_MAX = 60; // イベントに同時にいられる数
+const EVENT_PEOPLE = 100; // イベントで作品を作れる数（それより後に来た人は見るだけ）
+const EVENT_KEEP_MS = 30 * 60_000; // イベントで全員いなくなってから消すまで
+const EVENT_GRACE_MS = 6_000; // 締め切りのあと、届くのが遅れた変更を受け取る時間
+const EVENT_TEXT = 80; // 評価のひとことの長さ
 const STALE_MS = 90_000; // 90 秒以上 ping が来ない人は、いないとみなす
 const EMPTY_KEEP_MS = 120_000; // 全員いなくなってから消すまで（電波が切れてつなぎ直す人のため）
 const REFRESH_MS = 10 * 60_000; // 人がいる間の見回り（一覧の出し直し・使われていない部屋を閉じる）の間隔
@@ -107,7 +120,8 @@ const KICKED_KEEP = 50; // 外した人の一覧（管理者が「戻す」た�
 const forceMem = (env) => env.FORCE_MEM === '1' || (!!env.FORCE_MEM_UNTIL && Date.now() < Date.parse(env.FORCE_MEM_UNTIL));
 const cleanNick = (s) => String(s || '').replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, 16);
 const cleanChat = (s) => [...String(s || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim()].slice(0, CHAT_MAX).join('');
-const cleanTitle = (s) => [...String(s || '').replace(/[\u0000-\u001f\u007f<>]/g, '').trim()].slice(0, 20).join(''); // 部屋の名前（20 文字まで）
+const cleanTitle = (s, max = 20) => [...String(s || '').replace(/[\u0000-\u001f\u007f<>]/g, '').trim()].slice(0, max).join(''); // 部屋の名前（20 文字まで。イベントのお題は 40 文字まで）
+const maxOf = (meta) => (meta?.event ? EVENT_MAX : MAX_MEMBERS);
 const lobbyOf = (env) => env.LOBBY.get(env.LOBBY.idFromName(`${NS}lobby`));
 const cleanDevice = (s) => String(s || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40);
 // 送ってよい通知の宛先か（手元で試すときだけ、.dev.vars の PUSH_TEST_ENDPOINT で始まる宛先も）
@@ -197,9 +211,9 @@ export class Lobby extends DurableObject {
       const rooms = [];
       for (const [k, v] of await this.st.list({ prefix: 'r:' })) {
         if (now - v.at > LOBBY_STALE_MS) { await this.st.delete(k); continue; }
-        rooms.push({ code: v.code, num: v.num, title: v.title || '', lang: v.lang, count: v.count, icons: v.icons || [], created: v.created, free: !!v.free });
+        rooms.push({ code: v.code, num: v.num, title: v.title || '', lang: v.lang, count: v.count, icons: v.icons || [], created: v.created, free: !!v.free, event: v.event || '', max: v.event ? EVENT_MAX : MAX_MEMBERS });
       }
-      rooms.sort((a, b) => (a.count >= MAX_MEMBERS) - (b.count >= MAX_MEMBERS) || b.created - a.created);
+      rooms.sort((a, b) => !!b.event - !!a.event || (a.count >= a.max) - (b.count >= b.max) || b.created - a.created); // イベントをいちばん上に
       return Response.json({ rooms: rooms.slice(0, 60), max: MAX_MEMBERS });
     }
     if (url.pathname === '/push') return this.pushRegister(await request.json());
@@ -321,7 +335,7 @@ export class Room extends DurableObject {
   members(except) { return this.sockets(except).filter((m) => !m.a.waiting); }
   waiters(except) { return this.sockets(except).filter((m) => m.a.waiting); }
 
-  info(a) { return { id: a.id, nick: a.nick, color: a.color, host: !!a.host, has: a.has || '', sel: this.sels.get(a.id) || [], pb: this.pbs.get(a.id) || null }; }
+  info(a) { return { id: a.id, nick: a.nick, color: a.color, host: !!a.host, has: a.has || '', sel: (!a.ev && this.sels.get(a.id)) || [], pb: (!a.ev && this.pbs.get(a.id)) || null }; }
   roomInfo(meta) { return { public: !!meta.public, num: meta.num || 0, locked: !!meta.locked, title: meta.title || '', free: !!(meta.public && meta.free), lockStart: !!meta.lockStart }; }
   send(ws, obj) { try { ws.send(JSON.stringify(obj)); } catch (_) { /* 閉じかけ */ } }
   broadcast(obj, except) {
@@ -335,8 +349,8 @@ export class Room extends DurableObject {
   async updateLobby(meta, except) {
     if (!meta?.public) return;
     const count = this.members(except).length;
-    const info = !meta.seeding && !meta.locked && count > 0
-      ? { num: meta.num, title: meta.title || '', lang: meta.lang || '', count, icons: meta.icons || [], created: meta.created, free: !!meta.free }
+    const info = !meta.seeding && !meta.locked && count > 0 && meta.event?.phase !== 'end'
+      ? { num: meta.num, title: meta.title || '', lang: meta.lang || '', count, icons: meta.icons || [], created: meta.created, free: !!meta.free, event: meta.event?.phase || '' }
       : null;
     try {
       // hd：部屋を作った人の端末の番号（その端末には通知を送らないため。一覧には出さない）
@@ -368,24 +382,29 @@ export class Room extends DurableObject {
       if (meta && (others.length || this.waiters(server).length)) return fail('exists'); // 同じ合言葉の部屋がもうある（作る側が別の合言葉で作り直す）
       await this.st.deleteAll(); // 前の部屋の残り
       const lang = url.searchParams.get('lang') || '';
-      const isPublic = url.searchParams.get('public') === '1';
+      const isEvent = url.searchParams.get('event') === '1';
+      const isPublic = isEvent || url.searchParams.get('public') === '1';
+      this.works?.clear(); // 前の部屋の作品の残り
+      this.works = null;
       meta = {
         seq: 0, seeding: true, created: Date.now(),
         code: (url.searchParams.get('room') || '').toUpperCase(),
         public: isPublic,
-        free: isPublic && url.searchParams.get('free') === '1', // 許可なしで入れる
+        free: isEvent || (isPublic && url.searchParams.get('free') === '1'), // 許可なしで入れる
         num: 1000 + Math.floor(Math.random() * 9000),
         lang: LANG_RE.test(lang) ? lang : '',
         icons: [], locked: false, banned: [], admitted: [], active: Date.now(),
         owner: d, // 部屋の持ち主の端末（戻ってきたら管理者に戻す。管理者を渡すと移る）
       };
+      if (isEvent) { meta.lockStart = true; meta.event = { phase: 'wait', min: 60, end: 0, show: '', people: {} }; }
       await this.st.put('meta', meta);
     } else {
       if (!meta || meta.seeding) return fail('noroom');
       if (meta.locked) return fail('locked');
       if (d && meta.banned?.includes(d)) return fail('denied');
+      if (meta.event && url.searchParams.get('ev') !== '1') return fail('old'); // イベントを知らない古いアプリ
     }
-    if (others.length >= MAX_MEMBERS) return fail('full');
+    if (others.length >= maxOf(meta) && !(meta.event && d && d === meta.owner)) return fail('full');
 
     const a = {
       id: crypto.randomUUID().replace(/-/g, '').slice(0, 10),
@@ -423,14 +442,16 @@ export class Room extends DurableObject {
     if (owner) {
       for (const m of others) if (m.a.host) { m.a.host = false; m.ws.serializeAttachment(m.a); }
       a.host = true;
-    } else a.host = !others.some((m) => m.a.host);
+    } else a.host = !meta.event && !others.some((m) => m.a.host);
+    if (meta.event) await this.evEnter(a, meta);
     ws.serializeAttachment(a);
     if (a.d && !meta.admitted?.includes(a.d)) {
       meta.admitted = [...(meta.admitted || []), a.d].slice(-50);
       await this.st.put('meta', meta);
     }
-    this.send(ws, { t: 'hello', you: this.info(a), room: this.roomInfo(meta), song: (await this.st.get('song')) || null, now: Date.now() });
-    if (!meta.seeding) await this.sendState(ws, meta);
+    this.send(ws, { t: 'hello', you: this.info(a), room: { ...this.roomInfo(meta), ev: this.evView(meta, a) }, song: (await this.st.get('song')) || null, now: Date.now() });
+    if (!meta.seeding) await this.sendState(ws, meta, meta.event ? this.evPkFor(meta, a) : undefined);
+    if (meta.event) this.evSoon(meta);
     const chat = (await this.st.get('chat')) || [];
     if (chat.length) this.send(ws, { t: 'chatlog', list: chat });
     const im = await this.st.get('imgs');
@@ -497,12 +518,154 @@ export class Room extends DurableObject {
   }
 
   // 部屋のリミックスを、入ってきた人に送る（ブロックは STATE_CHUNK 個ずつ）
-  async sendState(ws, meta) {
-    const g = (await this.st.get('g')) || null;
-    const ents = [...(await this.st.list({ prefix: 'e:' })).entries()].map(([k, e]) => ({ uid: k.slice(2), e }));
+  // イベントでは pk の作品（空なら土台）。どの作品かも付ける
+  async sendState(ws, meta, pk = meta.event ? '' : undefined) {
+    const w = pk ? await this.work(pk) : null;
+    if (pk && !w) pk = '';
+    const g = w ? w.g : (await this.st.get('g')) || null;
+    const ents = w ? [...w.ents].map(([uid, e]) => ({ uid, e }))
+      : [...(await this.st.list({ prefix: 'e:' })).entries()].map(([k, e]) => ({ uid: k.slice(2), e }));
     const parts = Math.max(1, Math.ceil(ents.length / STATE_CHUNK));
     for (let i = 0; i < parts; i++) {
-      this.send(ws, { t: 'state', seq: meta.seq, g: i === 0 ? g : undefined, ents: ents.slice(i * STATE_CHUNK, (i + 1) * STATE_CHUNK), last: i === parts - 1 });
+      this.send(ws, { t: 'state', seq: meta.seq, pk, g: i === 0 ? g : undefined, ents: ents.slice(i * STATE_CHUNK, (i + 1) * STATE_CHUNK), last: i === parts - 1 });
+    }
+  }
+
+  // ---- イベント
+  async work(pk) {
+    if (!this.works) this.works = new EventWorks(this.st);
+    await this.works.load();
+    return this.works.get(pk);
+  }
+  // 参加者の番号を決める（同じ端末なら前と同じ）。作る時間の間に来た人には、土台から作品を作る
+  async evEnter(a, meta) {
+    const ev = meta.event;
+    a.ev = true;
+    if (a.host) { a.pk = ''; return; }
+    let pk = a.d ? Object.keys(ev.people).find((k) => ev.people[k].d === a.d) : '';
+    if (!pk) {
+      if (Object.keys(ev.people).length >= EVENT_PEOPLE) { a.pk = ''; return; }
+      pk = crypto.randomUUID().replace(/-/g, '').slice(0, 10);
+      ev.people[pk] = { d: a.d || '', nick: a.nick };
+    }
+    ev.people[pk].nick = a.nick;
+    delete ev.people[pk].out;
+    a.pk = pk;
+    if (ev.phase === 'make' && Date.now() < ev.end) await this.evWork(meta, pk);
+    await this.st.put('meta', meta);
+  }
+  async evWork(meta, pk) {
+    if (await this.work(pk)) return;
+    const base = new Map([...(await this.st.list({ prefix: 'e:' }))].map(([k, e]) => [k.slice(2), e]));
+    this.works.create(pk, base, (await this.st.get('g')) || null);
+    Object.assign(meta.event.people[pk], { work: true, n: countOf(base), at: 0 });
+  }
+  // この人に出す作品
+  evPkFor(meta, a) {
+    const ev = meta.event;
+    if (ev.phase === 'judge' && ev.show) return ev.show;
+    return ev.phase !== 'wait' && a.pk && ev.people[a.pk]?.work ? a.pk : '';
+  }
+  // イベントの様子。作っている間の様子（ブロックの数・変えた時刻）は主催者だけ、評価は judge から全員に
+  evView(meta, a) {
+    const ev = meta.event;
+    if (!ev) return undefined;
+    const on = new Map(this.members().filter((m) => m.a.pk).map((m) => [m.a.pk, m.a.id]));
+    const res = ev.phase === 'judge' || ev.phase === 'end';
+    const people = Object.entries(ev.people).filter(([, p]) => p.work && !p.out).map(([pk, p]) => ({
+      pk, nick: p.nick, on: on.has(pk), ...(a.host ? { n: p.n, at: p.at, id: on.get(pk) } : {}), ...(res && p.rank != null ? { rank: p.rank, text: p.text || '' } : {}),
+    }));
+    return { phase: ev.phase, min: ev.min, end: ev.end, show: ev.show, me: a.pk && ev.people[a.pk]?.work ? a.pk : '', people, now: Date.now() };
+  }
+  evSend(meta, hostOnly = false) {
+    for (const { ws, a } of this.members()) if (!hostOnly || a.host) this.send(ws, { t: 'ev', ev: this.evView(meta, a) });
+  }
+  // 参加者の変更・出入りのたびに送ると多いので、1.5 秒にまとめて主催者へ
+  evSoon(meta) {
+    if (this.evTimer) return;
+    this.evTimer = setTimeout(() => {
+      this.evTimer = 0;
+      this.st.get('meta').then((m) => { if (m?.event) this.evSend(m, true); }).catch(() => {});
+    }, 1500);
+  }
+  watchers(pk) { return this.members().filter((m) => m.a.host && m.a.watch === pk); }
+  // 参加者の変更：自分の作品にだけ入れ、見ている主催者に渡す。受け取れない段階なら、正しい中身を送り直す
+  async evOps(ws, a, meta, m) {
+    const ev = meta.event;
+    this.send(ws, { t: 'ops', seq: meta.seq, from: a.id, cid: m.cid, ops: [] }); // 届いた印
+    if (a.host || ev.phase !== 'make' || !a.pk || Date.now() > ev.end + EVENT_GRACE_MS || !(await this.work(a.pk))) {
+      await this.sendState(ws, meta, this.evPkFor(meta, a));
+      return;
+    }
+    const cur = this.works.get(a.pk).g;
+    for (const op of m.ops) if (op?.k === 'g' && op.v && typeof op.v === 'object' && cur?.musicStartSec !== undefined) op.v = { ...op.v, musicStartSec: cur.musicStartSec }; // 曲の開始位置は全員同じ
+    this.works.apply(a.pk, m.ops);
+    const p = ev.people[a.pk];
+    p.n = countOf(this.works.get(a.pk).ents);
+    p.at = Date.now();
+    await this.st.put('meta', meta);
+    for (const w of this.watchers(a.pk)) this.send(w.ws, { t: 'ops', from: a.id, pk: a.pk, ops: m.ops });
+    this.evSoon(meta);
+  }
+  // 主催者の操作
+  async evHost(ws, a, meta, m) {
+    const ev = meta.event;
+    const save = async () => { await this.st.put('meta', meta); this.evSend(meta); };
+    if (m.t === 'evstart') {
+      if (ev.phase !== 'wait' || meta.seeding) return;
+      ev.min = Math.min(240, Math.max(1, Math.round(Number(m.min) || 60)));
+      ev.phase = 'make';
+      ev.end = Date.now() + ev.min * 60_000;
+      for (const x of this.members()) if (!x.a.host && x.a.pk) await this.evWork(meta, x.a.pk);
+      await save();
+      for (const x of this.members()) if (x.a.pk) await this.sendState(x.ws, meta, this.evPkFor(meta, x.a));
+      await this.updateLobby(meta);
+    } else if (m.t === 'evtime') {
+      if (ev.phase !== 'make') return;
+      if (m.stop) ev.end = Math.min(ev.end, Date.now());
+      else if (Number(m.add) > 0) ev.end = Math.max(ev.end, Date.now()) + Math.min(3600_000, Number(m.add));
+      await save();
+    } else if (m.t === 'evwatch') {
+      if (ev.phase !== 'make') return;
+      const pk = typeof m.pk === 'string' && ev.people[m.pk]?.work ? m.pk : '';
+      a.watch = pk;
+      ws.serializeAttachment(a);
+      await this.sendState(ws, meta, pk);
+      const x = pk && this.members().find((y) => y.a.pk === pk);
+      if (x) {
+        this.send(ws, { t: 'sel', id: x.a.id, uids: this.sels.get(x.a.id) || [] });
+        this.send(ws, { t: 'pb', id: x.a.id, ...(this.pbs.get(x.a.id) || {}) });
+      }
+    } else if (m.t === 'evphase') {
+      if (m.phase === 'judge' && ev.phase === 'make') {
+        ev.phase = 'judge';
+        ev.end = Math.min(ev.end, Date.now());
+        ev.show = '';
+      } else if (m.phase === 'end' && ev.phase === 'judge') {
+        ev.phase = 'end';
+        ev.show = '';
+      } else return;
+      for (const x of this.members()) if (x.a.watch) { x.a.watch = ''; x.ws.serializeAttachment(x.a); }
+      await save();
+      await this.updateLobby(meta);
+      for (const x of this.members()) await this.sendState(x.ws, meta, this.evPkFor(meta, x.a));
+    } else if (m.t === 'evshow') {
+      if (ev.phase !== 'judge' || !ev.people[m.pk]?.work) return;
+      ev.show = m.pk;
+      await save();
+      for (const x of this.members()) await this.sendState(x.ws, meta, m.pk);
+    } else if (m.t === 'evrate') {
+      const p = ev.people[m.pk];
+      if (ev.phase !== 'judge' || !p?.work || ![0, 1, 2].includes(m.rank)) return;
+      p.rank = m.rank;
+      p.text = [...String(m.text || '').replace(/[\u0000-\u001f\u007f<>]/g, ' ').trim()].slice(0, EVENT_TEXT).join('');
+      await save();
+      this.broadcast({ t: 'evres', pk: m.pk, nick: p.nick, rank: p.rank, text: p.text }); // 発表
+    } else if (m.t === 'evclose') {
+      for (const x of this.sockets()) { this.send(x.ws, { t: 'err', code: 'evclosed' }); try { x.ws.close(4000, 'evclosed'); } catch (_) { /* もう閉じている */ } }
+      await this.updateLobby({ ...meta, locked: true });
+      this.works?.clear();
+      await this.st.deleteAll();
     }
   }
 
@@ -552,6 +715,12 @@ export class Room extends DurableObject {
     // 部屋を作った人か、その操作を許可されている（2 分以内）か
     const granted = (...kinds) => a.host || kinds.some((k) => (a.grants?.[k] || 0) > Date.now());
 
+    // イベントでは、お願い・画像・巻き戻し・管理者を渡す・締める以外の部屋の設定は使わない。土台の入れ替えは始まる前だけ
+    if (meta.event) {
+      if (['ask', 'grant', 'host', 'img', 'imgok', 'free', 'lockstart'].includes(m.t)) return;
+      if (['replace', 'snaps', 'rollback'].includes(m.t) && meta.event.phase !== 'wait') return;
+      if (['play', 'stop'].includes(m.t) && meta.event.phase === 'make') return;
+    }
     if (m.t === 'ask') {
       // 部屋を作った人だけができることを、ほかの人がしたいとき：部屋を作った人にお願いを渡す
       if (a.host || !ASK_KINDS.includes(m.kind)) return;
@@ -599,6 +768,7 @@ export class Room extends DurableObject {
     }
     if (m.t === 'ops') {
       if (meta.seeding || !Array.isArray(m.ops) || m.ops.length > MAX_OPS) return;
+      if (meta.event && !(a.host && meta.event.phase === 'wait')) { await this.evOps(ws, a, meta, m); return; }
       // 管理者が「音楽の開始位置は管理者だけ」にしているとき：ほかの人の変更では、音楽の開始位置は今のまま（v1.27.0）
       let keptStart = false;
       if (meta.lockStart && !a.host && m.ops.some((op) => op?.k === 'g')) {
@@ -614,7 +784,7 @@ export class Room extends DurableObject {
       meta.seq++;
       await this.st.put('meta', meta);
       // 送った本人にも返す（届いた順番＝決まった順番。本人はこれで「届いた」と分かる）
-      this.broadcast({ t: 'ops', seq: meta.seq, from: a.id, cid: m.cid, ops: m.ops });
+      this.broadcast({ t: 'ops', seq: meta.seq, from: a.id, cid: m.cid, pk: meta.event ? '' : undefined, ops: m.ops });
       // 音楽の開始位置を戻したときは、送った本人にも今の設定を送る（本人の画面も戻す）
       if (keptStart) this.send(ws, { t: 'g', g: (await this.st.get('g')) || null });
       return;
@@ -622,6 +792,7 @@ export class Room extends DurableObject {
     if (m.t === 'sel') {
       const uids = Array.isArray(m.uids) ? m.uids.filter((u) => typeof u === 'string' && UID_RE.test(u)).slice(0, 300) : [];
       this.sels.set(a.id, uids);
+      if (meta.event) { if (a.pk) for (const w of this.watchers(a.pk)) this.send(w.ws, { t: 'sel', id: a.id, uids }); return; }
       this.broadcast({ t: 'sel', id: a.id, uids }, ws);
       return;
     }
@@ -632,6 +803,7 @@ export class Room extends DurableObject {
       const pb = m.s != null && Number.isFinite(s) && Math.abs(s) < 1e6 && r > 0 && r <= 4
         ? { s, r, at: Math.abs(at - now) < 10_000 ? at : now } : null;
       if (pb) this.pbs.set(a.id, pb); else this.pbs.delete(a.id);
+      if (meta.event) { if (a.pk) for (const w of this.watchers(a.pk)) this.send(w.ws, { t: 'pb', id: a.id, ...(pb || {}) }); return; }
       this.broadcast({ t: 'pb', id: a.id, ...(pb || {}) }, ws);
       return;
     }
@@ -704,6 +876,7 @@ export class Room extends DurableObject {
     if (m.t === 'nick') {
       a.nick = cleanNick(m.nick);
       ws.serializeAttachment(a);
+      if (a.pk && meta.event?.people[a.pk]) { meta.event.people[a.pk].nick = a.nick; await this.st.put('meta', meta); this.evSend(meta); }
       this.sendMembers();
       return;
     }
@@ -726,11 +899,12 @@ export class Room extends DurableObject {
 
     // ここから下は、部屋を作った人だけ
     if (!a.host) return;
+    if (m.t.startsWith?.('ev')) { if (meta.event) await this.evHost(ws, a, meta, m); return; }
     if (m.t === 'admit' || m.t === 'deny') {
       const w = this.waiters().find((x) => x.a.id === m.id);
       if (!w) return;
       if (m.t === 'deny') { this.send(w.ws, { t: 'err', code: 'denied' }); try { w.ws.close(4000, 'denied'); } catch (_) { /* もう閉じている */ } return; }
-      if (meta.locked || this.members().length >= MAX_MEMBERS) { this.send(w.ws, { t: 'err', code: meta.locked ? 'locked' : 'full' }); try { w.ws.close(4000, 'full'); } catch (_) { /* もう閉じている */ } return; }
+      if (meta.locked || this.members().length >= maxOf(meta)) { this.send(w.ws, { t: 'err', code: meta.locked ? 'locked' : 'full' }); try { w.ws.close(4000, 'full'); } catch (_) { /* もう閉じている */ } return; }
       await this.admitSocket(w.ws, w.a, meta);
       return;
     }
@@ -834,6 +1008,7 @@ export class Room extends DurableObject {
         await this.st.put('meta', meta);
         this.sendHostThings(ws, meta, false);
       }
+      if (x.a.pk && meta.event?.people[x.a.pk]) { meta.event.people[x.a.pk].out = true; await this.st.put('meta', meta); this.evSend(meta); } // 外した人の作品は一覧に出さない
       this.send(x.ws, { t: 'err', code: 'kicked' });
       try { x.ws.close(4000, 'kicked'); } catch (_) { /* もう閉じている */ }
       return;
@@ -862,7 +1037,7 @@ export class Room extends DurableObject {
       this.broadcast({ t: 'room', room: this.roomInfo(meta) });
       if (meta.free && !meta.locked) {
         for (const w of this.waiters()) {
-          if (this.members().length >= MAX_MEMBERS) { this.send(w.ws, { t: 'err', code: 'full' }); try { w.ws.close(4000, 'full'); } catch (_) { /* もう閉じている */ } continue; }
+          if (this.members().length >= maxOf(meta)) { this.send(w.ws, { t: 'err', code: 'full' }); try { w.ws.close(4000, 'full'); } catch (_) { /* もう閉じている */ } continue; }
           await this.admitSocket(w.ws, w.a, meta);
         }
       }
@@ -871,7 +1046,7 @@ export class Room extends DurableObject {
     }
     if (m.t === 'title') {
       // 部屋の名前（部屋を作った人だけ）
-      meta.title = cleanTitle(m.title);
+      meta.title = cleanTitle(m.title, meta.event ? 40 : 20);
       await this.st.put('meta', meta);
       this.broadcast({ t: 'room', room: this.roomInfo(meta) });
       await this.updateLobby(meta);
@@ -916,16 +1091,17 @@ export class Room extends DurableObject {
     this.sels.delete(a.id);
     this.pbs.delete(a.id);
     const meta = await this.st.get('meta');
+    if (!meta) return; // もう閉じた部屋（イベントを閉じた・使われずに閉じた）
     const rest = this.members(ws);
     if (!rest.length) {
       // 全員いなくなった：一覧から外し、少し待って、だれも戻らなければ消す
       await this.updateLobby(meta, ws);
       for (const w of this.waiters(ws)) { this.send(w.ws, { t: 'err', code: 'noroom' }); try { w.ws.close(4000, 'noroom'); } catch (_) { /* もう閉じている */ } }
-      await this.st.setAlarm(Date.now() + EMPTY_KEEP_MS);
+      await this.st.setAlarm(Date.now() + (meta?.event ? EVENT_KEEP_MS : EMPTY_KEEP_MS));
       return;
     }
     // 部屋を作った人が抜けたら、一番前からいる人に引き継ぐ（返事待ちの人は、新しい人に知らせる）
-    if (!rest.some((m) => m.a.host)) {
+    if (!meta?.event && !rest.some((m) => m.a.host)) {
       rest[0].a.host = true;
       rest[0].ws.serializeAttachment(rest[0].a);
       this.sendHostThings(rest[0].ws, meta);
@@ -938,6 +1114,7 @@ export class Room extends DurableObject {
       this.broadcast(this.imgView(im), ws);
     }
     this.sendMembers(ws);
+    if (meta?.event) this.evSoon(meta);
     await this.updateLobby(meta, ws);
   }
 
@@ -948,6 +1125,7 @@ export class Room extends DurableObject {
     if (meta && Date.now() - active > IDLE_MS) {
       for (const s of this.sockets()) { this.send(s.ws, { t: 'err', code: 'expired' }); try { s.ws.close(4000, 'expired'); } catch (_) { /* もう閉じている */ } }
       if (meta.public) await this.updateLobby({ ...meta, locked: true });
+      this.works?.clear();
       await this.st.deleteAll();
       return;
     }
@@ -958,6 +1136,7 @@ export class Room extends DurableObject {
       return;
     }
     if (meta?.public) await this.updateLobby({ ...meta, locked: true });
+    this.works?.clear();
     await this.st.deleteAll();
   }
 }

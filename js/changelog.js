@@ -4,6 +4,44 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.42.0', date: '2026-12-20',
+    ja: [
+      "みんなで編集に「イベント」ができました。同じ曲でみんなが 1 人ずつリミックスを作り、最後に全員で聴いて、主催者が 3 段階とひとことで評価します。60 人まで参加できます。イベントが開かれると、公開の部屋の一覧のいちばん上に出ます。",
+      "iPad でチャットを打つとき、画面全体を上げないようにしました。チャットの箱だけが、キーボードのすぐ上に来ます。",
+      "日本語のほかの言語で、一部の確認のウィンドウの題名が日本語のままだったのを直しました。",
+    ],
+    en: [
+      "Edit together now has events: everyone makes their own remix of the same song, then you all listen together and the organizer rates each one with one of three ranks and a short comment. Up to 60 people can take part. When an event is open, it appears at the top of the public room list.",
+      "On iPad, the whole screen no longer moves up when you type in the chat. Only the chat box moves, right above the keyboard.",
+      "Fixed some confirmation window titles that stayed in Japanese in other languages.",
+    ],
+    'zh-Hant': [
+      "「一起編輯」新增了活動：大家用同一首歌各自製作混音，最後一起聆聽，由主辦人以三個等級和一句話評價。最多 60 人參加。舉辦活動時，會顯示在公開房間列表的最上方。",
+      "在 iPad 上輸入聊天訊息時，整個畫面不會再往上移。只有聊天框會移到鍵盤正上方。",
+      "修正了在其他語言中，部分確認視窗的標題仍顯示日文的問題。",
+    ],
+    ko: [
+      "함께 편집에 이벤트가 생겼어요. 같은 곡으로 각자 리믹스를 만들고, 마지막에 다 함께 들으면 주최자가 3단계와 한마디로 평가해요. 60명까지 참가할 수 있어요. 이벤트가 열리면 공개 방 목록 맨 위에 나와요.",
+      "iPad에서 채팅을 입력할 때 화면 전체가 올라가지 않게 했어요. 채팅 상자만 키보드 바로 위로 와요.",
+      "다른 언어에서 일부 확인 창의 제목이 일본어로 남아 있던 문제를 고쳤어요.",
+    ],
+    es: [
+      "Editar juntos ahora tiene eventos: cada persona hace su propio remix de la misma canción y al final los escucháis todos juntos; quien organiza valora cada uno con una de tres notas y un comentario breve. Pueden participar hasta 60 personas. Cuando hay un evento abierto, aparece el primero en la lista de salas públicas.",
+      "En iPad, la pantalla ya no sube entera al escribir en el chat. Solo se mueve el cuadro del chat, justo encima del teclado.",
+      "Se han corregido algunos títulos de ventanas de confirmación que seguían en japonés en otros idiomas.",
+    ],
+    fr: [
+      "Éditer ensemble propose maintenant des événements : chacun fait son propre remix de la même musique, puis tout le monde écoute ensemble et l'organisateur note chaque remix avec l'un des trois rangs et un petit mot. Jusqu'à 60 personnes peuvent participer. Quand un événement est ouvert, il apparaît en haut de la liste des salons publics.",
+      "Sur iPad, l'écran entier ne remonte plus quand vous écrivez dans le chat. Seule la boîte de chat se place juste au-dessus du clavier.",
+      "Correction de titres de fenêtres de confirmation qui restaient en japonais dans les autres langues.",
+    ],
+    de: [
+      "Gemeinsam bearbeiten hat jetzt Events: Alle bauen ihren eigenen Remix zum selben Song, am Ende hört ihr alles zusammen an, und der Veranstalter bewertet jeden Remix mit einer von drei Stufen und einem kurzen Kommentar. Bis zu 60 Personen können mitmachen. Ein offenes Event steht ganz oben in der Liste der öffentlichen Räume.",
+      "Auf dem iPad rutscht beim Tippen im Chat nicht mehr der ganze Bildschirm nach oben. Nur das Chatfeld wandert direkt über die Tastatur.",
+      "Einige Titel von Bestätigungsfenstern, die in anderen Sprachen japanisch blieben, sind jetzt übersetzt.",
+    ],
+  },
+  {
     v: '1.41.2', date: '2026-12-19',
     ja: [
       "みんなで編集で部屋の曲が届かないとき、iPhone・iPad・Mac の Safari では、iCloud の「プライベートリレー」を切る方法を部屋の画面に出すようにしました。使い方にも書きました。",
