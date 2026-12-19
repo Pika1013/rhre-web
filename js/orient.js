@@ -268,7 +268,7 @@
       h = vv.height;
       if (full - h > 120) kbGuess = full - h;
     }
-    if (full - h <= 120) h = full - (kbGuess || Math.round(full * 0.45));
+    if (full - h <= 120) h = full - (kbGuess || Math.round(full * 0.5));
     const log = movedLog;
     const atBottom = !log || log.scrollHeight - log.scrollTop - log.clientHeight < 24;
     p.style.setProperty('--kb-top', `${Math.round(top)}px`);

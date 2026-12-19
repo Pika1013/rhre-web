@@ -9,7 +9,7 @@ import { PLAYALONG_GAME_ID, PlayalongJudge, WINDOW } from './playalong.js?v=4';
 import { openCalibration } from './calib.js?v=16';
 import { openTapBeats, alignLabel } from './tapbeats.js?v=14';
 import { canRenderFast, canRecord, renderVideoFast, recordVideoRealtime, makeVideoPreview } from './video.js?v=12';
-import { CHANGELOG } from './changelog.js?v=100';
+import { CHANGELOG } from './changelog.js?v=101';
 import { GAME_NAMES_JA } from './gamenames.js?v=2';
 import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=13';
 import { SongShare, songHash, canShareSongs } from './songshare.js?v=9';
@@ -19,7 +19,7 @@ import { DISPLAY_GAME_ID, DISPLAY_TYPE, DISPLAY_KEY, displayOf } from './gamedis
 // みんなで編集のリンク（?room=合言葉）で開いたときの合言葉。iPhone の「ホーム画面に追加」の案内にも出す
 const LINK_ROOM = (() => { const c = cleanRoomCode(new URLSearchParams(location.search).get('room')); return isRoomCode(c) ? c : ''; })();
 
-const VERSION = '1.41.0';
+const VERSION = '1.41.1';
 const t2 = t; // ループの変数名 t と重ならないように
 const CUSTOM_GAME_ID = 'custom_web';
 // チャットを別のウィンドウに出している間（chatPip）は、そのウィンドウの中の要素も探す
@@ -6128,33 +6128,36 @@ window.addEventListener('resize', () => { if (guide.on) requestAnimationFrame(po
   });
 }
 
-// ---- 編集画面の入力欄（チャット・ミニゲームの検索）がキーボードの下に隠れないように（v1.41.0）
+// ---- 編集画面の入力欄（チャット・ミニゲームの検索）がキーボードの下に隠れないように（v1.41.0、v1.41.1 で直し）
 // iPhone は、入力欄を押すとページを上に動かしてキーボードの上に見せてくれるが、キーボードが閉じかけているときに押すと
 // （閉じてすぐ押し直したときなど）、ページを元の位置に戻してしまい、入力欄が隠れたままになる。scrollTo・scrollIntoView も効かない。
 // 隠れている分だけ、アプリの画面（#app）を上にずらして、いつもと同じ見た目にする。iPhone が動かしたときは 0（何もしない）。
-// キーボードが出ているのに、iPhone が何も知らせてこない（visualViewport が全体のまま）こともたまにある。そのときは前に出たときの高さで決める。
+// キーボードが出ているのに、visualViewport が全体のままか、キーボードの上の ✓ の帯の分（48px くらい）しか減らないこともよくある
+// （そのときは iPhone もその分しか動かさない）。キーボードにしては小さすぎる減り方は信じないで、いちばん高いキーボードとみて決める。
 // ページを回しているとき（js/orient.js）は、縦向きの入力欄（#kbPanel）がするので、ここでは何もしない
 if (isTouch && window.visualViewport) {
   const vv = window.visualViewport;
   const app = $('app');
-  const iphone = 'standalone' in navigator && Math.min(screen.width, screen.height) < 600;
-  const docH = () => document.documentElement.clientHeight;
+  const short = () => Math.min(screen.width, screen.height);
+  const iphone = 'standalone' in navigator && short() < 600;
+  const KB_MIN = 120; // これより小さい減り方は、キーボードではない
+  const KB_MAX = 262; // iPhone の横向きのキーボード（予測の帯と ✓ の帯も）は、高くてもこのくらい
+  const isInput = (el) => !!el?.matches?.('#roomChatInput, #search');
   let shift = 0; // 今ずらしている量
-  let seen = null; // 前にキーボードが出たときの、ページの高さと見えている高さ
-  const fit = (late = false) => {
+  let since = 0; // 入力欄を押した時刻
+  const fit = () => {
     const el = document.activeElement;
     let want = 0;
-    if (!window.__land?.rot && el?.matches?.('#roomChatInput, #search')) {
+    if (!window.__land?.rot && isInput(el)) {
       const r = el.getBoundingClientRect();
       // 見えている所の上の端（getBoundingClientRect と同じ測り方で）。iPhone では pageTop が遅れて前の値のまま（マイナス）になることがある
       const top = Math.max(0, vv.pageTop - window.scrollY);
-      const full = docH();
+      const full = document.documentElement.clientHeight;
       let h = vv.height;
-      if (full - h > 120) seen = { full, h };
-      // 入力欄を押して少したっても全体が見えていることになっている：iPhone はいつも何か（キーボードか、その上の ✓ の帯）を出すので、
-      // 知らせが来ていない。前の高さ（なければ、画面の短いほうの 6 割が隠れるとみる）を使う
-      else if (iphone && full - h < 8 && window.scrollY < 8 && (late || shift)) {
-        h = seen?.full === full ? seen.h : full - Math.round(Math.min(screen.width, screen.height) * 0.6);
+      if (iphone && full - h < KB_MIN) {
+        if (Date.now() - since < 400 && !shift) return; // まだキーボードが出てくる途中
+        // ページの上の端は、ホーム画面のアプリでは画面の上の端、Safari ではアドレスの帯の下
+        h = Math.min(h, short() - KB_MAX - (navigator.standalone ? 0 : Math.max(0, short() - full)));
       }
       const over = r.bottom + shift - (top + h); // ずらす前の、隠れている分
       if (over > 0) want = Math.max(0, Math.round(Math.min(over + 14, r.top + shift - top - 4)));
@@ -6164,13 +6167,18 @@ if (isTouch && window.visualViewport) {
     app.style.transform = want ? `translateY(${-want}px)` : '';
   };
   for (const ty of ['resize', 'scroll']) {
-    vv.addEventListener(ty, () => fit());
-    window.addEventListener(ty, () => fit());
+    vv.addEventListener(ty, fit);
+    window.addEventListener(ty, fit);
   }
-  // 押した直後は、見えている所の大きさがまだ前のまま。キーボードが出きったころに確かめる
-  let timers = [];
-  document.addEventListener('focusin', () => { timers.forEach(clearTimeout); timers = [450, 900].map((ms) => setTimeout(fit, ms, true)); });
-  document.addEventListener('focusout', () => { timers.forEach(clearTimeout); setTimeout(fit, 0); });
+  // 知らせが来ないことがあるので、打っている間はときどき自分で見る（ほかのアプリから戻ってきたときも）
+  let watch = 0;
+  document.addEventListener('focusin', (e) => {
+    clearInterval(watch);
+    if (!isInput(e.target)) return;
+    since = Date.now();
+    watch = setInterval(fit, 250);
+  });
+  document.addEventListener('focusout', () => { clearInterval(watch); setTimeout(fit, 0); });
 }
 
 // ---------------------------------------------------------------- 設定（言語・再生速度・テーマ・画面の言語）

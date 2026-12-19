@@ -4,6 +4,30 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.41.1', date: '2026-12-19',
+    ja: [
+      "iPhone の横向きでチャットを打つとき、入力欄がまだキーボードに隠れることがあったのを直しました。",
+    ],
+    en: [
+      "Fixed the chat input still sometimes being hidden behind the keyboard on iPhone in landscape.",
+    ],
+    'zh-Hant': [
+      "修正了在 iPhone 橫向輸入聊天訊息時，輸入欄有時仍會被鍵盤遮住的問題。",
+    ],
+    ko: [
+      "iPhone 가로 화면에서 채팅을 입력할 때 입력란이 여전히 키보드에 가려지는 일이 있던 문제를 고쳤어요.",
+    ],
+    es: [
+      "Se corrigió que, en iPhone en horizontal, el teclado todavía tapara a veces el campo de texto del chat.",
+    ],
+    fr: [
+      "Correction : sur iPhone en mode paysage, le champ du chat était encore parfois caché par le clavier.",
+    ],
+    de: [
+      "Behoben: Auf dem iPhone wurde das Chat-Eingabefeld im Querformat manchmal noch von der Tastatur verdeckt.",
+    ],
+  },
+  {
     v: '1.41.0', date: '2026-12-19',
     ja: [
       "みんなで編集のチャットの高さを変えられるようにしました。上の端のつまみを上下にドラッグします（ダブルタップで元に戻ります）。",
