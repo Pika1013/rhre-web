@@ -9,7 +9,7 @@ import { PLAYALONG_GAME_ID, PlayalongJudge, WINDOW } from './playalong.js?v=4';
 import { openCalibration } from './calib.js?v=19';
 import { openTapBeats, alignLabel } from './tapbeats.js?v=17';
 import { canRenderFast, canRecord, renderVideoFast, recordVideoRealtime, makeVideoPreview } from './video.js?v=12';
-import { CHANGELOG } from './changelog.js?v=104';
+import { CHANGELOG } from './changelog.js?v=105';
 import { GAME_NAMES_JA } from './gamenames.js?v=2';
 import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=14';
 import { SongShare, songHash, canShareSongs } from './songshare.js?v=9';
@@ -19,7 +19,7 @@ import { DISPLAY_GAME_ID, DISPLAY_TYPE, DISPLAY_KEY, displayOf } from './gamedis
 // みんなで編集のリンク（?room=合言葉）で開いたときの合言葉。iPhone の「ホーム画面に追加」の案内にも出す
 const LINK_ROOM = (() => { const c = cleanRoomCode(new URLSearchParams(location.search).get('room')); return isRoomCode(c) ? c : ''; })();
 
-const VERSION = '1.42.0';
+const VERSION = '1.42.1';
 const t2 = t; // ループの変数名 t と重ならないように
 const CUSTOM_GAME_ID = 'custom_web';
 // チャットを別のウィンドウに出している間（chatPip）は、そのウィンドウの中の要素も探す
@@ -8748,8 +8748,8 @@ function renderRoomSteps(body, el) {
     body.append(
       choice(t('友だちだけの部屋'), t('合言葉を知っている人だけが入れます'), () => createRoom(false), true),
       choice(t('公開の部屋'), settings.roomFree ? t('だれでも一覧から見つけて、許可なしですぐ入れます') : t('だれでも一覧から見つけて「入りたい」を送れます。入れるのは、あなたが許可した人だけです'), () => createRoom(true)),
-      // イベントはまだ公開しない（2026-12-20、本人）。確認用のページだけに出す
-      ...(location.hostname.startsWith('rhre-web-preview.') ? [choice(t('イベント'), t('同じ曲でみんなが 1 人ずつ作り、あなたが見て回って、最後に全員で聴いて評価します（この端末だけに出ています）'), () => createEvent())] : []),
+      // イベントはまだ公開しない（2026-12-20、本人）。確認用のページと、手元で試すときだけに出す
+      ...(/^(rhre-web-preview\.|127\.0\.0\.1$|localhost$)/.test(location.hostname) ? [choice(t('イベント'), t('同じ曲でみんなが 1 人ずつ作り、あなたが見て回って、最後に全員で聴いて評価します（この端末だけに出ています）'), () => createEvent())] : []),
       back('choose'),
     );
     return;

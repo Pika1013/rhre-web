@@ -71,7 +71,9 @@ const EVENT_PEOPLE = 100; // イベントで作品を作れる数（それより
 const EVENT_KEEP_MS = 30 * 60_000; // イベントで全員いなくなってから消すまで
 const EVENT_GRACE_MS = 6_000; // 締め切りのあと、届くのが遅れた変更を受け取る時間
 const EVENT_TEXT = 80; // 評価のひとことの長さ
-const STALE_MS = 90_000; // 90 秒以上 ping が来ない人は、いないとみなす
+const STALE_MS = 90_000; // 90 秒以上 ping も何も来ない人は、いないとみなす（電池が切れた・急に閉じたなど、閉じたことがサーバーに届かないとき）
+const SWEEP_MS = 10_000; // いない人を探す間隔（だれかから何か届いたとき。これより短い間には探し直さない）
+const CHECK_MS = 60_000; // 人がいる間の見回り（いない人を探す）の間隔。だれも何も送らない部屋でも、いない人を外すため（v1.42.1）
 const EMPTY_KEEP_MS = 120_000; // 全員いなくなってから消すまで（電波が切れてつなぎ直す人のため）
 const REFRESH_MS = 10 * 60_000; // 人がいる間の見回り（一覧の出し直し・使われていない部屋を閉じる）の間隔
 const IDLE_MS = 2 * 60 * 60_000; // だれも何もしない時間がこれだけ続いたら、部屋を閉じる
@@ -309,6 +311,10 @@ export class Room extends DurableObject {
     this.st = env.ROOMSTORE_OFF === '1' ? this.safe : new RoomStore(this.safe, { flushMs: Number(env.FLUSH_MS) || 15_000 }); // ROOMSTORE_OFF：試すとき、前の書き方と比べる用
     this.sels = new Map(); // 番号 → 選んでいるブロック（休んでいる間に消えてもよい）
     this.pbs = new Map(); // 番号 → 再生している位置 { s, r, at }（再生している人だけ。休んでいる間に消えてもよい）
+    // 返事の無い人を探す時間（試すときだけ短くする。wrangler dev --var STALE_MS:… など）
+    this.staleMs = Number(env.STALE_MS) || STALE_MS;
+    this.sweepMs = Number(env.SWEEP_MS) || SWEEP_MS;
+    this.checkMs = Number(env.CHECK_MS) || CHECK_MS;
   }
 
   // メモリーだけで続けるとき：休むと中身が消えるので休ませない。ping を自分で受け取り（自動の返事をやめる）、
@@ -318,19 +324,38 @@ export class Room extends DurableObject {
     if (!this.safe.timer) this.safe.memAlarm(Date.now() + 120_000);
   }
 
-  // 今いる人（入りたいと待っている人は入れない。90 秒以上 ping の無い人は閉じる）
-  sockets(except) {
-    const now = Date.now();
+  // つながっている人（抜けた・入れ替わった人を除く。返事の無い人も入れる）
+  all(except) {
     const out = [];
     for (const ws of this.ctx.getWebSockets()) {
       if (ws === except) continue;
       const a = ws.deserializeAttachment();
-      if (!a?.id || a.replaced) continue;
-      const last = Math.max(this.ctx.getWebSocketAutoResponseTimestamp(ws)?.getTime() || 0, a.t || 0);
-      if (now - last > STALE_MS) { try { ws.close(1001, 'stale'); } catch (_) { /* もう閉じている */ } continue; }
+      if (!a?.id || a.replaced || a.gone) continue;
       out.push({ ws, a });
     }
     return out;
+  }
+  // 最後に ping か何かが届いてから STALE_MS より長い
+  stale(ws, a, now = Date.now()) {
+    return now - Math.max(this.ctx.getWebSocketAutoResponseTimestamp(ws)?.getTime() || 0, a.t || 0) > this.staleMs;
+  }
+  // 今いる人（入りたいと待っている人は入れない。90 秒以上 ping の無い人も入れない。その人は sweep で抜けたことにする）
+  sockets(except) {
+    const now = Date.now();
+    return this.all(except).filter((x) => !this.stale(x.ws, x.a, now));
+  }
+  // 返事の無い人を閉じて、抜けたことにする（v1.42.1）。電池が切れた・急に閉じたなどで、閉じたことがサーバーに届かない人が、
+  // 前は部屋にいるまま残っていた（ほかの人の一覧・人数・管理者が、その人のまま変わらなかった）
+  async sweep(force) {
+    const now = Date.now();
+    if (!force && now - (this.sweptAt || 0) < this.sweepMs) return 0;
+    this.sweptAt = now;
+    const gone = this.all().filter((x) => this.stale(x.ws, x.a, now));
+    for (const { ws } of gone) {
+      try { ws.close(1001, 'stale'); } catch (_) { /* もう閉じている */ }
+      await this.left(ws);
+    }
+    return gone.length;
   }
   members(except) { return this.sockets(except).filter((m) => !m.a.waiting); }
   waiters(except) { return this.sockets(except).filter((m) => m.a.waiting); }
@@ -369,19 +394,22 @@ export class Room extends DurableObject {
 
     const d = (url.searchParams.get('d') || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40);
     // 同じ端末の前のつながりが残っていたら閉じて、色と「部屋を作った人」を引き継ぐ
-    const prev = d && !create ? this.sockets(server).find((x) => x.a.d === d) : null;
+    // （返事が無くなっていても、まだ抜けたことにしていなければ引き継ぐ：少しほかのアプリにしていた人など）
+    const prev = d && !create ? this.all(server).find((x) => x.a.d === d) : null;
     if (prev) {
       prev.a.replaced = true;
       prev.ws.serializeAttachment(prev.a);
       this.send(prev.ws, { t: 'err', code: 'replaced' });
       try { prev.ws.close(4000, 'replaced'); } catch (_) { /* もう閉じている */ }
     }
+    await this.sweep(true); // 返事の無い人を抜けたことにしてから、数える
     const others = this.members(server);
     let meta = await this.st.get('meta');
     if (create) {
       if (meta && (others.length || this.waiters(server).length)) return fail('exists'); // 同じ合言葉の部屋がもうある（作る側が別の合言葉で作り直す）
       await this.st.deleteAll(); // 前の部屋の残り
       const lang = url.searchParams.get('lang') || '';
+      if (url.searchParams.get('event') === '1' && this.env.EVENTS !== '1') return fail('denied'); // イベントはまだ公開しない（確認用の部屋のサーバーだけ。wrangler.preview.toml の EVENTS）
       const isEvent = url.searchParams.get('event') === '1';
       const isPublic = isEvent || url.searchParams.get('public') === '1';
       this.works?.clear(); // 前の部屋の作品の残り
@@ -413,9 +441,10 @@ export class Room extends DurableObject {
       color: prev && !prev.a.waiting ? prev.a.color : -1,
       host: create || !!(prev && !prev.a.waiting && prev.a.host),
       t: Date.now(),
+      in: prev && !prev.a.waiting ? prev.a.in || Date.now() : Date.now(), // 入った時刻（管理者を引き継ぐ順。つなぎ直しても変えない）
     };
     this.touch();
-    await this.st.setAlarm(Date.now() + REFRESH_MS); // 人がいる間は消さない（一覧の出し直しだけ）
+    await this.st.setAlarm(Date.now() + this.checkMs); // 人がいる間は消さない（見回りと一覧の出し直しだけ）
     // 公開の部屋：部屋を作った人の返事を待つ（一度入れてもらった端末のつなぎ直し・読み込み直しと、だれもいないときは待たない）
     if (!create && meta.public && !meta.free && others.length && !(prev && !prev.a.waiting) && !(d && meta.admitted?.includes(d)) && !(d && d === meta.owner)) {
       a.waiting = true;
@@ -704,6 +733,7 @@ export class Room extends DurableObject {
     if (!a?.id || !m || typeof m !== 'object') return;
     a.t = Date.now();
     ws.serializeAttachment(a);
+    await this.sweep(); // 返事の無い人を抜けたことにする（10 秒に 1 回まで）
     if (a.waiting) return; // 返事待ちの人からは受け取らない
     const meta = await this.st.get('meta');
     if (!meta) return;
@@ -1087,7 +1117,10 @@ export class Room extends DurableObject {
 
   async left(ws) {
     const a = ws.deserializeAttachment();
-    if (a?.waiting || !a?.id || a.replaced) return; // 返事待ちの人・入れなかった人・入れ替わった前のつながりが抜けても、部屋は変わらない
+    if (!a?.id || a.replaced || a.gone) return; // 入れなかった人・入れ替わった前のつながり・もう抜けたことにした人
+    a.gone = true; // sweep で抜けたことにしたあと、閉じたことが届いても 2 回数えない
+    try { ws.serializeAttachment(a); } catch (_) { /* もう閉じている */ }
+    if (a.waiting) return; // 返事待ちの人が抜けても、部屋は変わらない
     this.sels.delete(a.id);
     this.pbs.delete(a.id);
     const meta = await this.st.get('meta');
@@ -1102,9 +1135,11 @@ export class Room extends DurableObject {
     }
     // 部屋を作った人が抜けたら、一番前からいる人に引き継ぐ（返事待ちの人は、新しい人に知らせる）
     if (!meta?.event && !rest.some((m) => m.a.host)) {
-      rest[0].a.host = true;
-      rest[0].ws.serializeAttachment(rest[0].a);
-      this.sendHostThings(rest[0].ws, meta);
+      // getWebSockets の並びは入った順とは限らないので、入った時刻で選ぶ（v1.42.1）
+      const next = rest.reduce((x, y) => ((y.a.in || 0) < (x.a.in || 0) ? y : x));
+      next.a.host = true;
+      next.ws.serializeAttachment(next.a);
+      this.sendHostThings(next.ws, meta);
     }
     // 抜けた人の許可待ちの画像は外す（その人しか持っていないので、見られない。つなぎ直したら、アプリがまた載せる）
     const im = await this.st.get('imgs');
@@ -1129,10 +1164,13 @@ export class Room extends DurableObject {
       await this.st.deleteAll();
       return;
     }
+    // 返事の無い人を抜けたことにする。それで全員いなくなったら、left が置いた時間まで待つ（つなぎ直す人のため）
+    if (await this.sweep(true) && !this.members().length) return;
     if (this.members().length) {
-      // 人がいる：一覧の情報を出し直して、また 10 分後に
-      await this.updateLobby(meta);
-      await this.st.setAlarm(Date.now() + REFRESH_MS);
+      // 人がいる：1 分ごとに見回る。一覧の情報は 10 分ごとに出し直す
+      const now = Date.now();
+      if (Math.floor(now / REFRESH_MS) !== Math.floor((now - this.checkMs) / REFRESH_MS)) await this.updateLobby(meta);
+      await this.st.setAlarm(now + this.checkMs);
       return;
     }
     if (meta?.public) await this.updateLobby({ ...meta, locked: true });

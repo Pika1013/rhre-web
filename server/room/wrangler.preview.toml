@@ -8,6 +8,7 @@ compatibility_date = "2025-10-01"
 
 [vars]
 EXTRA_ORIGINS = "https://rhre-web-preview.pika1013.workers.dev"
+EVENTS = "1" # イベントを作れる（本番の部屋のサーバーでは、まだ作れない）
 
 [[durable_objects.bindings]]
 name = "ROOM"

@@ -4,6 +4,30 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.42.1', date: '2026-12-23',
+    ja: [
+      "みんなで編集で、電池が切れた・急に閉じたなどで切れた人が、部屋に入ったまま残ることがあったのを直しました。返事のない人は 1〜2 分で部屋から外れます。その人が管理者だったときは、いちばん前から部屋にいる人が管理者になります。",
+    ],
+    en: [
+      "In Edit together, people whose connection ended suddenly (battery died, device closed, etc.) sometimes stayed in the room. They now leave the room within 1–2 minutes. If they were the host, the person who has been in the room the longest becomes the host.",
+    ],
+    'zh-Hant': [
+      "在「一起編輯」中，因為沒電或突然關閉等原因斷線的人，有時會一直留在房間裡。現在沒有回應的人會在 1～2 分鐘內離開房間。如果那個人是房主，會由在房間裡最久的人成為房主。",
+    ],
+    ko: [
+      "함께 편집에서 배터리가 나가거나 갑자기 닫는 등으로 연결이 끊긴 사람이 방에 계속 남아 있는 경우가 있었어요. 이제 응답이 없는 사람은 1~2분 안에 방에서 나가요. 그 사람이 방장이었다면 방에 가장 오래 있던 사람이 방장이 돼요.",
+    ],
+    es: [
+      "En Editar juntos, a veces se quedaba en la sala alguien cuya conexión se cortó de golpe (se quedó sin batería, cerró el dispositivo, etc.). Ahora sale de la sala en 1 o 2 minutos. Si era el anfitrión, pasa a serlo la persona que lleva más tiempo en la sala.",
+    ],
+    fr: [
+      "Dans Éditer ensemble, une personne dont la connexion s'était coupée d'un coup (batterie vide, appareil fermé, etc.) restait parfois dans le salon. Elle quitte maintenant le salon en 1 à 2 minutes. Si c'était l'hôte, la personne présente depuis le plus longtemps devient l'hôte.",
+    ],
+    de: [
+      "In Gemeinsam bearbeiten blieben Leute, deren Verbindung plötzlich abbrach (Akku leer, Gerät zugeklappt usw.), manchmal im Raum. Jetzt verlassen sie den Raum nach 1–2 Minuten. Waren sie Gastgeber, wird die Person Gastgeber, die am längsten im Raum ist.",
+    ],
+  },
+  {
     v: '1.42.0', date: '2026-12-20',
     ja: [
       "iPad でチャットを打つとき、画面全体を上げないようにしました。チャットの箱だけが、キーボードのすぐ上に来ます。",
