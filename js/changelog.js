@@ -4,6 +4,37 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.43.2', date: '2026-12-24',
+    ja: [
+      "パターンを分解したら、選んでいるものがすべて外れるようにしました（「複数選択」もオフになります）。",
+      "「音楽を選ぶ」で追加した曲が、一覧のいちばん上に入るようにしました。",
+    ],
+    en: [
+      "Splitting a pattern now deselects everything (Multi-select turns off too).",
+      "Songs added in Choose music now go to the top of the list.",
+    ],
+    "zh-Hant": [
+      "拆分樣式後，現在會取消所有選取（「多選」也會關閉）。",
+      "在「選擇音樂」新增的歌曲，現在會加到清單的最上面。",
+    ],
+    ko: [
+      "패턴을 나누면 선택한 것이 모두 해제되게 했어요('여러 개 선택'도 꺼져요).",
+      "'음악 선택'에서 추가한 곡이 목록 맨 위에 들어가게 했어요.",
+    ],
+    es: [
+      "Al dividir un patrón ahora se quita toda la selección (la Selección múltiple también se desactiva).",
+      "Las canciones añadidas en Elegir música ahora aparecen al principio de la lista.",
+    ],
+    fr: [
+      "Diviser un motif désélectionne maintenant tout (la Sélection multiple se désactive aussi).",
+      "Les morceaux ajoutés dans Choisir la musique apparaissent maintenant en haut de la liste.",
+    ],
+    de: [
+      "Beim Aufteilen eines Musters wird jetzt die gesamte Auswahl aufgehoben (auch die Mehrfachauswahl wird ausgeschaltet).",
+      "In „Musik wählen“ hinzugefügte Songs landen jetzt ganz oben in der Liste.",
+    ],
+  },
+  {
     v: '1.43.1', date: '2026-12-24',
     ja: [
       "みんなで編集のチャットの翻訳で、ゲーム名を正しい名前で訳すようにしました（例：Karate Man → カラテ家）。日本語へは日本語の名前、ほかの言語へは英語の名前になります。",

@@ -9,7 +9,7 @@ import { PLAYALONG_GAME_ID, PlayalongJudge, WINDOW } from './playalong.js?v=4';
 import { openCalibration } from './calib.js?v=22';
 import { openTapBeats, alignLabel } from './tapbeats.js?v=20';
 import { canRenderFast, canRecord, renderVideoFast, recordVideoRealtime, makeVideoPreview } from './video.js?v=12';
-import { CHANGELOG } from './changelog.js?v=109';
+import { CHANGELOG } from './changelog.js?v=111';
 import { GAME_NAMES_JA } from './gamenames.js?v=2';
 import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=16';
 import { SongShare, songHash, canShareSongs } from './songshare.js?v=9';
@@ -20,7 +20,7 @@ import { DISPLAY_GAME_ID, DISPLAY_TYPE, DISPLAY_KEY, displayOf } from './gamedis
 // みんなで編集のリンク（?room=合言葉）で開いたときの合言葉。iPhone の「ホーム画面に追加」の案内にも出す
 const LINK_ROOM = (() => { const c = cleanRoomCode(new URLSearchParams(location.search).get('room')); return isRoomCode(c) ? c : ''; })();
 
-const VERSION = '1.43.1';
+const VERSION = '1.43.2';
 const t2 = t; // ループの変数名 t と重ならないように
 const CUSTOM_GAME_ID = 'custom_web';
 // チャットを別のウィンドウに出している間（chatPip）は、そのウィンドウの中の要素も探す
@@ -1061,9 +1061,11 @@ function splitSelection() {
   }
   // 子どうしの重なりは RHRE でも起きうるので、外のブロックとの重なりだけ確かめる
   if (!edit(() => { remix.entities = remix.entities.filter((x) => x !== e); remix.entities.push(...kids); })) return;
+  // 分けたら、選んでいるものをすべて外す（「複数選択」もオフ。本人の希望。v1.43.2）
   view.selection.clear();
-  for (const k of kids) view.selection.add(k);
-  multiSelect = kids.length > 1 || multiSelect;
+  view.tempoSel.clear();
+  multiSelect = false;
+  view.dirty = true;
   updateCtxbar();
   setStatus(t('{n} 個に分けました', { n: kids.length }));
 }
@@ -5334,20 +5336,20 @@ function renderSongList() {
 }
 async function addSongFiles(files) {
   await songMeta();
-  let added = 0;
+  const fresh = []; // 追加した曲は一覧のいちばん上に（選んだ順のまま。v1.43.2）
   for (const f of files) {
     try {
       const bytes = new Uint8Array(await f.arrayBuffer());
       const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
       const p = parseSongName(f.name);
       await store.set(`song:${id}`, bytes);
-      songs.meta.push({ id, file: f.name, ja: p.ja, en: p.en, bpm: p.bpm });
-      added++;
+      fresh.push({ id, file: f.name, ja: p.ja, en: p.en, bpm: p.bpm });
     } catch (_) { /* 読めないファイルは飛ばす */ }
   }
+  songs.meta.unshift(...fresh);
   saveSongMeta();
   renderSongList();
-  if (added) setStatus(t('{n} 曲を追加しました', { n: added }));
+  if (fresh.length) { $('songList').scrollTop = 0; setStatus(t('{n} 曲を追加しました', { n: fresh.length })); }
 }
 function stopSongPreview() {
   try { songs.pvSrc?.stop(); } catch (_) { /* 済み */ }
