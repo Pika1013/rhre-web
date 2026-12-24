@@ -639,17 +639,22 @@ const EN = {
   "抜けても、作品は主催者に残ります。もう一度入ると、続きから作れます。": "The organizer keeps your remix. Join again to continue where you left off.",
   "抜ける": "Leave",
   "{name}をイベントから外しますか？この端末からは、もう入れなくなります。": "Remove {name} from the event? They won't be able to join again from that device.",
+  // チャットの翻訳（v1.43.0）
+  "機械翻訳": "Machine-translated",
+  "今日はもう訳せません": "No more translations today",
+  "日本語に翻訳": "Translate to English",
+  "原文を表示": "Show original",
 };
 
 // 画面の言語。v は js/lang/ の訳を直したら上げる（古い訳を保存したままにしないため）
 export const LANGS = [
   { code: 'ja', name: '日本語' },
   { code: 'en', name: 'English' },
-  { code: 'zh-Hant', name: '繁體中文', v: 56 },
-  { code: 'ko', name: '한국어', v: 56 },
-  { code: 'es', name: 'Español', v: 56 },
-  { code: 'fr', name: 'Français', v: 56 },
-  { code: 'de', name: 'Deutsch', v: 56 },
+  { code: 'zh-Hant', name: '繁體中文', v: 59 },
+  { code: 'ko', name: '한국어', v: 59 },
+  { code: 'es', name: 'Español', v: 59 },
+  { code: 'fr', name: 'Français', v: 59 },
+  { code: 'de', name: 'Deutsch', v: 59 },
 ];
 const CODES = LANGS.map((l) => l.code);
 export const validLang = (l) => (CODES.includes(l) ? l : null);

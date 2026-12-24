@@ -4,6 +4,37 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.43.0', date: '2026-12-24',
+    ja: [
+      "みんなで編集のチャットを訳せるようにしました。ほかの言語の人が部屋にいると、チャットの「チャット」の横に「日本語に翻訳」が出ます。押すと、ほかの言語のメッセージが斜めの文字で日本語になります（「原文を表示」で元に戻ります）。ほかの言語の人ばかりの部屋に入ったときは、はじめから訳します。訳すのは部屋のサーバー（Cloudflare）の AI です。",
+      "部屋に入っている間に画面の言語を変えると、下の部屋の帯が前の言語のままだったのを直しました。",
+    ],
+    en: [
+      "You can now translate the Edit together chat. When someone in the room uses another language, \"Translate to English\" appears next to \"Chat\". Press it and messages in other languages are shown in English in italics (\"Show original\" switches back). If you join a room where everyone uses another language, it translates from the start. Translation is done by AI on the room server (Cloudflare).",
+      "Fixed the room bar at the bottom staying in the old language when you changed the display language while in a room.",
+    ],
+    "zh-Hant": [
+      "「一起編輯」的聊天現在可以翻譯了。房間裡有使用其他語言的人時，聊天的「聊天」旁邊會出現「翻譯成中文」。按下後，其他語言的訊息會以斜體文字顯示為中文（按「顯示原文」可以回到原文）。進入全是其他語言的人的房間時，會從一開始就翻譯。翻譯由房間伺服器（Cloudflare）的 AI 進行。",
+      "修正了在房間裡變更畫面語言時，下方的房間列仍是原本語言的問題。",
+    ],
+    ko: [
+      "함께 편집 채팅을 번역할 수 있게 됐어요. 방에 다른 언어를 쓰는 사람이 있으면 채팅의 ‘채팅’ 옆에 ‘한국어로 번역’이 나와요. 누르면 다른 언어 메시지가 한국어로 기울여서 보여요(‘원문 보기’로 되돌릴 수 있어요). 다른 언어를 쓰는 사람만 있는 방에 들어가면 처음부터 번역해요. 번역은 방 서버(Cloudflare)의 AI가 해요.",
+      "방에 있는 동안 화면 언어를 바꾸면 아래의 방 표시줄이 이전 언어로 남아 있던 문제를 고쳤어요.",
+    ],
+    es: [
+      "Ahora se puede traducir el chat de Editar juntos. Cuando alguien de la sala usa otro idioma, aparece «Traducir al español» junto a «Chat». Al pulsarlo, los mensajes en otros idiomas se muestran en español en cursiva («Ver original» vuelve al texto original). Si entras en una sala donde todos usan otro idioma, se traduce desde el principio. La traducción la hace la IA del servidor de la sala (Cloudflare).",
+      "Se corrigió que la barra de la sala, abajo, se quedara en el idioma anterior al cambiar el idioma de la pantalla dentro de una sala.",
+    ],
+    fr: [
+      "Le chat d'Éditer ensemble peut maintenant être traduit. Quand quelqu'un dans le salon utilise une autre langue, « Traduire en français » apparaît à côté de « Chat ». Appuyez dessus et les messages dans d'autres langues s'affichent en français en italique (« Voir l'original » revient au texte d'origine). Si vous rejoignez un salon où tout le monde utilise une autre langue, la traduction est active dès le début. C'est l'IA du serveur du salon (Cloudflare) qui traduit.",
+      "Correction : la barre du salon, en bas, restait dans l'ancienne langue quand on changeait la langue de l'écran dans un salon.",
+    ],
+    de: [
+      "Der Chat von Gemeinsam bearbeiten lässt sich jetzt übersetzen. Wenn jemand im Raum eine andere Sprache nutzt, erscheint neben „Chat“ „Auf Deutsch übersetzen“. Tippst du darauf, werden Nachrichten in anderen Sprachen kursiv auf Deutsch angezeigt („Original anzeigen“ schaltet zurück). Betrittst du einen Raum, in dem alle eine andere Sprache nutzen, wird von Anfang an übersetzt. Übersetzt wird von der KI des Raumservers (Cloudflare).",
+      "Behoben: Die Raumleiste unten blieb in der alten Sprache, wenn du die Anzeigesprache in einem Raum geändert hast.",
+    ],
+  },
+  {
     v: '1.42.1', date: '2026-12-23',
     ja: [
       "みんなで編集で、電池が切れた・急に閉じたなどで切れた人が、部屋に入ったまま残ることがあったのを直しました。返事のない人は 1〜2 分で部屋から外れます。その人が管理者だったときは、いちばん前から部屋にいる人が管理者になります。",

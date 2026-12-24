@@ -871,6 +871,13 @@
   #roomChatLog .room-dot { width: 7px; height: 7px; margin-right: 3px; vertical-align: 0; }
   #roomChatLog b { margin-right: 5px; opacity: 0.8; }
   #roomChatLog .rc-empty { opacity: 0.55; }
+  /* チャットの翻訳（v1.43.0）：見出しの「日本語に翻訳」／「原文を表示」（灰色・下線・斜め）と、訳した文（少し斜め。色は普通の文と同じ） */
+  #roomChatNote[hidden] { display: none; }
+  #roomChatTr { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 0 0 0 5px; padding: 3px 2px; border: 0; background: none; color: #9a9a9a; font: inherit; font-size: 10px; font-style: italic; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  #roomChatTr[hidden], #roomChat.collapsed #roomChatTr { display: none; }
+  @media (hover: hover) { #roomChatTr:hover { color: #cfcfcf; } }
+  #roomChat.in-pip #roomChatTr { font-size: 12px; cursor: pointer; }
+  #roomChatLog .rc-tx .sl { display: inline-block; max-width: 100%; transform: skewX(-7deg); } /* 文字ごとに 7° 傾ける（js/translate.js の slantInto） */
   #roomChatInput {
     display: block; width: calc(100% - 10px); height: 24px; margin: 0 5px 5px; padding: 0 7px; box-sizing: border-box;
     border-radius: 5px; border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(0, 0, 0, 0.4); color: #fff; font: inherit; font-size: 12px;
@@ -1449,6 +1456,7 @@
       <div id="roomChatGrip" role="separator" aria-orientation="horizontal" aria-label="チャットの高さ" title="ドラッグで高さを変える（ダブルタップで元に戻す）"><span></span></div>
       <div id="roomChatHead">
         <button id="roomChatToggle" type="button" aria-expanded="true" aria-controls="roomChatBody"><span>チャット</span><span id="roomChatNote">常識の範囲内で！</span><span id="roomChatUnread" hidden></span></button>
+        <button id="roomChatTr" type="button" hidden></button>
         <button id="roomChatPop" type="button" title="チャットを別のウィンドウに出す" aria-label="チャットを別のウィンドウに出す" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-8 8M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></button>
         <svg class="rc-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
       </div>
@@ -2144,6 +2152,7 @@
       <li>「部屋を巻き戻す」：部屋の中身は、編集があると 3 分ごとに部屋のサーバーに取っておかれます（新しい 5 個まで）。管理者は、その中から選んで、部屋の中身を全員の分戻せます。戻す前の中身も取っておくので、またあとで戻せます</li>
       <li>開く・サンプル・新規作成（部屋のリミックスが全員の分入れ替わります）、部屋の曲を決める、トラックの数・上下反転は、管理者だけができます。ほかの人が押すと、管理者に許可をお願いできます</li>
       <li>チャット：部屋に入っている間、編集画面の右下に出ます。部屋の人どうしで短いメッセージを送り合えます（120 文字まで、10 秒に 5 回まで）。「チャット」を押すと畳んだり開いたりできます。上の端のつまみを上下にドラッグすると、高さを変えられます（ダブルタップで元に戻ります）。部屋にいる人にだけ見え、部屋がなくなると消えます。パソコンの Chrome・Edge・Brave など（Chromium を使ったブラウザ）では、「常識の範囲内で！」の右のボタンで、チャットを別の小さなウィンドウに出せます（ほかのウィンドウより上に出ます。閉じると元の場所に戻ります）。管理者には、そのウィンドウの上にも許可を待っているもの（入りたい人・お願い・画像）が出て、届くと音が鳴ります（画像は元の画面の「見る」で確かめます）</li>
+      <li>チャットの翻訳：ほかの言語の人が部屋にいるときは、チャットの「チャット」の横に「日本語に翻訳」が出ます（画面の言語で変わります）。押すと、ほかの言語のメッセージを画面の言語に訳して、斜めの文字で出します。「原文を表示」を押すと元の文に戻ります。ほかの言語の人ばかりの部屋に入ったときは、はじめから訳します。訳すのは部屋のサーバー（Cloudflare）の AI で、チャットの文をほかの会社には送りません。1 日に訳せる数には上限があります。機械翻訳なので、まちがえることがあります</li>
       <li>全員が抜けると 2 分で、だれも何もしない時間が 2 時間続くと、部屋はなくなります</li>
       <li>チャットやみんなで編集でのやりとりは、使う人どうしの自己責任でお願いします。作者はチャットの中身を見ておらず、やりとりで起きたトラブルの責任は負えません。名前・住所・連絡先など、自分のことが分かる情報は書かないでください。困った人がいたら、部屋を抜けるか、管理者が外してください。</li>
     </ul>
@@ -2222,6 +2231,7 @@
       <li>"Make host" in "People in the room" hands the host role to someone else. When the host leaves, the person who has been there longest becomes the host, and when the person who made the room (or the person it was handed to) comes back, they become the host again.</li>
       <li>"Rewind the room": while people edit, the room is saved on the room server every 3 minutes (the newest 5 are kept). The host can pick one and take the room back to it for everyone. What it was before is saved too, so you can go back again later.</li>
       <li>Chat: while you are in a room, it appears at the bottom right of the editor. People in the room can send each other short messages (up to 120 characters, 5 every 10 seconds). Tap "Chat" to fold or open it. Drag the grip on its top edge up or down to change its height (double-tap to reset). Only people in the room see them, and they disappear with the room. In Chrome, Edge, Brave and other Chromium-based browsers on a computer, the button to the right of "Use common sense!" opens the chat in a small separate window (it stays on top of other windows; close it to put the chat back). If you are the host, things waiting for your OK (people who want to join, requests, images) also show at the top of that window, with a chime when one arrives (check images with "View" on the main screen).</li>
+      <li>Chat translation: when someone in the room uses another language, "Translate to English" appears next to "Chat" (it follows your display language). Press it to translate messages in other languages into your language, shown in italics. Press "Show original" to go back to the original text. If you join a room where everyone uses another language, it translates from the start. It's translated by AI on the room server (Cloudflare), and chat messages are not sent to any other company. There's a daily limit on translations. It's machine translation, so it can make mistakes</li>
       <li>Open, open sample and new (these replace the room's remix for everyone), choosing the room's song, the number of tracks and flipping tracks can only be done by the host. If someone else tries, they can ask the host for permission.</li>
       <li>A room disappears 2 minutes after everyone leaves, or after 2 hours with no activity.</li>
       <li>Chat and everything else in &quot;Edit together&quot; are at your own risk between users. The author doesn't see chat messages and can't take responsibility for trouble between users. Don't write anything that identifies you, such as your name, address or contact details. If someone causes trouble, leave the room or have the host remove them.</li>
@@ -2247,7 +2257,7 @@
 <input type="file" id="customInput" accept="audio/*,.mp3,.ogg,.wav,.m4a,.aac,.flac" multiple hidden>
 <input type="file" id="customZipInput" accept=".zip,application/zip" multiple hidden>
 <input type="file" id="customDirInput" webkitdirectory hidden>
-<script type="module" src="js/app.js?v=214"></script>
+<script type="module" src="js/app.js?v=219"></script>
 <!-- アクセス数（GoatCounter：Cookie なし・個人を特定する情報は集めない）。
      更新したときの ?u=… などで別のページに分かれないように、ページ名は場所だけにする -->
 <script>window.goatcounter = { path: function () { return location.pathname || '/'; } };</script>

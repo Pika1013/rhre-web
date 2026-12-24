@@ -10,6 +10,10 @@ compatibility_date = "2025-10-01"
 EXTRA_ORIGINS = "https://rhre-web-preview.pika1013.workers.dev"
 EVENTS = "1" # イベントを作れる（本番の部屋のサーバーでは、まだ作れない）
 
+# チャットの翻訳（v1.43.0）：Cloudflare の AI（Workers AI）。無料の枠（1 日 1 万 neurons）の中で使う
+[ai]
+binding = "AI"
+
 [[durable_objects.bindings]]
 name = "ROOM"
 class_name = "Room"

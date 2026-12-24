@@ -1046,6 +1046,11 @@ export default {
     "A short comment (up to 80 characters)": "Un comentario breve (hasta 80 caracteres)",
     "Press \"Announce\" to show it big on everyone's screen.": "Pulsa «Anunciar» para que salga en grande en la pantalla de todos.",
     "Announce": "Anunciar",
+    // チャットの翻訳（v1.43.0）
+    "Machine-translated": "Traducción automática",
+    "No more translations today": "No se puede traducir más hoy",
+    "Translate to English": "Traducir al español",
+    "Show original": "Ver original",
   },
   ja: {"軽め":"Suave"},
   help: `
@@ -1115,6 +1120,7 @@ export default {
   <li>Con «Hacer anfitrión» en la lista de personas de la sala, pasas el papel de anfitrión a otra persona. Si el anfitrión sale, pasa a serlo quien lleva más tiempo; y cuando vuelve quien creó la sala (o a quien se le pasó), vuelve a ser el anfitrión.</li>
   <li>«Rebobinar la sala»: mientras se edita, el servidor guarda la sala cada 3 minutos (se guardan las 5 más nuevas). El anfitrión puede elegir una y volver la sala a ese momento para todos. Lo que había antes también se guarda, así que se puede volver otra vez más tarde.</li>
   <li>Chat: mientras estás en una sala, aparece abajo a la derecha del editor. Las personas de la sala pueden enviarse mensajes cortos (hasta 120 caracteres, 5 cada 10 segundos). Toca «Chat» para plegarlo o abrirlo. Arrastra hacia arriba o abajo el tirador del borde superior para cambiar la altura (doble toque para restablecerla). Solo los ven las personas de la sala y desaparecen con la sala. En Chrome, Edge, Brave y otros navegadores basados en Chromium en el ordenador, el botón a la derecha de «¡Con sentido común!» abre el chat en una pequeña ventana aparte (queda encima de las demás ventanas; ciérrala para devolver el chat a su sitio). Si eres el anfitrión, lo que espera tu permiso (quien quiere entrar, peticiones, imágenes) también aparece arriba de esa ventana, con un sonido cuando llega (las imágenes se revisan con «Ver» en la pantalla principal).</li>
+  <li>Traducción del chat: cuando alguien de la sala usa otro idioma, aparece «Traducir al español» junto a «Chat» (según el idioma de la pantalla). Al pulsarlo, los mensajes en otros idiomas se traducen al idioma de la pantalla y se muestran en cursiva. Pulsa «Ver original» para volver al texto original. Si entras en una sala donde todos usan otro idioma, se traduce desde el principio. Lo traduce la IA del servidor de la sala (Cloudflare) y los mensajes del chat no se envían a ninguna otra empresa. Hay un límite diario de traducciones. Es traducción automática, así que puede equivocarse</li>
   <li>Abrir, abrir el ejemplo y nuevo (reemplazan el remix de la sala para todos), elegir la canción de la sala, el número de pistas e invertir pistas solo los puede hacer el anfitrión. Si otra persona lo intenta, puede pedirle permiso al anfitrión.</li>
   <li>Una sala desaparece 2 minutos después de que todos salgan, o tras 2 horas sin actividad.</li>
   <li>El chat y todo lo demás en "Editar juntos" es responsabilidad de cada usuario. El autor no ve los mensajes del chat y no puede hacerse responsable de los problemas entre usuarios. No escribas nada que te identifique, como tu nombre, dirección o datos de contacto. Si alguien causa problemas, sal de la sala o pide al anfitrión que lo saque.</li>

@@ -2,24 +2,25 @@ import { loadRemix, loadRemixJSON, emptyRemixJSON, cleanName, isMulti, DEFAULT_D
 import { analyzeTempo, tempoPlan, placeExactPlan, placeFromPosition, planStart } from './tempo.js?v=6';
 import { AudioEngine, Player, Previewer, renderWav, renderMix, mixEndSec, detectOnset, rhreMusicLeadIn, stretchedBuffer } from './audio.js?v=31';
 import { customRegistry, gameFromJSON, parseLenientJSON } from './db.js?v=13';
-import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=103';
+import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=106';
 import { EditorView, fmtTime, LABELS, applyTheme, FONT, setCanvasFont, loadIcon, TEX_SIZE_KEY, texSizeOf } from './view.js?v=55';
 import { makeZip, readZip } from './zip.js?v=6';
 import { PLAYALONG_GAME_ID, PlayalongJudge, WINDOW } from './playalong.js?v=4';
-import { openCalibration } from './calib.js?v=19';
-import { openTapBeats, alignLabel } from './tapbeats.js?v=17';
+import { openCalibration } from './calib.js?v=22';
+import { openTapBeats, alignLabel } from './tapbeats.js?v=20';
 import { canRenderFast, canRecord, renderVideoFast, recordVideoRealtime, makeVideoPreview } from './video.js?v=12';
-import { CHANGELOG } from './changelog.js?v=105';
+import { CHANGELOG } from './changelog.js?v=108';
 import { GAME_NAMES_JA } from './gamenames.js?v=2';
-import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=14';
+import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=16';
 import { SongShare, songHash, canShareSongs } from './songshare.js?v=9';
 import { extractMp4Audio } from './mp4audio.js?v=1';
+import { guessLang, slantInto } from './translate.js?v=4';
 import { DISPLAY_GAME_ID, DISPLAY_TYPE, DISPLAY_KEY, displayOf } from './gamedisplay.js?v=1';
 
 // みんなで編集のリンク（?room=合言葉）で開いたときの合言葉。iPhone の「ホーム画面に追加」の案内にも出す
 const LINK_ROOM = (() => { const c = cleanRoomCode(new URLSearchParams(location.search).get('room')); return isRoomCode(c) ? c : ''; })();
 
-const VERSION = '1.42.1';
+const VERSION = '1.43.0';
 const t2 = t; // ループの変数名 t と重ならないように
 const CUSTOM_GAME_ID = 'custom_web';
 // チャットを別のウィンドウに出している間（chatPip）は、そのウィンドウの中の要素も探す
@@ -6533,6 +6534,12 @@ function refreshLanguage() {
   if (!$('featureTip').hidden) showFeatureTip();
   renderGate();
   if (newsSince) $('newsText').textContent = t('アップデートしました！（v{v}）', { v: VERSION });
+  // 部屋の帯（「部屋 … 人」）とチャット（「訳す」は画面の言語で変わる）も、新しい言語で描き直す（v1.43.0）
+  if (room.client) {
+    room.client.setLang(getLang()); // 部屋のほかの人に、画面の言語を伝える（チャットの翻訳）
+    renderRoomUi();
+    if (room.active) { renderRoomChat(); if (chatTrOn) chatTrQueueAll(); }
+  }
   if (!remix) return;
   buildCustomGame();
   renderGrid();
@@ -7372,11 +7379,15 @@ const roomHandlers = {
       room.unread++;
       renderRoomChatHead();
     }
+    chatTrQueue(m); // 訳しているときは、届いたメッセージも訳す（v1.43.0）
+    if (!chatTrOn && chatTrInfo(m)) renderRoomChatHead(); // ほかの言語のメッセージが来たら「日本語に翻訳」を出す
   },
+  tr(m) { chatTrGot(m); },
   chatlog(list) {
     room.chat = [];
     for (const m of list) roomChatAdd(m, true);
     renderRoomChat();
+    if (chatTrOn) chatTrQueueAll();
   },
   chatslow() { toast(t('ゆっくり送ってください（10 秒に 5 回まで）'), 2500, 'info'); },
   state(m) {
@@ -7431,6 +7442,8 @@ const roomHandlers = {
     const hostBefore = room.members.find((m) => m.host)?.id;
     room.members = list;
     room.you = list.find((m) => m.id === room.you?.id) || room.you;
+    chatTrDecide(); // 入ったとき、はじめから訳すか（v1.43.0）
+    renderRoomChatHead();
     if (room.active && !room.reconnecting && !(room.ev && !(room.you?.host && room.ev.phase === 'wait'))) { // イベントは人が多いので、始まる前の主催者にだけ
       // 同じ人がつなぎ直して入れ替わっただけ（同じ色・同じ名前）のときは知らせない
       const joined = list.filter((m) => !before.has(m.id) && m.id !== room.you?.id);
@@ -7476,6 +7489,10 @@ const roomHandlers = {
 
 function connectRoom(code, create, event = false) {
   room.client?.leave();
+  // チャットの翻訳は部屋ごとに決め直す（v1.43.0）
+  chatTrOn = false;
+  chatTrDecided = false;
+  trQueue.length = 0;
   room.code = code;
   room.state = null;
   room.client = new RoomClient(ROOM_URL, roomHandlers);
@@ -7579,6 +7596,7 @@ function roomStarted() {
   redoStack.length = 0;
   room.lastSel = '';
   try { sessionStorage.setItem('rhre-room', room.code); } catch (_) { /* 使えない */ }
+  chatTrDecide(); // 一覧が先に届いていたとき（v1.43.0）
   roomUpdatePeers();
   updateButtons();
   renderRoomUi();
@@ -7696,6 +7714,11 @@ function renderRoomChatHead() {
   const open = chatShown();
   $('roomChat').classList.toggle('collapsed', !open);
   $('roomChatToggle').setAttribute('aria-expanded', String(open));
+  // ほかの言語の人がいるときは「常識の範囲内で！」の代わりに「日本語に翻訳」／「原文を表示」（v1.43.0）
+  const tr = chatTrOn || chatTrNeeded();
+  $('roomChatNote').hidden = tr;
+  $('roomChatTr').hidden = !tr;
+  $('roomChatTr').textContent = chatTrOn ? t('原文を表示') : t('日本語に翻訳');
   const u = $('roomChatUnread');
   u.hidden = open || !room.unread;
   u.textContent = room.unread > 99 ? '99+' : String(room.unread);
@@ -7725,10 +7748,125 @@ function renderRoomChat() {
     who.textContent = m.nick || t('名前なし');
     const text = document.createElement('span');
     text.textContent = m.text;
+    chatTrText(m, text);
     row.append(time, dot, who, text);
     log.appendChild(row);
   }
   if (atBottom) log.scrollTop = log.scrollHeight;
+}
+
+// チャットの翻訳（v1.43.0）：ほかの言語の人がいる部屋では、チャットの見出しの「常識の範囲内で！」の代わりに「日本語に翻訳」（画面の言語）を出す。
+// 押すと、ほかの言語のメッセージを部屋のサーバーに頼んで（tr。Cloudflare の AI）、訳した文を少し斜めの文字で出す（色は普通の文と同じ）。もう一度押す（「原文を表示」）と元の文に戻る。
+// ほかの言語の人ばかりの部屋に入ったときは、はじめから訳す。同じ文の訳は部屋のサーバーが使い回す
+const chatTr = new Map(); // `${訳す先}|${文}` → { s: 'run' | 'done' | 'err', out, timer }
+let chatTrOn = false; // 訳す（今の部屋の間）
+let chatTrDecided = false; // 入ったとき、はじめから訳すかを決めたか
+let chatTrQuota = false; // 今日の無料の枠を使い切った
+const TR_WAIT_MS = 20_000; // これだけ返事がなければ、訳せなかったことにする（元の文のまま）
+const TR_PER_MIN = 35; // 1 分に頼む数（サーバーは 40 まで）
+const trQueue = []; // 頼む順（あとに入れたものから）
+const trSentAt = [];
+let trInflight = 0;
+let trPumpTimer = 0;
+// 訳すメッセージか（ほかの人の、画面と別の言語の文）
+function chatTrInfo(m) {
+  if (!m?.text || m.id === room.you?.id) return null;
+  const to = getLang();
+  const from = guessLang(m.text);
+  if (!from || from === to) return null;
+  return { from, to, key: `${to}|${m.text}` };
+}
+// ほかの言語の人がいるか（画面の言語を送ってくる人と、ほかの言語のメッセージで見る）
+function chatTrNeeded() {
+  const me = getLang();
+  if (room.members.some((x) => x.id !== room.you?.id && x.ul && x.ul !== me)) return true;
+  return room.chat.some((m) => chatTrInfo(m));
+}
+// 入ったとき：ほかの人がみんな別の言語なら、はじめから訳す
+function chatTrDecide() {
+  if (chatTrDecided || !room.active || !room.you?.id) return;
+  if (!room.members.some((x) => x.id === room.you.id)) return; // この部屋の一覧がまだ届いていない
+  chatTrDecided = true;
+  const me = getLang();
+  const others = room.members.filter((x) => x.id !== room.you.id);
+  const known = others.map((x) => x.ul).filter(Boolean);
+  let on = false;
+  if (known.length) on = known.every((l) => l !== me);
+  else {
+    const said = room.chat.filter((m) => m.id !== room.you.id && guessLang(m.text));
+    on = said.length > 0 && said.every((m) => chatTrInfo(m));
+  }
+  if (on) setChatTr(true);
+}
+function setChatTr(on) {
+  chatTrOn = on;
+  if (on) chatTrQueueAll();
+  else trQueue.length = 0;
+  renderRoomChat();
+}
+function chatTrQueue(m) {
+  if (!chatTrOn || chatTrQuota) return;
+  const info = chatTrInfo(m);
+  if (!info || chatTr.has(info.key) || trQueue.some((x) => x.text === m.text)) return;
+  trQueue.push(m);
+  trPump();
+}
+function chatTrQueueAll() {
+  for (const m of room.chat.slice(-30)) chatTrQueue(m);
+}
+function trPump() {
+  if (!room.client) return;
+  const now = Date.now();
+  while (trSentAt.length && now - trSentAt[0] >= 60_000) trSentAt.shift();
+  while (trQueue.length && trInflight < 3 && trSentAt.length < TR_PER_MIN && chatTrOn && !chatTrQuota) {
+    const m = trQueue.pop(); // 新しいメッセージから
+    const info = chatTrInfo(m);
+    if (!info || chatTr.has(info.key)) continue;
+    if (!room.client.send({ t: 'tr', text: m.text, to: info.to })) { trQueue.push(m); break; }
+    trInflight++;
+    trSentAt.push(now);
+    const st = { s: 'run' };
+    st.timer = setTimeout(() => {
+      if (chatTr.get(info.key) !== st) return;
+      trInflight = Math.max(0, trInflight - 1);
+      chatTr.set(info.key, { s: 'err' });
+      trPump();
+    }, TR_WAIT_MS);
+    chatTr.set(info.key, st);
+  }
+  if (trQueue.length && chatTrOn && !chatTrQuota && !trPumpTimer) trPumpTimer = setTimeout(() => { trPumpTimer = 0; trPump(); }, 2000);
+}
+// 部屋のサーバーからの訳（頼んだ人にだけ届く）
+function chatTrGot(m) {
+  if (typeof m?.text !== 'string' || typeof m.to !== 'string') return;
+  const key = `${m.to}|${m.text}`;
+  const st = chatTr.get(key);
+  if (st?.s === 'run') { clearTimeout(st.timer); trInflight = Math.max(0, trInflight - 1); }
+  if (typeof m.out === 'string' && m.out) chatTr.set(key, { s: 'done', out: m.out });
+  else if (m.err === 'slow') { // 頼みすぎ：少し待ってもう一度
+    chatTr.delete(key);
+    const msg = room.chat.find((x) => x.text === m.text);
+    if (msg) setTimeout(() => chatTrQueue(msg), 5000);
+  } else {
+    chatTr.set(key, { s: 'err' });
+    if (m.err === 'quota' && !chatTrQuota) {
+      chatTrQuota = true;
+      trQueue.length = 0;
+      toast(t('今日はもう訳せません'), 3000, 'info');
+    }
+  }
+  renderRoomChat();
+  trPump();
+}
+// メッセージの文：訳してあれば、訳した文を少し斜めの文字で
+function chatTrText(m, span) {
+  if (!chatTrOn) return;
+  const info = chatTrInfo(m);
+  const st = info && chatTr.get(info.key);
+  if (st?.s !== 'done') return;
+  slantInto(span, st.out); // 少しだけ斜めに（文字ごとに 7°）
+  span.className = 'rc-tx';
+  span.title = t('機械翻訳');
 }
 function setRoomChatOpen(open) {
   settings.roomChatOpen = open;
@@ -7739,6 +7877,7 @@ function setRoomChatOpen(open) {
   else $('roomChatInput').blur();
 }
 // 上の段のどこを押しても畳む・開く（別のウィンドウに出すボタンと、別のウィンドウの中では畳まない）
+$('roomChatTr').addEventListener('click', (e) => { e.stopPropagation(); setChatTr(!chatTrOn); });
 $('roomChatHead').addEventListener('click', (e) => {
   if (chatPip || e.target.closest('#roomChatPop')) return;
   setRoomChatOpen(!roomChatOpen());

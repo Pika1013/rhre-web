@@ -2,7 +2,7 @@
 // 画面やリミックスのことは知らない（app.js が handlers で受け取る）。
 //  handlers：hello(you, back, song, room) ／ state(msg) ／ seeded() ／ ops(msg, mine) ／ sel(id, uids) ／ members(list) ／ song(info) ／ sig(from, data)
 //            waiting() ／ knock(id, nick) ／ room(info) ／ play(msg) ／ stop() ／ ask(id, nick, kind) ／ grant(kind, ok) ／ remix(id, nick) ／ err(code) ／ drop()
-//            chat(item) ／ chatlog(list) ／ chatslow() ／ pb(msg)（ほかの人の再生バー）
+//            chat(item) ／ chatlog(list) ／ chatslow() ／ pb(msg)（ほかの人の再生バー）／ tr(msg)（チャットの翻訳。v1.43.0）
 //            ev(ev)（イベントの様子）／ evres(m)（評価の発表）
 //            imgs(list, no)（部屋の画像の一覧と、拒否された画像。v1.30.0）／ imgfull()（部屋の画像がいっぱい）
 
@@ -47,9 +47,16 @@ export class RoomClient {
     this.dial();
   }
 
+  // 画面の言語を変えた（v1.43.0）
+  setLang(lang) {
+    this.lang = lang;
+    this.send({ t: 'ul', ul: lang });
+  }
+
   dial() {
     clearTimeout(this.timer);
     const q = new URLSearchParams({ room: this.code, d: this.device, nick: this.nick, ev: '1' }); // ev：イベントが分かるアプリ
+    if (this.lang) q.set('ul', this.lang); // 画面の言語（v1.43.0。チャットの翻訳）
     if (this.create) {
       q.set('create', '1');
       if (this.event) { q.set('event', '1'); q.set('lang', this.lang); }
@@ -122,6 +129,7 @@ export class RoomClient {
       case 'chat': this.h.chat?.(m); break;
       case 'chatlog': this.h.chatlog?.(Array.isArray(m.list) ? m.list : []); break;
       case 'chatslow': this.h.chatslow?.(); break;
+      case 'tr': this.h.tr?.(m); break;
       case 'pb': this.h.pb?.(m); break;
       case 'g': this.h.g?.(m.g || null); break;
       case 'imgs': this.h.imgs?.(Array.isArray(m.list) ? m.list : [], Array.isArray(m.no) ? m.no : []); break;

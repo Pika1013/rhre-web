@@ -1046,6 +1046,11 @@ export default {
     "A short comment (up to 80 characters)": "Kurzer Kommentar (bis 80 Zeichen)",
     "Press \"Announce\" to show it big on everyone's screen.": "Mit „Verkünden“ erscheint es groß bei allen auf dem Bildschirm.",
     "Announce": "Verkünden",
+    // チャットの翻訳（v1.43.0）
+    "Machine-translated": "Maschinell übersetzt",
+    "No more translations today": "Heute keine Übersetzung mehr",
+    "Translate to English": "Auf Deutsch übersetzen",
+    "Show original": "Original anzeigen",
   },
   ja: {"軽め":"Leicht"},
   help: `
@@ -1115,6 +1120,7 @@ export default {
   <li>Mit „Zum Gastgeber machen“ unter „Personen im Raum“ gibst du die Gastgeber-Rolle weiter. Wenn der Gastgeber geht, wird die Person Gastgeber, die am längsten da ist; kommt die Person zurück, die den Raum erstellt hat (oder der die Rolle übergeben wurde), wird sie wieder Gastgeber.</li>
   <li>„Raum zurücksetzen“: Während bearbeitet wird, speichert der Raumserver den Raum alle 3 Minuten (die neuesten 5 bleiben). Der Gastgeber kann einen Stand wählen und den Raum für alle darauf zurücksetzen. Der vorherige Stand wird auch gespeichert, du kannst also später wieder zurück.</li>
   <li>Chat: Solange du in einem Raum bist, erscheint er unten rechts im Editor. Die Leute im Raum können sich kurze Nachrichten schicken (bis zu 120 Zeichen, 5 alle 10 Sekunden). Tippe auf „Chat“, um ihn ein- oder auszuklappen. Ziehe den Griff am oberen Rand nach oben oder unten, um die Höhe zu ändern (doppelt tippen zum Zurücksetzen). Nur Leute im Raum sehen sie, und sie verschwinden mit dem Raum. In Chrome, Edge, Brave und anderen Chromium-Browsern am Computer öffnet der Knopf rechts neben „Bitte mit Vernunft!“ den Chat in einem kleinen eigenen Fenster (es bleibt über anderen Fenstern; schließe es, um den Chat zurückzuholen). Als Gastgeber siehst du oben in diesem Fenster auch, was auf deine Erlaubnis wartet (Leute, die rein wollen, Anfragen, Bilder), mit einem Ton, wenn etwas ankommt (Bilder prüfst du mit „Ansehen“ im Hauptfenster).</li>
+  <li>Chat-Übersetzung: Wenn jemand im Raum eine andere Sprache nutzt, erscheint neben „Chat“ „Auf Deutsch übersetzen“ (je nach Anzeigesprache). Tippst du darauf, werden Nachrichten in anderen Sprachen in deine Anzeigesprache übersetzt und kursiv angezeigt. Mit „Original anzeigen“ kommst du zum Originaltext zurück. Betrittst du einen Raum, in dem alle eine andere Sprache nutzen, wird von Anfang an übersetzt. Übersetzt wird von der KI des Raumservers (Cloudflare), und Chatnachrichten werden an keine andere Firma gesendet. Pro Tag gibt es eine Grenze für Übersetzungen. Es ist eine maschinelle Übersetzung und kann Fehler machen</li>
   <li>Öffnen, Beispiel öffnen und Neu (ersetzen den Remix des Raums für alle), das Lied des Raums wählen, die Anzahl der Spuren und das Umdrehen der Spuren kann nur der Gastgeber. Wenn jemand anderes es versucht, kann er den Gastgeber um Erlaubnis bitten.</li>
   <li>Ein Raum verschwindet 2 Minuten, nachdem alle gegangen sind, oder nach 2 Stunden ohne Aktivität.</li>
   <li>Chat und alles andere in „Gemeinsam bearbeiten“ geschieht auf eigene Verantwortung der Nutzer. Der Autor sieht keine Chatnachrichten und kann keine Verantwortung für Probleme zwischen Nutzern übernehmen. Schreib nichts, woran man dich erkennen kann, etwa deinen Namen, deine Adresse oder Kontaktdaten. Wenn jemand Ärger macht, verlass den Raum oder lass ihn vom Gastgeber entfernen.</li>

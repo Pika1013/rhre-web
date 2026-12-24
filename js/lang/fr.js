@@ -1046,6 +1046,11 @@ export default {
     "A short comment (up to 80 characters)": "Un petit mot (80 caractères max.)",
     "Press \"Announce\" to show it big on everyone's screen.": "Appuyez sur « Annoncer » pour l'afficher en grand sur tous les écrans.",
     "Announce": "Annoncer",
+    // チャットの翻訳（v1.43.0）
+    "Machine-translated": "Traduction automatique",
+    "No more translations today": "Plus de traduction aujourd'hui",
+    "Translate to English": "Traduire en français",
+    "Show original": "Voir l'original",
   },
   ja: {"軽め":"Léger"},
   help: `
@@ -1115,6 +1120,7 @@ export default {
   <li>« Nommer hôte » dans la liste des personnes du salon confie le rôle d'hôte à quelqu'un d'autre. Quand l'hôte part, la personne présente depuis le plus longtemps devient hôte, et quand la personne qui a créé le salon (ou à qui le rôle a été confié) revient, elle redevient hôte.</li>
   <li>« Revenir en arrière » : pendant l'édition, le serveur enregistre le salon toutes les 3 minutes (les 5 plus récents sont gardés). L'hôte peut en choisir un et remettre le salon dans cet état pour tout le monde. L'état précédent est aussi enregistré, on peut donc y revenir plus tard.</li>
   <li>Chat : quand vous êtes dans un salon, il apparaît en bas à droite de l'éditeur. Les personnes du salon peuvent s'envoyer de courts messages (120 caractères maximum, 5 toutes les 10 secondes). Touchez « Chat » pour le replier ou l'ouvrir. Faites glisser la poignée du bord supérieur vers le haut ou le bas pour changer la hauteur (double toucher pour réinitialiser). Seules les personnes du salon les voient, et ils disparaissent avec le salon. Dans Chrome, Edge, Brave et les autres navigateurs basés sur Chromium sur ordinateur, le bouton à droite de « Avec bon sens ! » ouvre le chat dans une petite fenêtre à part (elle reste au-dessus des autres fenêtres ; fermez-la pour remettre le chat à sa place). Si vous êtes l'hôte, ce qui attend votre accord (personnes qui veulent entrer, demandes, images) s'affiche aussi en haut de cette fenêtre, avec un son à chaque arrivée (les images se vérifient avec « Voir » sur l'écran principal).</li>
+  <li>Traduction du chat : quand quelqu'un dans le salon utilise une autre langue, « Traduire en français » apparaît à côté de « Chat » (selon la langue de l'écran). Appuyez dessus pour traduire les messages dans d'autres langues vers la langue de l'écran, affichés en italique. Appuyez sur « Voir l'original » pour revenir au texte d'origine. Si vous rejoignez un salon où tout le monde utilise une autre langue, la traduction est active dès le début. C'est l'IA du serveur du salon (Cloudflare) qui traduit, et les messages du chat ne sont envoyés à aucune autre entreprise. Le nombre de traductions par jour est limité. C'est une traduction automatique, elle peut se tromper</li>
   <li>Ouvrir, ouvrir l'exemple et nouveau (ils remplacent le remix du salon pour tout le monde), choisir la chanson du salon, le nombre de pistes et inverser les pistes : seul l'hôte peut le faire. Si quelqu'un d'autre essaie, il peut demander l'autorisation à l'hôte.</li>
   <li>Un salon disparaît 2 minutes après le départ de tout le monde, ou après 2 heures sans activité.</li>
   <li>Le chat et tout le reste dans « Éditer ensemble » se font sous la responsabilité de chaque utilisateur. L'auteur ne voit pas les messages du chat et ne peut pas être tenu responsable des problèmes entre utilisateurs. N'écrivez rien qui permette de vous identifier, comme votre nom, votre adresse ou vos coordonnées. Si quelqu'un pose problème, quittez le salon ou demandez à l'hôte de le retirer.</li>
