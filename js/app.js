@@ -9,7 +9,7 @@ import { PLAYALONG_GAME_ID, PlayalongJudge, WINDOW } from './playalong.js?v=4';
 import { openCalibration } from './calib.js?v=22';
 import { openTapBeats, alignLabel } from './tapbeats.js?v=20';
 import { canRenderFast, canRecord, renderVideoFast, recordVideoRealtime, makeVideoPreview } from './video.js?v=12';
-import { CHANGELOG } from './changelog.js?v=108';
+import { CHANGELOG } from './changelog.js?v=109';
 import { GAME_NAMES_JA } from './gamenames.js?v=2';
 import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=16';
 import { SongShare, songHash, canShareSongs } from './songshare.js?v=9';
@@ -20,7 +20,7 @@ import { DISPLAY_GAME_ID, DISPLAY_TYPE, DISPLAY_KEY, displayOf } from './gamedis
 // みんなで編集のリンク（?room=合言葉）で開いたときの合言葉。iPhone の「ホーム画面に追加」の案内にも出す
 const LINK_ROOM = (() => { const c = cleanRoomCode(new URLSearchParams(location.search).get('room')); return isRoomCode(c) ? c : ''; })();
 
-const VERSION = '1.43.0';
+const VERSION = '1.43.1';
 const t2 = t; // ループの変数名 t と重ならないように
 const CUSTOM_GAME_ID = 'custom_web';
 // チャットを別のウィンドウに出している間（chatPip）は、そのウィンドウの中の要素も探す
@@ -7493,6 +7493,7 @@ function connectRoom(code, create, event = false) {
   chatTrOn = false;
   chatTrDecided = false;
   trQueue.length = 0;
+  trTries.clear();
   room.code = code;
   room.state = null;
   room.client = new RoomClient(ROOM_URL, roomHandlers);
@@ -7762,9 +7763,10 @@ const chatTr = new Map(); // `${訳す先}|${文}` → { s: 'run' | 'done' | 'er
 let chatTrOn = false; // 訳す（今の部屋の間）
 let chatTrDecided = false; // 入ったとき、はじめから訳すかを決めたか
 let chatTrQuota = false; // 今日の無料の枠を使い切った
-const TR_WAIT_MS = 20_000; // これだけ返事がなければ、訳せなかったことにする（元の文のまま）
+const TR_WAIT_MS = 30_000; // これだけ返事がなければ、訳せなかったことにしてやり直す（サーバーは 1 つの AI を 8 秒まで待ち、3 つまで試す）
 const TR_PER_MIN = 35; // 1 分に頼む数（サーバーは 40 まで）
 const trQueue = []; // 頼む順（あとに入れたものから）
+const trTries = new Map(); // `${訳す先}|${文}` → 訳せなかった回数（v1.43.1。2 回までやり直す）
 const trSentAt = [];
 let trInflight = 0;
 let trPumpTimer = 0;
@@ -7829,12 +7831,21 @@ function trPump() {
     st.timer = setTimeout(() => {
       if (chatTr.get(info.key) !== st) return;
       trInflight = Math.max(0, trInflight - 1);
-      chatTr.set(info.key, { s: 'err' });
+      trFailed(info.key, m);
       trPump();
     }, TR_WAIT_MS);
     chatTr.set(info.key, st);
   }
   if (trQueue.length && chatTrOn && !chatTrQuota && !trPumpTimer) trPumpTimer = setTimeout(() => { trPumpTimer = 0; trPump(); }, 2000);
+}
+// 訳せなかった（返事が来ない・AI がうまく動かなかった）：少し待って 2 回までやり直す（v1.43.1）。
+// サーバーがまだ訳している途中なら、やり直しはその結果を待つだけなので、AI に余分に頼むことはない
+function trFailed(key, msg) {
+  const n = (trTries.get(key) || 0) + 1;
+  trTries.set(key, n);
+  if (n > 2 || !msg) { chatTr.set(key, { s: 'err' }); return; }
+  chatTr.delete(key);
+  setTimeout(() => chatTrQueue(msg), n === 1 ? 4000 : 15_000);
 }
 // 部屋のサーバーからの訳（頼んだ人にだけ届く）
 function chatTrGot(m) {
@@ -7842,7 +7853,8 @@ function chatTrGot(m) {
   const key = `${m.to}|${m.text}`;
   const st = chatTr.get(key);
   if (st?.s === 'run') { clearTimeout(st.timer); trInflight = Math.max(0, trInflight - 1); }
-  if (typeof m.out === 'string' && m.out) chatTr.set(key, { s: 'done', out: m.out });
+  if (typeof m.out === 'string' && m.out) { chatTr.set(key, { s: 'done', out: m.out }); trTries.delete(key); }
+  else if (m.err === 'fail') trFailed(key, room.chat.find((x) => x.text === m.text));
   else if (m.err === 'slow') { // 頼みすぎ：少し待ってもう一度
     chatTr.delete(key);
     const msg = room.chat.find((x) => x.text === m.text);
@@ -8525,6 +8537,7 @@ function roomProgressUi() {
 
 // URL の ?room=合言葉 で開いたとき・読み込み直したときに、部屋に入る
 function maybeJoinRoom() {
+  if (room.client) return; // 読み込みが終わる前に、もう部屋に入った（入り直すと、チャットの翻訳などが戻ってしまう。v1.43.1）
   const q = new URLSearchParams(location.search);
   const code = cleanRoomCode(q.get('room'));
   if (q.has('room')) {
@@ -9469,7 +9482,7 @@ if ((new URLSearchParams(location.search).get('demo') || window.RHRE_DEMO) === '
 }
 
 // 動作確認用（URL に ?debug を付けたときだけ）
-if (/[?&]debug\b/.test(location.search)) window.__rhre = { view, engine, player, get remix() { return remix; }, get judge() { return judge; }, get musicBuf() { return musicBuf; }, get videoBlob() { return videoBlob; }, get videoDiag() { return videoDiag; }, room, loadMusic: (bytes, name) => loadMusicBytes(bytes, name), askTempo: () => askTempo(null), addTexture: (hash, bytes) => addTextureImage(hash, bytes), pickTexture: (ent) => pickTexture(ent), edit: (fn) => edit(fn), undo: () => undo(), redo: () => redo(), createRoom: (pub) => createRoom(pub, true), joinRoom: (code) => joinRoom(code), leaveRoom: () => leaveRoom() };
+if (/[?&]debug\b/.test(location.search)) window.__rhre = { view, engine, player, get remix() { return remix; }, get judge() { return judge; }, get musicBuf() { return musicBuf; }, get videoBlob() { return videoBlob; }, get videoDiag() { return videoDiag; }, room, loadMusic: (bytes, name) => loadMusicBytes(bytes, name), askTempo: () => askTempo(null), addTexture: (hash, bytes) => addTextureImage(hash, bytes), pickTexture: (ent) => pickTexture(ent), edit: (fn) => edit(fn), undo: () => undo(), redo: () => redo(), createRoom: (pub) => createRoom(pub, true), joinRoom: (code) => joinRoom(code), leaveRoom: () => leaveRoom(), chatTr: () => ({ on: chatTrOn, q: trQueue.length, inflight: trInflight, sent: trSentAt.length, list: [...chatTr].map(([k, v]) => [k.slice(0, 30), v.s]), tries: [...trTries] }) };
 
 applySettings();
 setStatus(t('読み込み中…')); // index.html の最初の文字は日本語なので、画面の言語で出し直す

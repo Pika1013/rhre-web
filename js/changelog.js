@@ -4,6 +4,37 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.43.1', date: '2026-12-24',
+    ja: [
+      "みんなで編集のチャットの翻訳で、ゲーム名を正しい名前で訳すようにしました（例：Karate Man → カラテ家）。日本語へは日本語の名前、ほかの言語へは英語の名前になります。",
+
+      "チャットの翻訳で、訳せなかったメッセージや返事が来なかったメッセージは、少し待って自動でやり直すようにしました。",    ],
+    en: [
+      "Chat translation in Edit together now uses the proper game names (e.g. カラテ家 → Karate Man). Translations into Japanese use the Japanese names, and other languages use the English names.",
+
+      "Chat translation now automatically retries messages that couldn't be translated or got no reply.",    ],
+    "zh-Hant": [
+      "「一起編輯」的聊天翻譯現在會使用正確的遊戲名稱（例：カラテ家 → Karate Man）。翻譯成日文時使用日文名稱，其他語言則使用英文名稱。",
+
+      "聊天翻譯中，無法翻譯或沒有回應的訊息，現在會稍等一下後自動重試。",    ],
+    ko: [
+      "함께 편집 채팅 번역에서 게임 이름을 정확한 이름으로 번역하게 했어요(예: カラテ家 → Karate Man). 일본어로는 일본어 이름, 다른 언어로는 영어 이름이 돼요.",
+
+      "채팅 번역에서 번역하지 못했거나 응답이 없던 메시지는 잠시 후 자동으로 다시 시도하게 했어요.",    ],
+    es: [
+      "La traducción del chat de Editar juntos ahora usa los nombres correctos de los juegos (p. ej., カラテ家 → Karate Man). Al japonés se usan los nombres japoneses y a los demás idiomas, los nombres en inglés.",
+
+      "La traducción del chat ahora vuelve a intentar automáticamente los mensajes que no se pudieron traducir o que no recibieron respuesta.",    ],
+    fr: [
+      "La traduction du chat d'Éditer ensemble utilise maintenant les bons noms de jeux (ex. : カラテ家 → Karate Man). Vers le japonais, ce sont les noms japonais ; vers les autres langues, les noms anglais.",
+
+      "La traduction du chat réessaie maintenant automatiquement les messages qui n'ont pas pu être traduits ou qui sont restés sans réponse.",    ],
+    de: [
+      "Die Chat-Übersetzung von Gemeinsam bearbeiten verwendet jetzt die richtigen Spielnamen (z. B. カラテ家 → Karate Man). Ins Japanische werden die japanischen Namen verwendet, in andere Sprachen die englischen.",
+
+      "Die Chat-Übersetzung versucht Nachrichten, die nicht übersetzt werden konnten oder keine Antwort bekamen, jetzt automatisch erneut.",    ],
+  },
+  {
     v: '1.43.0', date: '2026-12-24',
     ja: [
       "みんなで編集のチャットを訳せるようにしました。ほかの言語の人が部屋にいると、チャットの「チャット」の横に「日本語に翻訳」が出ます。押すと、ほかの言語のメッセージが斜めの文字で日本語になります（「原文を表示」で元に戻ります）。ほかの言語の人ばかりの部屋に入ったときは、はじめから訳します。訳すのは部屋のサーバー（Cloudflare）の AI です。",
