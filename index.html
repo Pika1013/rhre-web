@@ -2040,6 +2040,10 @@
             <label class="switch"><input type="checkbox" id="playYanToggle" role="switch"><span aria-hidden="true"></span></label>
           </div>
           <div class="set-item">
+            <div class="set-text"><label for="cueFlashToggle">キューを光らせる</label><p class="set-note">再生中、音が鳴ったブロック（キュー）を一瞬光らせるかどうかです。動画の書き出しも同じになります。</p></div>
+            <label class="switch"><input type="checkbox" id="cueFlashToggle" role="switch"><span aria-hidden="true"></span></label>
+          </div>
+          <div class="set-item">
             <div class="set-text"><label for="avDelay">画面の遅れ（ワイヤレスイヤホン用）</label><p class="set-note">ワイヤレスイヤホンなどで音が遅れて聞こえるとき、再生バーやブロックが光る時刻を同じだけ遅らせて、音に合わせます。プレイアロングのボタンの判定は、「プレイアロング」のタイミング調整で合わせます。</p></div>
             <div class="set-range"><input type="range" id="avDelay" min="0" max="500" step="10" value="0"><span id="avDelayVal" class="range-val">0ms</span></div>
           </div>
@@ -2156,7 +2160,7 @@
       <li>全員が抜けると 2 分で、だれも何もしない時間が 2 時間続くと、部屋はなくなります</li>
       <li>チャットやみんなで編集でのやりとりは、使う人どうしの自己責任でお願いします。作者はチャットの中身を見ておらず、やりとりで起きたトラブルの責任は負えません。名前・住所・連絡先など、自分のことが分かる情報は書かないでください。困った人がいたら、部屋を抜けるか、管理者が外してください。</li>
     </ul>
-    <p><b>設定（歯車）</b>：左のメニューで項目を選びます。「言語」（画面の言語・ゲーム名・ミニゲームの言語）、「見た目」（テーマの色・フォント・背景の画像）、「編集画面」（メトロノームのプレイやん・保存したパターンをまとめて置く・画面の遅れ）、「プレイアロング」（タイミング調整・音を聞いて合わせる）。トラックの数・チュートリアル・「リミックスを作ってみる」はメニュー（≡）から。</p>
+    <p><b>設定（歯車）</b>：左のメニューで項目を選びます。「言語」（画面の言語・ゲーム名・ミニゲームの言語）、「見た目」（テーマの色・フォント・背景の画像）、「編集画面」（メトロノームのプレイやん・キューを光らせる・保存したパターンをまとめて置く・画面の遅れ）、「プレイアロング」（タイミング調整・音を聞いて合わせる）。トラックの数・チュートリアル・「リミックスを作ってみる」はメニュー（≡）から。</p>
     <p>まだできないこと：ピッチベンド、メジャー（入ったリミックスは開けますが、効果はありません）、MP3 などでの書き出し、MIDI の読み込み。</p>
     <p><b>アプリのように使うには</b>：iPhone は Safari の共有ボタン →「ホーム画面に追加」。Android は Chrome の「アプリをインストール」か、GitHub で配っている Android アプリ。ホーム画面に追加したアプリと Android アプリでは、一度使ったミニゲームはネットにつながっていなくても使えます。</p>
     <p><b>横向きのまま</b>：スマホを縦にしても（寝転んで使うときなど）、画面は横向きのままです。ホーム画面に追加した iPhone のアプリで上下が逆になったときは、出てくる「上下を入れ替える」を押してください（次からはその向きになります）。文字を入れるときはキーボードが縦向きで出るので、入力欄も画面の上に縦向きで出します（「完了」で戻ります）。チャットは、入力欄がキーボードのすぐ上に出て、その上に今までの会話が出ます。</p>
@@ -2236,7 +2240,7 @@
       <li>A room disappears 2 minutes after everyone leaves, or after 2 hours with no activity.</li>
       <li>Chat and everything else in &quot;Edit together&quot; are at your own risk between users. The author doesn't see chat messages and can't take responsibility for trouble between users. Don't write anything that identifies you, such as your name, address or contact details. If someone causes trouble, leave the room or have the host remove them.</li>
     </ul>
-    <p><b>Settings (gear)</b>: pick a section from the menu on the left: Language (screen language, game names, minigame language), Appearance (theme colors, font, background image), Editor (Play-Yan with the metronome, placing stored patterns as a group, screen delay) and Playalong (timing offsets, calibrate by listening). Number of tracks, Tutorial and "Make a remix" are in the menu (≡).</p>
+    <p><b>Settings (gear)</b>: pick a section from the menu on the left: Language (screen language, game names, minigame language), Appearance (theme colors, font, background image), Editor (Play-Yan with the metronome, lighting up cues, placing stored patterns as a group, screen delay) and Playalong (timing offsets, calibrate by listening). Number of tracks, Tutorial and "Make a remix" are in the menu (≡).</p>
     <p>Not available yet: pitch bend, tape measure (remixes that contain them open, but they have no effect), MP3 and other export formats, MIDI import.</p>
     <p><b>Use it like an app</b>: on iPhone, tap Share in Safari → "Add to Home Screen". On Android, use "Install app" in Chrome, or the Android app on GitHub. In the Home Screen app and the Android app, minigames you have used once also work offline.</p>
     <p><b>Stays in landscape</b>: on a phone, the screen stays in landscape even if you turn the phone upright (for example, when lying down). If it is upside down in the iPhone Home Screen app, tap "Flip it" when it appears (it remembers the direction). When you type, the keyboard appears upright, so the text box also appears upright at the top of the screen (tap "Done" to go back). In the chat, the text box appears just above the keyboard, with the conversation above it.</p>
@@ -2257,7 +2261,7 @@
 <input type="file" id="customInput" accept="audio/*,.mp3,.ogg,.wav,.m4a,.aac,.flac" multiple hidden>
 <input type="file" id="customZipInput" accept=".zip,application/zip" multiple hidden>
 <input type="file" id="customDirInput" webkitdirectory hidden>
-<script type="module" src="js/app.js?v=224"></script>
+<script type="module" src="js/app.js?v=225"></script>
 <!-- アクセス数（GoatCounter：Cookie なし・個人を特定する情報は集めない）。
      更新したときの ?u=… などで別のページに分かれないように、ページ名は場所だけにする -->
 <script>window.goatcounter = { path: function () { return location.pathname || '/'; } };</script>

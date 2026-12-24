@@ -578,6 +578,8 @@ export default {
     "Whether to show a small notice in the top-left when someone creates a public room.": "누군가 공개 방을 만들었을 때 왼쪽 위에 작게 알려 줄지 정해요.",
     "Play-Yan with the metronome": "메트로놈의 Play-Yan",
     "Whether Play-Yan jumps to the beat above the tracks while the metronome is on.": "메트로놈을 켰을 때 트랙 위에서 박자에 맞춰 뛰는 Play-Yan을 보여 줄지 정해요.",
+    "Light up cues": "큐 빛나게 하기",
+    "Whether blocks (cues) light up for a moment when they sound during playback. Exported videos follow this too.": "재생 중 소리가 나는 블록(큐)을 잠깐 빛나게 할지 정해요. 동영상 내보내기도 같아요.",
     "Whether to show minigame names in Japanese. This is separate from the interface language. Search works with either name.": "미니게임 이름을 일본어로 보여 줄지 정해요. 화면 언어와는 따로 고를 수 있어요. 검색은 일본어 이름과 영어 이름 모두 돼요.",
     "Show game names in Japanese too?": "게임 이름도 일본어로 할까요?",
     "Minigame names can be shown in Japanese (e.g. Karate Man (GBA) → カラテ家 (GBA)). You can change this any time under \"Game names\" in Settings.": "미니게임 이름을 일본어로 보여 줄 수 있어요(예: Karate Man (GBA) → カラテ家 (GBA)). 나중에 설정의 \"게임 이름\"에서 언제든 바꿀 수 있어요.",
@@ -1125,7 +1127,7 @@ export default {
   <li>모두 나가면 2분 뒤에, 아무도 아무것도 하지 않는 시간이 2시간 이어지면 방이 없어져요</li>
   <li>채팅과 "함께 편집"에서의 주고받음은 사용하는 사람들 각자의 책임으로 부탁해요. 만든 사람은 채팅 내용을 보지 않으며, 주고받다 생긴 문제에 책임을 질 수 없어요. 이름・주소・연락처 등 자신을 알 수 있는 정보는 쓰지 마세요. 곤란한 사람이 있으면 방을 나가거나, 방장이 내보내 주세요.</li>
 </ul>
-<p><b>설정(톱니바퀴)</b>: 왼쪽 메뉴에서 항목을 골라요. "언어"(화면 언어·게임 이름·미니게임 언어), "외관"(테마 색·글꼴·배경 이미지), "편집 화면"(메트로놈의 Play-Yan·저장한 패턴을 묶어서 놓기·화면 지연), "플레이얼롱"(타이밍 조정·소리를 듣고 맞추기). 트랙 수·튜토리얼·"리믹스 만들어 보기"는 메뉴(≡)에 있어요.</p>
+<p><b>설정(톱니바퀴)</b>: 왼쪽 메뉴에서 항목을 골라요. "언어"(화면 언어·게임 이름·미니게임 언어), "외관"(테마 색·글꼴·배경 이미지), "편집 화면"(메트로놈의 Play-Yan·큐 빛나게 하기·저장한 패턴을 묶어서 놓기·화면 지연), "플레이얼롱"(타이밍 조정·소리를 듣고 맞추기). 트랙 수·튜토리얼·"리믹스 만들어 보기"는 메뉴(≡)에 있어요.</p>
 <p>아직 안 되는 것: 피치 벤드, 줄자(이것이 들어간 리믹스는 열리지만 효과는 없어요), MP3 등으로 내보내기, MIDI 불러오기.</p>
 <p><b>앱처럼 쓰려면</b>: iPhone은 Safari의 공유 버튼 → "홈 화면에 추가". Android는 Chrome의 "앱 설치"나 GitHub에서 배포하는 Android 앱. 홈 화면에 추가한 앱과 Android 앱에서는 한 번 쓴 미니게임을 인터넷 없이도 쓸 수 있어요.</p>
 <p><b>가로 화면 유지</b>: 스마트폰을 세로로 돌려도(누워서 쓸 때 등) 화면은 가로 그대로예요. 홈 화면에 추가한 iPhone 앱에서 위아래가 거꾸로 되면, 나타나는 "위아래 뒤집기"를 눌러 주세요(다음부터는 그 방향이 돼요). 글자를 입력할 때는 키보드가 세로로 나오기 때문에, 입력칸도 화면 위쪽에 세로로 보여 줘요("완료"를 누르면 돌아가요). 채팅에서는 입력칸이 키보드 바로 위에 나오고, 그 위에 지금까지의 대화가 보여요.</p>

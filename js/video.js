@@ -199,7 +199,7 @@ async function buildFrames(deps, main, opts, flash) {
 
 // 書き出しの準備：動画用の画面を用意し、音を計算で作る
 async function prepare(deps, main, opts) {
-  const F = await buildFrames(deps, main, opts, true);
+  const F = await buildFrames(deps, main, opts, opts.flash !== false); // 設定の「キューを光らせる」（v1.44.0）
   const audio = await deps.renderMix(F.fromSec, opts.sampleRate || 48000, { tail: F.hold, stopMusicAt: F.remix.hasEndEntity ? F.toSec : null });
   return { ...F, audio };
 }

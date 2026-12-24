@@ -650,11 +650,11 @@ const EN = {
 export const LANGS = [
   { code: 'ja', name: '日本語' },
   { code: 'en', name: 'English' },
-  { code: 'zh-Hant', name: '繁體中文', v: 59 },
-  { code: 'ko', name: '한국어', v: 59 },
-  { code: 'es', name: 'Español', v: 59 },
-  { code: 'fr', name: 'Français', v: 59 },
-  { code: 'de', name: 'Deutsch', v: 59 },
+  { code: 'zh-Hant', name: '繁體中文', v: 60 },
+  { code: 'ko', name: '한국어', v: 60 },
+  { code: 'es', name: 'Español', v: 60 },
+  { code: 'fr', name: 'Français', v: 60 },
+  { code: 'de', name: 'Deutsch', v: 60 },
 ];
 const CODES = LANGS.map((l) => l.code);
 export const validLang = (l) => (CODES.includes(l) ? l : null);
@@ -756,6 +756,7 @@ const STATIC_EN = {
   // 設定の左のメニュー・メトロノームのプレイやん
   '言語': 'Language', '見た目': 'Appearance', '編集画面': 'Editor', 'メトロノームのプレイやん': 'Play-Yan with the metronome',
   'メトロノームを入れているとき、トラックの上で拍に合わせて跳ねるプレイやんを出すかどうかです。': 'Whether Play-Yan jumps to the beat above the tracks while the metronome is on.',
+  'キューを光らせる': 'Light up cues', '再生中、音が鳴ったブロック（キュー）を一瞬光らせるかどうかです。動画の書き出しも同じになります。': 'Whether blocks (cues) light up for a moment when they sound during playback. Exported videos follow this too.',
   'ゲームの名前を日本語で出すかどうかです。画面の言語とは別に選べます。検索は日本語の名前でも英語の名前でもできます。':
     'Whether to show minigame names in Japanese. This is separate from the interface language. Search works with either name.',
   'ゲーム名も日本語にしますか？': 'Show game names in Japanese too?',

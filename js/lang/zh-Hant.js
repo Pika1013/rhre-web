@@ -578,6 +578,8 @@ export default {
     "Whether to show a small notice in the top-left when someone creates a public room.": "有人建立公開房間時，是否在左上角顯示小提示。",
     "Play-Yan with the metronome": "節拍器的 Play-Yan",
     "Whether Play-Yan jumps to the beat above the tracks while the metronome is on.": "開啟節拍器時，是否讓 Play-Yan 在音軌上方跟著拍子跳。",
+    "Light up cues": "讓提示音發光",
+    "Whether blocks (cues) light up for a moment when they sound during playback. Exported videos follow this too.": "播放時，發出聲音的方塊（提示音）是否瞬間發光。匯出的影片也會一樣。",
     "Whether to show minigame names in Japanese. This is separate from the interface language. Search works with either name.": "是否以日文顯示小遊戲名稱。這和介面語言是分開設定的。用日文或英文名稱都能搜尋。",
     "Show game names in Japanese too?": "遊戲名稱也要用日文嗎？",
     "Minigame names can be shown in Japanese (e.g. Karate Man (GBA) → カラテ家 (GBA)). You can change this any time under \"Game names\" in Settings.": "小遊戲名稱可以用日文顯示（例：Karate Man (GBA) → カラテ家 (GBA)）。之後隨時都能在設定的「遊戲名稱」更改。",
@@ -1125,7 +1127,7 @@ export default {
   <li>所有人都離開 2 分鐘後，或 2 小時沒有任何操作時，房間就會消失</li>
   <li>聊天和「一起編輯」中的往來，請使用者自行負責。作者不會看聊天內容，也無法為使用者之間發生的問題負責。請不要寫下名字、住址、聯絡方式等能認出你的資訊。遇到造成困擾的人時，請離開房間，或請房主將對方移出。</li>
 </ul>
-<p><b>設定（齒輪）</b>：在左邊的選單選擇項目：「語言」（介面語言、遊戲名稱、小遊戲語言）、「外觀」（主題顏色、字型、背景圖片）、「編輯畫面」（節拍器的 Play-Yan、將儲存的片段整組放置、畫面延遲）、「Playalong」（時機調整、聽聲音來調整）。音軌數、教學、「動手做混音」在選單（≡）裡。</p>
+<p><b>設定（齒輪）</b>：在左邊的選單選擇項目：「語言」（介面語言、遊戲名稱、小遊戲語言）、「外觀」（主題顏色、字型、背景圖片）、「編輯畫面」（節拍器的 Play-Yan、讓提示音發光、將儲存的片段整組放置、畫面延遲）、「Playalong」（時機調整、聽聲音來調整）。音軌數、教學、「動手做混音」在選單（≡）裡。</p>
 <p>目前還不支援：Pitch Bend、量尺（含有這些的混音可以開啟，但沒有效果）、MP3 等格式的匯出、MIDI 匯入。</p>
 <p><b>像 App 一樣使用</b>：iPhone 請用 Safari 的分享按鈕 →「加入主畫面」。Android 請用 Chrome 的「安裝應用程式」，或在 GitHub 下載 Android App。在加到主畫面的 App 和 Android App 中，用過一次的小遊戲在沒有網路時也能使用。</p>
 <p><b>保持橫向</b>：在手機上，即使把手機轉成直向（例如躺著使用時），畫面也會保持橫向。在加到主畫面的 iPhone App 裡上下顛倒時，請按出現的「上下翻轉」（之後會記住這個方向）。輸入文字時鍵盤會以直向出現，所以輸入欄也會以直向顯示在畫面上方（按「完成」即可返回）。聊天時，輸入欄會出現在鍵盤正上方，上面會顯示之前的對話。</p>

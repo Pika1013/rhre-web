@@ -4,6 +4,30 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.44.0', date: '2026-12-24',
+    ja: [
+      "設定の「編集画面」に「キューを光らせる」を足しました。オフにすると、再生中に音が鳴ったブロックが光らなくなります。動画の書き出しも同じになります（はじめはオンです）。",
+    ],
+    en: [
+      "Added \"Light up cues\" to the Editor section of Settings. Turn it off and blocks no longer light up when they sound during playback; exported videos follow this too (on by default).",
+    ],
+    "zh-Hant": [
+      "在設定的「編輯畫面」新增「讓提示音發光」。關閉後，播放時發出聲音的方塊就不會發光，匯出的影片也一樣（預設為開啟）。",
+    ],
+    ko: [
+      "설정의 '편집 화면'에 '큐 빛나게 하기'를 추가했어요. 끄면 재생 중 소리가 나는 블록이 빛나지 않아요. 동영상 내보내기도 같아요(처음에는 켜져 있어요).",
+    ],
+    es: [
+      "Se añadió \"Iluminar los cues\" en Editor de Configuración. Si lo desactivas, los bloques ya no se iluminan al sonar durante la reproducción; los videos exportados también lo siguen (activado por defecto).",
+    ],
+    fr: [
+      "Ajout de « Faire briller les cues » dans Éditeur des paramètres. Désactivé, les blocs ne s'illuminent plus quand ils sonnent pendant la lecture ; les vidéos exportées suivent aussi ce réglage (activé par défaut).",
+    ],
+    de: [
+      "„Cues aufleuchten lassen“ unter „Editor“ in den Einstellungen hinzugefügt. Ist es aus, leuchten Blöcke beim Abspielen nicht mehr auf, wenn sie erklingen; exportierte Videos richten sich ebenfalls danach (standardmäßig an).",
+    ],
+  },
+  {
     v: '1.43.2', date: '2026-12-24',
     ja: [
       "パターンを分解したら、選んでいるものがすべて外れるようにしました（「複数選択」もオフになります）。",
