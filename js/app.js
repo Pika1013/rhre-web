@@ -2,14 +2,14 @@ import { loadRemix, loadRemixJSON, emptyRemixJSON, cleanName, isMulti, DEFAULT_D
 import { analyzeTempo, tempoPlan, placeExactPlan, placeFromPosition, planStart } from './tempo.js?v=6';
 import { AudioEngine, Player, Previewer, renderWav, renderMix, mixEndSec, detectOnset, rhreMusicLeadIn, stretchedBuffer } from './audio.js?v=31';
 import { customRegistry, gameFromJSON, parseLenientJSON } from './db.js?v=13';
-import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=107';
+import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=108';
 import { EditorView, fmtTime, LABELS, applyTheme, FONT, setCanvasFont, loadIcon, TEX_SIZE_KEY, texSizeOf } from './view.js?v=55';
 import { makeZip, readZip } from './zip.js?v=6';
 import { PLAYALONG_GAME_ID, PlayalongJudge, WINDOW } from './playalong.js?v=4';
-import { openCalibration } from './calib.js?v=23';
-import { openTapBeats, alignLabel } from './tapbeats.js?v=21';
+import { openCalibration } from './calib.js?v=24';
+import { openTapBeats, alignLabel } from './tapbeats.js?v=22';
 import { canRenderFast, canRecord, renderVideoFast, recordVideoRealtime, makeVideoPreview } from './video.js?v=13';
-import { CHANGELOG } from './changelog.js?v=112';
+import { CHANGELOG } from './changelog.js?v=113';
 import { GAME_NAMES_JA } from './gamenames.js?v=2';
 import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=16';
 import { SongShare, songHash, canShareSongs } from './songshare.js?v=9';
@@ -20,7 +20,7 @@ import { DISPLAY_GAME_ID, DISPLAY_TYPE, DISPLAY_KEY, displayOf } from './gamedis
 // みんなで編集のリンク（?room=合言葉）で開いたときの合言葉。iPhone の「ホーム画面に追加」の案内にも出す
 const LINK_ROOM = (() => { const c = cleanRoomCode(new URLSearchParams(location.search).get('room')); return isRoomCode(c) ? c : ''; })();
 
-const VERSION = '1.44.0';
+const VERSION = '1.45.0';
 const t2 = t; // ループの変数名 t と重ならないように
 const CUSTOM_GAME_ID = 'custom_web';
 // チャットを別のウィンドウに出している間（chatPip）は、そのウィンドウの中の要素も探す
@@ -50,6 +50,7 @@ let loading = false;
 let metronome = false;
 let multiSelect = false;
 let armed = null; // 置こうとしているデータモデル（一覧で名前を押したもの）
+let sw = null; // わたり鳥を自動で作っているとき（v1.45.0）：{ o: { down, up, pass, fdown, fup, fsucc }, marks: [{ beat, track }] }
 let pasteArmed = false; // 貼り付ける場所を待っている
 let clipboard = null; // { items: [{ json, dB, dT }], width, height }
 let pasteSrc = null; // 今置こうとしているもの（clipboard か、保存したパターン { uuid, name, items, width, height }）
@@ -473,6 +474,7 @@ function afterEdit() {
   scheduleAutosave();
   guideCheck();
   warmStretchSoon();
+  if (sw) { armed = swNext() === 'up' ? sw.o.up : sw.o.down; setStatus(swHint()); } // 元に戻したときも、次の羽を数え直す
 }
 
 function undo() {
@@ -850,29 +852,122 @@ function placeAt(o, beat, track) {
   if (o.type === 'subtitleEntity') openTextEditor(ent);
   if (o.type === 'textureEntity') pickTexture(ent);
   if (o.type === DISPLAY_TYPE) openDisplayEditor(ent);
-  return true;
+  return ent;
 }
 
 // ---------------------------------------------------------------- 一覧で名前を押してから、トラックをタップして置く
 
 function armHint() { return t('「{name}」を置く：トラックの空いている所をタップ', { name: cleanName(objName(armed)) }); }
 
-function setArmed(o) {
+function setArmed(o, keepSw) {
+  if (!keepSw) sw = null;
   armed = o;
   if (o) pasteArmed = false;
   view.armed = o && remix ? { width: remix.model.defaultWidth(o), height: remix.model.height(o, remix.trackCount) } : null;
   view.hover = null;
   view.dirty = true;
-  for (const row of $('list').querySelectorAll('.item')) row.classList.toggle('sel', !!o && row.dataset.id === o.id);
+  for (const row of $('list').querySelectorAll('.item')) row.classList.toggle('sel', sw ? row.dataset.id === SW_ROW : !!o && row.dataset.id === o.id);
   updateCtxbar();
-  setStatus(o ? armHint() : summaryText());
+  setStatus(sw ? swHint() : o ? armHint() : summaryText());
   if (o && remix) engine.loadSounds(remix.soundUrlsOf(o), remix.db);
 }
 
 function placeArmed(beat, track) {
   if (!armed) return;
+  if (sw) { swPlace(beat, track); return; }
   placeAt(armed, beat, track);
   updateCtxbar();
+}
+
+// ---------------------------------------------------------------- わたり鳥を自動で作る（v1.45.0）
+// 本人「リーダーが動かした羽の上げ下げを真似するゲーム。turn pass でプレイヤー側のターンになる。羽の動きは down から始まって、
+// up で終わる。さいごの up と同時に turn pass をおく。…リーダー側の動きをおけば、自動でプレイヤー側が作られる。
+// リーダー側の down と up もタップしていくだけで交互に切り替わる。ある程度おいて終了ボタンを押せば自動で作られる」。
+// 一覧のいちばん上の「リーダーの動きから作る」を押すと、トラックをタップするたびに leader の down → up → down … を交互に置く。
+// 「完成」で、置いた順ではなく拍の順に down・up を付け直し、最後の up と同じ拍に leader の turn pass、
+// 群れ（flock）の同じ動きを、turn pass がある小節の次の小節の 1 拍目から（本人）、群れの最後の up と同じ拍に flock の turn pass を置く。
+const SW_GAME = 'synchroWings';
+const SW_ROW = 'rhreweb:synchroWingsAuto';
+function swObjs(game) {
+  const f = (k) => game.objects.find((o) => o.id.endsWith('/' + k));
+  const o = { down: f('leaderdown'), up: f('leaderup'), pass: f('passover'), fdown: f('flockdown'), fup: f('flockup'), fsucc: f('success') };
+  return Object.values(o).every(Boolean) ? o : null;
+}
+const isSwLeader = (e) => !!sw && (e.o === sw.o.down || e.o === sw.o.up);
+// 自分で置いたリーダーの羽のうち、今も残っているもの（元に戻す・やり直すをしても、同じ所にあれば数える）。拍の順
+function swAlive() {
+  if (!sw || !remix) return [];
+  const out = [];
+  for (const m of sw.marks) {
+    const e = remix.entities.find((x) => isSwLeader(x) && Math.abs(x.beat - m.beat) < 1e-6 && x.track === m.track);
+    if (e && !out.includes(e)) out.push(e);
+  }
+  return out.sort((a, b) => a.beat - b.beat || a.track - b.track);
+}
+const swNext = () => (swAlive().length % 2 ? 'up' : 'down');
+function swHint() { return t('わたり鳥：トラックをタップして、リーダーの羽を置いてください（次は「{next}」）。置き終わったら「完成」', { next: swNext() }); }
+function startSw(game) {
+  const o = swObjs(game);
+  if (!o || !remix) return;
+  if (pasteArmed) { pasteArmed = false; }
+  sw = { o, marks: [] };
+  view.selection.clear(); view.tempoSel.clear(); multiSelect = false;
+  for (const x of Object.values(o)) engine.loadSounds(remix.soundUrlsOf(x), remix.db);
+  setArmed(o.down, true);
+}
+function swPlace(beat, track) {
+  const o = swNext() === 'up' ? sw.o.up : sw.o.down;
+  armed = o;
+  const ent = placeAt(o, beat, track);
+  if (ent) sw.marks.push({ beat: ent.beat, track: ent.track });
+  setArmed(swNext() === 'up' ? sw.o.up : sw.o.down, true);
+}
+function swCancel() { setArmed(null); }
+function swFinish() {
+  if (!sw || !remix) return;
+  const lead = swAlive();
+  if (!lead.length) { toast(t('先にリーダーの羽を置いてください'), 2500, 'info'); return; }
+  if (lead.length % 2) { toast(t('最後は「up」で終わるように、もう 1 つ置いてください'), 3000, 'info'); return; }
+  const first = lead[0].beat, last = lead[lead.length - 1].beat;
+  const K = remix.measureAt(last).end - first; // 群れの最初の down は、turn pass がある小節の次の小節の 1 拍目
+  const ignore = new Set(lead);
+  const plan = [];
+  // その拍・トラックに置けるか（今あるブロックと、これから置くもの）
+  const free = (o, beat, track) => {
+    const w = remix.model.defaultWidth(o), h = remix.model.height(o, remix.trackCount);
+    if (remix.collides(beat, track, w, h, ignore)) return false;
+    return !plan.some((p) => beat < p.beat + Math.max(p.w, 1e-4) - 1e-6 && p.beat < beat + Math.max(w, 1e-4) - 1e-6 && track < p.track + p.h && p.track < track + h);
+  };
+  // 決めたトラックが空いていなければ、近いトラックから探す（turn pass は上を先に）
+  const put = (o, beat, pref) => {
+    const order = [pref];
+    for (let d = 1; d < remix.trackCount; d++) order.push(pref - d, pref + d);
+    for (const tr of order) {
+      if (tr < 0 || tr >= remix.trackCount || !free(o, beat, tr)) continue;
+      plan.push({ o, beat, track: tr, w: remix.model.defaultWidth(o), h: remix.model.height(o, remix.trackCount) });
+      return true;
+    }
+    return false;
+  };
+  let ok = true;
+  lead.forEach((e, i) => { ok = ok && put(i % 2 ? sw.o.up : sw.o.down, e.beat, e.track); });
+  ok = ok && put(sw.o.pass, last, lead[lead.length - 1].track - 1);
+  lead.forEach((e, i) => { ok = ok && put(i % 2 ? sw.o.fup : sw.o.fdown, e.beat + K, e.track); });
+  ok = ok && put(sw.o.fsucc, last + K, lead[lead.length - 1].track - 1);
+  if (!ok) { toast(t('ほかのブロックと重なるので作れません。空いている所に置き直してください'), 3500); return; }
+  const made = [];
+  if (!edit(() => {
+    remix.entities = remix.entities.filter((e) => !ignore.has(e));
+    for (const p of plan) { const ent = remix.createEntity(p.o, p.beat, p.track); remix.entities.push(ent); made.push(ent); }
+  })) return;
+  for (const x of Object.values(sw.o)) engine.loadSounds(remix.soundUrlsOf(x), remix.db);
+  setArmed(null);
+  // できたものを選んでおく（まとめて動かせるように）
+  view.selection.clear();
+  for (const e of made) if (remix.entities.includes(e)) view.selection.add(e);
+  view.dirty = true;
+  updateCtxbar();
+  setStatus(t('わたり鳥を作りました'));
 }
 
 function moveValid(dB, dT) {
@@ -1156,6 +1251,19 @@ function updateCtxbar() {
   const show = (on) => { bar.hidden = !on; $('toolbar').hidden = on; };
   closeMore();
   if (!remix || !$('coachBar').hidden) { show(false); return; }
+  if (sw) { // わたり鳥を作っているとき（v1.45.0）：やめる・元に戻す・やり直す・完成（次の羽は下の文に）
+    const playing = mode === 'playing';
+    const n = swAlive().length;
+    const scroll0 = bar.querySelector('.ctx-scroll')?.scrollLeft || 0;
+    bar.innerHTML = `<div class="ctx-scroll"><span class="grp"><button class="tb" data-c="swx" title="${esc(t('やめる'))}" aria-label="${esc(t('やめる'))}">${ICON.close}</button><span class="lbl">${esc(t('わたり鳥'))}</span></span>`
+      + `<span class="grp"><button class="tb" data-c="undo" title="${esc(t('元に戻す'))}" aria-label="${esc(t('元に戻す'))}"${undoStack.length && !playing ? '' : ' disabled'}>${ICON.undo}</button>`
+      + `<button class="tb" data-c="redo" title="${esc(t('やり直す'))}" aria-label="${esc(t('やり直す'))}"${redoStack.length && !playing ? '' : ' disabled'}>${ICON.redo}</button></span>`
+      + `<span class="grp"><button class="txtbtn on" data-c="swok"${playing || !n ? ' disabled' : ''}>${esc(t('完成'))}</button></span></div>`
+      + `<span class="grp ctx-transport">${['pause', 'play', 'stop'].map((c) => { const id = c + 'Btn'; const lb = { pause: '一時停止', play: '再生', stop: '停止' }[c]; return `<button class="tb tr-${c}" data-c="${c}" title="${esc(t(lb))}" aria-label="${esc(t(lb))}"${$(id).disabled ? ' disabled' : ''}>${$(id).innerHTML}</button>`; }).join('')}</span>`;
+    bar.querySelector('.ctx-scroll').scrollLeft = scroll0;
+    show(true);
+    return;
+  }
   const sel = [...view.selection];
   // 保存したパターンを置こうとしているときは、一覧から置くときと同じく編集バーを出さない
   const pasting = pasteArmed && !pasteSrc?.uuid;
@@ -1229,6 +1337,8 @@ $('ctxbar').addEventListener('click', (e) => {
   if (!c) return;
   switch (c) {
     case 'disarm': setArmed(null); break;
+    case 'swx': swCancel(); break;
+    case 'swok': swFinish(); break;
     case 'undo': undo(); break;
     case 'redo': redo(); break;
     case 'play': play(); break;
@@ -1570,6 +1680,20 @@ function showGameList(game, highlightObj, filter, extra) {
   if (ext.length) { heads.set(ext[0], t('拡張音源')); objs.push(...ext); }
   const list = $('list');
   list.textContent = '';
+  // わたり鳥：いちばん上に「リーダーの動きから作る」（v1.45.0）
+  if (game.id === SW_GAME && !filter && swObjs(game)) {
+    const row = document.createElement('div');
+    row.className = 'item' + (sw ? ' sel' : '');
+    row.dataset.id = SW_ROW;
+    const main = document.createElement('button');
+    main.className = 'main';
+    main.innerHTML = `<span class="arrow">➜</span><span class="txt"><span class="nm">${esc(t('リーダーの動きから作る'))}</span>`
+      + `<span class="ex">${esc(t('リーダーの羽（down・up）を順にタップして置き、「完成」を押すと、turn pass と群れの動きを自動で置きます'))}</span>`
+      + `<span class="tags"><span class="kind">${esc(t('自動'))}</span></span></span>`;
+    main.addEventListener('click', () => { if (sw) setArmed(null); else startSw(game); });
+    row.append(main);
+    list.appendChild(row);
+  }
   for (const o of objs) {
     if (heads.has(o)) {
       const h = document.createElement('div');
@@ -1644,6 +1768,7 @@ async function applyLoaded(res, name, { music, extra, note } = {}) {
   redoStack.length = 0;
   multiSelect = false;
   armed = null;
+  sw = null;
   pasteArmed = false;
   view.armed = null;
   await loadTexturesFromExtra();

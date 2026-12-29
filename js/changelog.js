@@ -4,6 +4,30 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.45.0', date: '2026-12-29',
+    ja: [
+      "わたり鳥（Synchro Wings）の一覧のいちばん上に「リーダーの動きから作る」を足しました。トラックをタップするたびにリーダーの down と up を交互に置き、「完成」を押すと、最後の up と同じ拍に turn pass、次の小節の 1 拍目から群れの同じ動きを自動で置きます。",
+    ],
+    en: [
+      "Added \"Make from the leader's moves\" to the top of the Synchro Wings list. Each tap on the tracks places the leader's down and up in turn; press \"Done\" to add the turn pass on the last up and the flock's matching moves from beat 1 of the next measure.",
+    ],
+    "zh-Hant": [
+      "在 Synchro Wings 清單最上方新增「從領頭鳥的動作建立」。每點一下軌道，就會輪流放上領頭鳥的 down 和 up；按「完成」後，會在最後一個 up 的同一拍放上 turn pass，並從下一小節的第 1 拍起自動放上鳥群相同的動作。",
+    ],
+    ko: [
+      "Synchro Wings 목록 맨 위에 '리더의 동작으로 만들기'를 추가했어요. 트랙을 탭할 때마다 리더의 down과 up을 번갈아 놓고, '완료'를 누르면 마지막 up과 같은 박에 turn pass를, 다음 마디의 1박부터 무리의 같은 동작을 자동으로 놓아요.",
+    ],
+    es: [
+      "Se añadió \"Crear a partir del líder\" al principio de la lista de Synchro Wings. Cada toque en las pistas pone el down y el up del líder por turnos; pulsa \"Listo\" para añadir el turn pass en el último up y los mismos movimientos de la bandada desde el tiempo 1 del compás siguiente.",
+    ],
+    fr: [
+      "Ajout de « Créer à partir du chef » en haut de la liste de Synchro Wings. Chaque toucher sur les pistes place tour à tour le down et le up du chef ; appuyez sur « Terminé » pour ajouter le turn pass sur le dernier up et les mêmes mouvements de la nuée à partir du temps 1 de la mesure suivante.",
+    ],
+    de: [
+      "„Aus den Bewegungen des Anführers erstellen“ oben in der Liste von Synchro Wings hinzugefügt. Jedes Tippen auf die Spuren setzt abwechselnd down und up des Anführers; tippe auf „Fertig“, um den Turn Pass auf das letzte up und die gleichen Bewegungen des Schwarms ab Schlag 1 des nächsten Takts hinzuzufügen.",
+    ],
+  },
+  {
     v: '1.44.0', date: '2026-12-24',
     ja: [
       "設定の「編集画面」に「キューを光らせる」を足しました。オフにすると、再生中に音が鳴ったブロックが光らなくなります。動画の書き出しも同じになります（はじめはオンです）。",
