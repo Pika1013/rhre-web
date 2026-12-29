@@ -365,8 +365,11 @@ function leafToEvents(lf, T, db, rng, ent, out) {
 
 // ---------------------------------------------------------------- リミックス全体
 
-export const DEFAULT_DB_COMMIT = '03cb1c7';
-export const DEFAULT_DB_VERSION = 149;
+export const DEFAULT_DB_COMMIT = '8450778';
+export const DEFAULT_DB_VERSION = 154;
+// 前に RHRE Web が使っていたデータベース。これで作ったリミックスは、開くときに今のデータベースにする（v1.46.0）。
+// 今のデータベースに無いブロック（Dog Ninja (3DS) の言語ごとの「here we go」など）を使っているときだけ、前のまま開く
+const OLD_DB = { '03cb1c7': 149 };
 
 export function emptyRemixJSON() {
   return {
@@ -862,9 +865,21 @@ export async function loadRemix(arrayBuffer, { onStatus } = {}) {
 }
 
 export async function loadRemixJSON(json, { onStatus } = {}) {
-  const db = new SFXDatabase(json.databaseVersionCommit || DEFAULT_DB_COMMIT);
   const ids = (json.entities || []).map((e) => e.datamodel).filter(Boolean);
   onStatus?.('データベースを読み込み中…', 0);
-  const missing = await db.ensureAll(ids, (done, total, g) => onStatus?.(`ミニゲームの定義を読み込み中 ${done}/${total}（${g}）`, total ? done / total : 1));
+  const progress = (done, total, g) => onStatus?.(`ミニゲームの定義を読み込み中 ${done}/${total}（${g}）`, total ? done / total : 1);
+  const commit = String(json.databaseVersionCommit || DEFAULT_DB_COMMIT).trim();
+  if (OLD_DB[commit]) {
+    const db = new SFXDatabase(DEFAULT_DB_COMMIT);
+    const missing = await db.ensureAll(ids, progress);
+    // カスタム効果音（custom_）が無いのはデータベースのせいではないので、数えない
+    if (!missing.some((id) => !id.startsWith('custom_'))) {
+      json.databaseVersionCommit = DEFAULT_DB_COMMIT;
+      json.databaseVersion = DEFAULT_DB_VERSION;
+      return { remix: new Remix(json, db), missing };
+    }
+  }
+  const db = new SFXDatabase(commit);
+  const missing = await db.ensureAll(ids, progress);
   return { remix: new Remix(json, db), missing };
 }

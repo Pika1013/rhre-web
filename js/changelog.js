@@ -4,6 +4,44 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.46.0', date: '2026-12-30',
+    ja: [
+      "まほうつかい（Wizard Waltz）とクイズ（Quiz Show の GBA と 3DS）にも「合図から自動で作る」を足しました。合図（まほうつかいは sprout、クイズは host の A・+ を交互に）をタップして置き、「完成」を押すと、次の小節の 1 拍目からプレイヤーの動きを自動で置きます（わたり鳥の「リーダーの動きから作る」も、この名前になりました）。",
+      "ポリリズム（Polyrhythm）にも「合図から自動で作る」を足しました。A と + には決まった順番がないので、編集バーの「A」「+」で選んだほうをタップで置きます。「完成」を押すと、次の小節の 1 拍目から response の A・+ を同じ並びで置きます。",
+      "ゲームのデータを RHRE fresh の最新（v154）にしました。コロコロ行進（Hop, Stop N Roll）の「rolling!」が跳ねながら転がるようになり、跳ねない「(no hops)」も選べます。ほかにも Dog Ninja (3DS)・Bunny Hop・Crab Snacks などが新しくなりました。前に作ったリミックスも、開くと新しいデータになります。",
+    ],
+    en: [
+      "Added \"Auto-make from cues\" to Wizard Waltz and Quiz Show (GBA and 3DS) too. Tap to place the cues (sprouts in Wizard Waltz; the host's A and + in turn in Quiz Show), then press \"Done\" to add the player's moves from beat 1 of the next measure (Synchro Wings' \"Make from the leader's moves\" now has this name too).",
+      "Added \"Auto-make from cues\" to Polyrhythm too. A and + have no set order, so choose \"A\" or \"+\" in the edit bar and tap to place it. Press \"Done\" to add the matching responses from beat 1 of the next measure.",
+      "Updated the game data to the latest RHRE fresh version (v154). In Hop, Stop N Roll, \"rolling!\" now hops while rolling, and you can also pick \"(no hops)\". Dog Ninja (3DS), Bunny Hop, Crab Snacks and more were updated too. Remixes you made before also use the new data when you open them.",
+    ],
+    "zh-Hant": [
+      "Wizard Waltz 和 Quiz Show（GBA 與 3DS）也新增了「從提示自動建立」。點一下放上提示（Wizard Waltz 是 sprout，Quiz Show 是主持人的 A 和 + 輪流），按「完成」後會從下一小節的第 1 拍起自動放上玩家的動作（Synchro Wings 的「從領頭鳥的動作建立」也改成這個名稱）。",
+      "Polyrhythm 也新增了「從提示自動建立」。A 和 + 沒有固定順序，所以在編輯列選「A」或「+」再點一下放上。按「完成」後，會從下一小節的第 1 拍起以相同的排列放上 response 的 A 和 +。",
+      "遊戲資料已更新為 RHRE fresh 的最新版本（v154）。Hop, Stop N Roll 的「rolling!」現在會邊跳邊滾，也可以選不跳的「(no hops)」。Dog Ninja (3DS)、Bunny Hop、Crab Snacks 等也更新了。以前做的混音開啟時也會使用新的資料。",
+    ],
+    ko: [
+      "Wizard Waltz와 Quiz Show(GBA・3DS)에도 '신호로 자동 만들기'를 추가했어요. 신호(Wizard Waltz는 sprout, Quiz Show는 진행자의 A와 +를 번갈아)를 탭해서 놓고 '완료'를 누르면 다음 마디의 1박부터 플레이어의 동작을 자동으로 놓아요 (Synchro Wings의 '리더의 동작으로 만들기'도 이 이름으로 바뀌었어요).",
+      "Polyrhythm에도 '신호로 자동 만들기'를 추가했어요. A와 +는 정해진 순서가 없어서, 편집 바에서 'A'나 '+'를 골라 탭해서 놓아요. '완료'를 누르면 다음 마디의 1박부터 같은 배열로 response의 A・+를 놓아요.",
+      "게임 데이터를 RHRE fresh의 최신 버전(v154)으로 바꿨어요. Hop, Stop N Roll의 'rolling!'이 뛰면서 구르게 되었고, 뛰지 않는 '(no hops)'도 고를 수 있어요. Dog Ninja (3DS), Bunny Hop, Crab Snacks 등도 새로워졌어요. 전에 만든 리믹스도 열면 새 데이터를 써요.",
+    ],
+    es: [
+      "Se añadió \"Crear desde las señales\" también a Wizard Waltz y Quiz Show (GBA y 3DS). Toca para poner las señales (sprout en Wizard Waltz; A y + del presentador por turnos en Quiz Show) y pulsa \"Listo\" para añadir los movimientos del jugador desde el tiempo 1 del compás siguiente (\"Crear a partir del líder\" de Synchro Wings ahora también se llama así).",
+      "Se añadió \"Crear desde las señales\" también a Polyrhythm. A y + no tienen un orden fijo, así que elige \"A\" o \"+\" en la barra de edición y toca para ponerla. Pulsa \"Listo\" para añadir las respuestas iguales desde el tiempo 1 del compás siguiente.",
+      "Los datos de los juegos se actualizaron a la última versión de RHRE fresh (v154). En Hop, Stop N Roll, \"rolling!\" ahora salta mientras rueda, y también puedes elegir \"(no hops)\". Dog Ninja (3DS), Bunny Hop, Crab Snacks y otros también se actualizaron. Los remixes que hiciste antes también usan los datos nuevos al abrirlos.",
+    ],
+    fr: [
+      "Ajout de « Créer à partir des signaux » à Wizard Waltz et Quiz Show (GBA et 3DS) aussi. Touchez pour placer les signaux (sprout dans Wizard Waltz ; A et + de l'animateur tour à tour dans Quiz Show), puis appuyez sur « Terminé » pour ajouter les mouvements du joueur à partir du temps 1 de la mesure suivante (« Créer à partir du chef » de Synchro Wings porte maintenant ce nom aussi).",
+      "Ajout de « Créer à partir des signaux » à Polyrhythm aussi. A et + n'ont pas d'ordre fixe : choisissez « A » ou « + » dans la barre d'édition et touchez pour le placer. Appuyez sur « Terminé » pour ajouter les réponses correspondantes à partir du temps 1 de la mesure suivante.",
+      "Les données des jeux passent à la dernière version de RHRE fresh (v154). Dans Hop, Stop N Roll, « rolling! » saute maintenant en roulant, et vous pouvez aussi choisir « (no hops) ». Dog Ninja (3DS), Bunny Hop, Crab Snacks et d'autres ont aussi été mis à jour. Les remixes faits avant utilisent aussi les nouvelles données à l'ouverture.",
+    ],
+    de: [
+      "„Aus Signalen erstellen“ jetzt auch bei Wizard Waltz und Quiz Show (GBA und 3DS). Tippe, um die Signale zu setzen (bei Wizard Waltz Sprouts, bei Quiz Show abwechselnd A und + des Moderators), und dann auf „Fertig“, um die Bewegungen des Spielers ab Schlag 1 des nächsten Takts hinzuzufügen („Aus den Bewegungen des Anführers erstellen“ bei Synchro Wings heißt jetzt auch so).",
+      "„Aus Signalen erstellen“ jetzt auch bei Polyrhythm. A und + haben keine feste Reihenfolge, also wähle in der Bearbeitungsleiste „A“ oder „+“ und tippe, um es zu setzen. Tippe auf „Fertig“, um die passenden Antworten ab Schlag 1 des nächsten Takts hinzuzufügen.",
+      "Die Spieldaten wurden auf die neueste RHRE-fresh-Version (v154) aktualisiert. In Hop, Stop N Roll hüpft \"rolling!\" jetzt beim Rollen, und du kannst auch \"(no hops)\" wählen. Dog Ninja (3DS), Bunny Hop, Crab Snacks und mehr wurden ebenfalls aktualisiert. Früher erstellte Remixe nutzen beim Öffnen auch die neuen Daten.",
+    ],
+  },
+  {
     v: '1.45.0', date: '2026-12-29',
     ja: [
       "わたり鳥（Synchro Wings）の一覧のいちばん上に「リーダーの動きから作る」を足しました。トラックをタップするたびにリーダーの down と up を交互に置き、「完成」を押すと、最後の up と同じ拍に turn pass、次の小節の 1 拍目から群れの同じ動きを自動で置きます。",

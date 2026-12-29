@@ -1,15 +1,15 @@
-import { loadRemix, loadRemixJSON, emptyRemixJSON, cleanName, isMulti, DEFAULT_DB_COMMIT, TempoMap, subtitleKind } from './remix.js?v=28';
+import { loadRemix, loadRemixJSON, emptyRemixJSON, cleanName, isMulti, DEFAULT_DB_COMMIT, TempoMap, subtitleKind } from './remix.js?v=29';
 import { analyzeTempo, tempoPlan, placeExactPlan, placeFromPosition, planStart } from './tempo.js?v=6';
 import { AudioEngine, Player, Previewer, renderWav, renderMix, mixEndSec, detectOnset, rhreMusicLeadIn, stretchedBuffer } from './audio.js?v=31';
 import { customRegistry, gameFromJSON, parseLenientJSON } from './db.js?v=13';
-import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=108';
+import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=110';
 import { EditorView, fmtTime, LABELS, applyTheme, FONT, setCanvasFont, loadIcon, TEX_SIZE_KEY, texSizeOf } from './view.js?v=55';
 import { makeZip, readZip } from './zip.js?v=6';
 import { PLAYALONG_GAME_ID, PlayalongJudge, WINDOW } from './playalong.js?v=4';
-import { openCalibration } from './calib.js?v=24';
-import { openTapBeats, alignLabel } from './tapbeats.js?v=22';
+import { openCalibration } from './calib.js?v=26';
+import { openTapBeats, alignLabel } from './tapbeats.js?v=24';
 import { canRenderFast, canRecord, renderVideoFast, recordVideoRealtime, makeVideoPreview } from './video.js?v=13';
-import { CHANGELOG } from './changelog.js?v=113';
+import { CHANGELOG } from './changelog.js?v=116';
 import { GAME_NAMES_JA } from './gamenames.js?v=2';
 import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=16';
 import { SongShare, songHash, canShareSongs } from './songshare.js?v=9';
@@ -20,7 +20,7 @@ import { DISPLAY_GAME_ID, DISPLAY_TYPE, DISPLAY_KEY, displayOf } from './gamedis
 // みんなで編集のリンク（?room=合言葉）で開いたときの合言葉。iPhone の「ホーム画面に追加」の案内にも出す
 const LINK_ROOM = (() => { const c = cleanRoomCode(new URLSearchParams(location.search).get('room')); return isRoomCode(c) ? c : ''; })();
 
-const VERSION = '1.45.0';
+const VERSION = '1.46.0';
 const t2 = t; // ループの変数名 t と重ならないように
 const CUSTOM_GAME_ID = 'custom_web';
 // チャットを別のウィンドウに出している間（chatPip）は、そのウィンドウの中の要素も探す
@@ -474,7 +474,7 @@ function afterEdit() {
   scheduleAutosave();
   guideCheck();
   warmStretchSoon();
-  if (sw) { armed = swNext() === 'up' ? sw.o.up : sw.o.down; setStatus(swHint()); } // 元に戻したときも、次の羽を数え直す
+  if (sw) { armed = swNextObj(); setStatus(swHint()); } // 元に戻したときも、次の合図を数え直す
 }
 
 function undo() {
@@ -879,57 +879,82 @@ function placeArmed(beat, track) {
   updateCtxbar();
 }
 
-// ---------------------------------------------------------------- わたり鳥を自動で作る（v1.45.0）
-// 本人「リーダーが動かした羽の上げ下げを真似するゲーム。turn pass でプレイヤー側のターンになる。羽の動きは down から始まって、
-// up で終わる。さいごの up と同時に turn pass をおく。…リーダー側の動きをおけば、自動でプレイヤー側が作られる。
-// リーダー側の down と up もタップしていくだけで交互に切り替わる。ある程度おいて終了ボタンを押せば自動で作られる」。
-// 一覧のいちばん上の「リーダーの動きから作る」を押すと、トラックをタップするたびに leader の down → up → down … を交互に置く。
-// 「完成」で、置いた順ではなく拍の順に down・up を付け直し、最後の up と同じ拍に leader の turn pass、
-// 群れ（flock）の同じ動きを、turn pass がある小節の次の小節の 1 拍目から（本人）、群れの最後の up と同じ拍に flock の turn pass を置く。
-const SW_GAME = 'synchroWings';
-const SW_ROW = 'rhreweb:synchroWingsAuto';
+// ---------------------------------------------------------------- 合図からプレイヤーの動きを自動で作る（v1.45.0 わたり鳥、v1.46.0 まほうつかい）
+// 本人（わたり鳥）「リーダー側の動きをおけば、自動でプレイヤー側が作られる。リーダー側の down と up もタップしていくだけで交互に切り替わる。
+// ある程度おいて終了ボタンを押せば自動で作られる」。（まほうつかい）「sprout が合図で grow がプレイヤー。長さとかはわたり鳥と同じでいい」。
+// （クイズ v1.46.0）本人のテンプレ「合図：host - A → host - +／プレイヤー：contestant - A → contestant - +／終わりに置くもの：なし」。
+// （ポリリズム v1.46.0）A と + に決まった順番がないので（pick）、編集バーの「A」「+」で選んだほうを置く（本人「1でいこう」）。
+// 一覧のいちばん上の「合図から自動で作る」を押すと、トラックをタップするたびに合図（calls）を順に置く（2 つあれば交互）。
+// 「完成」で、拍の順に合図を付け直す（endLast のゲームは、最後が calls の最後で終わる数だけ。わたり鳥は up で終わる）。pass があれば最後の合図と同じ拍に置く。
+// プレイヤーの動き（resp。合図と同じ並び）を、最後の合図がある小節の次の小節の 1 拍目から（本人）、respPass があればプレイヤーの最後と同じ拍に置く。
+// ゲームを足すときは AUTO_GAMES に足すだけ（id は data.json の * の後ろ。label は下の文に出す短い名前）
+const AUTO_GAMES = {
+  synchroWings: { calls: ['leaderdown', 'leaderup'], labels: ['down', 'up'], resp: ['flockdown', 'flockup'], pass: 'passover', respPass: 'success', endLast: true },
+  wizardWaltz: { calls: ['plant'], labels: ['sprout'], resp: ['grow'] },
+  quizShow: { calls: ['hostA', 'hostDPad'], labels: ['A', '+'], resp: ['contestantA', 'contestantDPad'] }, // クイズ（3DS）
+  quizShowGba: { calls: ['hostA', 'hostDPad'], labels: ['A', '+'], resp: ['contestantA', 'contestantDPad'] }, // クイズ（GBA）
+  polyrhythm: { calls: ['aSpring', 'dPadSpring'], labels: ['A', '+'], resp: ['aWidget', 'dPadWidget'], pick: true },
+};
+const SW_ROW = 'rhreweb:autoMake';
+// sw：{ game, def, calls: [o], resp: [o], pass, respPass, marks: [{ beat, track }] }
 function swObjs(game) {
-  const f = (k) => game.objects.find((o) => o.id.endsWith('/' + k));
-  const o = { down: f('leaderdown'), up: f('leaderup'), pass: f('passover'), fdown: f('flockdown'), fup: f('flockup'), fsucc: f('success') };
-  return Object.values(o).every(Boolean) ? o : null;
+  const def = AUTO_GAMES[game?.id];
+  if (!def) return null;
+  const f = (k) => (k ? game.objects.find((o) => o.id.endsWith('/' + k)) : undefined);
+  const calls = def.calls.map(f), resp = def.resp.map(f);
+  const pass = f(def.pass), respPass = f(def.respPass);
+  if (![...calls, ...resp].every(Boolean) || calls.length !== resp.length || (def.pass && !pass) || (def.respPass && !respPass)) return null;
+  return { game, def, calls, resp, pass, respPass };
 }
-const isSwLeader = (e) => !!sw && (e.o === sw.o.down || e.o === sw.o.up);
-// 自分で置いたリーダーの羽のうち、今も残っているもの（元に戻す・やり直すをしても、同じ所にあれば数える）。拍の順
+const isSwCall = (e) => !!sw && sw.calls.includes(e.o);
+// 自分で置いた合図のうち、今も残っているもの（元に戻す・やり直すをしても、同じ所にあれば数える）。拍の順
 function swAlive() {
   if (!sw || !remix) return [];
   const out = [];
   for (const m of sw.marks) {
-    const e = remix.entities.find((x) => isSwLeader(x) && Math.abs(x.beat - m.beat) < 1e-6 && x.track === m.track);
+    const e = remix.entities.find((x) => isSwCall(x) && Math.abs(x.beat - m.beat) < 1e-6 && x.track === m.track);
     if (e && !out.includes(e)) out.push(e);
   }
   return out.sort((a, b) => a.beat - b.beat || a.track - b.track);
 }
-const swNext = () => (swAlive().length % 2 ? 'up' : 'down');
-function swHint() { return t('わたり鳥：トラックをタップして、リーダーの羽を置いてください（次は「{next}」）。置き終わったら「完成」', { next: swNext() }); }
+const swNextIdx = () => (sw.def.pick ? sw.pick : swAlive().length % sw.calls.length);
+const swNextObj = () => sw.calls[swNextIdx()];
+const swGameName = () => gname(sw.game.group || sw.game.name);
+function swHint() {
+  if (sw.def.pick) return t('{game}：編集バーで合図（{cues}）を選んで、トラックをタップして置いてください（今は「{next}」）。置き終わったら「完成」', { game: swGameName(), cues: sw.def.labels.join('・'), next: sw.def.labels[swNextIdx()] });
+  return t('{game}：トラックをタップして、合図を置いてください（次は「{next}」）。置き終わったら「完成」', { game: swGameName(), next: sw.def.labels[swNextIdx()] });
+}
+// 編集バーで合図を選ぶ（pick のゲーム）
+function swPick(i) {
+  if (!sw?.def.pick || !sw.calls[i]) return;
+  sw.pick = i;
+  setArmed(swNextObj(), true);
+}
 function startSw(game) {
   const o = swObjs(game);
   if (!o || !remix) return;
-  if (pasteArmed) { pasteArmed = false; }
-  sw = { o, marks: [] };
+  if (pasteArmed) pasteArmed = false;
+  sw = { ...o, marks: [], pick: 0 };
   view.selection.clear(); view.tempoSel.clear(); multiSelect = false;
-  for (const x of Object.values(o)) engine.loadSounds(remix.soundUrlsOf(x), remix.db);
-  setArmed(o.down, true);
+  for (const x of swAllObjs()) engine.loadSounds(remix.soundUrlsOf(x), remix.db);
+  setArmed(swNextObj(), true);
 }
+const swAllObjs = () => [...sw.calls, ...sw.resp, sw.pass, sw.respPass].filter(Boolean);
 function swPlace(beat, track) {
-  const o = swNext() === 'up' ? sw.o.up : sw.o.down;
-  armed = o;
-  const ent = placeAt(o, beat, track);
+  armed = swNextObj();
+  const ent = placeAt(armed, beat, track);
   if (ent) sw.marks.push({ beat: ent.beat, track: ent.track });
-  setArmed(swNext() === 'up' ? sw.o.up : sw.o.down, true);
+  setArmed(swNextObj(), true);
 }
 function swCancel() { setArmed(null); }
 function swFinish() {
   if (!sw || !remix) return;
   const lead = swAlive();
-  if (!lead.length) { toast(t('先にリーダーの羽を置いてください'), 2500, 'info'); return; }
-  if (lead.length % 2) { toast(t('最後は「up」で終わるように、もう 1 つ置いてください'), 3000, 'info'); return; }
+  const n = sw.calls.length;
+  if (!lead.length) { toast(t('先に合図を置いてください'), 2500, 'info'); return; }
+  if (sw.def.endLast && lead.length % n) { toast(t('最後は「{last}」で終わるように、あと {n} つ置いてください', { last: sw.def.labels[n - 1], n: n - (lead.length % n) }), 3000, 'info'); return; }
   const first = lead[0].beat, last = lead[lead.length - 1].beat;
-  const K = remix.measureAt(last).end - first; // 群れの最初の down は、turn pass がある小節の次の小節の 1 拍目
+  const K = remix.measureAt(last).end - first; // プレイヤーの最初の動きは、最後の合図がある小節の次の小節の 1 拍目
   const ignore = new Set(lead);
   const plan = [];
   // その拍・トラックに置けるか（今あるブロックと、これから置くもの）
@@ -949,25 +974,29 @@ function swFinish() {
     }
     return false;
   };
+  const lastTr = lead[lead.length - 1].track;
   let ok = true;
-  lead.forEach((e, i) => { ok = ok && put(i % 2 ? sw.o.up : sw.o.down, e.beat, e.track); });
-  ok = ok && put(sw.o.pass, last, lead[lead.length - 1].track - 1);
-  lead.forEach((e, i) => { ok = ok && put(i % 2 ? sw.o.fup : sw.o.fdown, e.beat + K, e.track); });
-  ok = ok && put(sw.o.fsucc, last + K, lead[lead.length - 1].track - 1);
+  // 何番目の合図か（pick のゲームは置いたものそのまま、ほかは拍の順に付け直す）
+  const idx = (e, i) => (sw.def.pick ? Math.max(0, sw.calls.indexOf(e.o)) : i % n);
+  lead.forEach((e, i) => { ok = ok && put(sw.calls[idx(e, i)], e.beat, e.track); });
+  if (sw.pass) ok = ok && put(sw.pass, last, lastTr - 1);
+  lead.forEach((e, i) => { ok = ok && put(sw.resp[idx(e, i)], e.beat + K, e.track); });
+  if (sw.respPass) ok = ok && put(sw.respPass, last + K, lastTr - 1);
   if (!ok) { toast(t('ほかのブロックと重なるので作れません。空いている所に置き直してください'), 3500); return; }
   const made = [];
   if (!edit(() => {
     remix.entities = remix.entities.filter((e) => !ignore.has(e));
     for (const p of plan) { const ent = remix.createEntity(p.o, p.beat, p.track); remix.entities.push(ent); made.push(ent); }
   })) return;
-  for (const x of Object.values(sw.o)) engine.loadSounds(remix.soundUrlsOf(x), remix.db);
+  const name = swGameName();
+  for (const x of swAllObjs()) engine.loadSounds(remix.soundUrlsOf(x), remix.db);
   setArmed(null);
   // できたものを選んでおく（まとめて動かせるように）
   view.selection.clear();
   for (const e of made) if (remix.entities.includes(e)) view.selection.add(e);
   view.dirty = true;
   updateCtxbar();
-  setStatus(t('わたり鳥を作りました'));
+  setStatus(t('{game}を作りました', { game: name }));
 }
 
 function moveValid(dB, dT) {
@@ -1251,13 +1280,14 @@ function updateCtxbar() {
   const show = (on) => { bar.hidden = !on; $('toolbar').hidden = on; };
   closeMore();
   if (!remix || !$('coachBar').hidden) { show(false); return; }
-  if (sw) { // わたり鳥を作っているとき（v1.45.0）：やめる・元に戻す・やり直す・完成（次の羽は下の文に）
+  if (sw) { // 合図から自動で作っているとき（v1.45.0）：やめる・元に戻す・やり直す・完成（次の羽は下の文に）
     const playing = mode === 'playing';
     const n = swAlive().length;
     const scroll0 = bar.querySelector('.ctx-scroll')?.scrollLeft || 0;
-    bar.innerHTML = `<div class="ctx-scroll"><span class="grp"><button class="tb" data-c="swx" title="${esc(t('やめる'))}" aria-label="${esc(t('やめる'))}">${ICON.close}</button><span class="lbl">${esc(t('わたり鳥'))}</span></span>`
+    bar.innerHTML = `<div class="ctx-scroll"><span class="grp"><button class="tb" data-c="swx" title="${esc(t('やめる'))}" aria-label="${esc(t('やめる'))}">${ICON.close}</button><span class="lbl">${esc(swGameName())}</span></span>`
       + `<span class="grp"><button class="tb" data-c="undo" title="${esc(t('元に戻す'))}" aria-label="${esc(t('元に戻す'))}"${undoStack.length && !playing ? '' : ' disabled'}>${ICON.undo}</button>`
       + `<button class="tb" data-c="redo" title="${esc(t('やり直す'))}" aria-label="${esc(t('やり直す'))}"${redoStack.length && !playing ? '' : ' disabled'}>${ICON.redo}</button></span>`
+      + (sw.def.pick ? `<span class="grp">${sw.def.labels.map((lb, i) => `<button class="txtbtn${sw.pick === i ? ' on' : ''}" data-c="swp${i}" aria-pressed="${sw.pick === i}">${esc(lb)}</button>`).join('')}</span>` : '')
       + `<span class="grp"><button class="txtbtn on" data-c="swok"${playing || !n ? ' disabled' : ''}>${esc(t('完成'))}</button></span></div>`
       + `<span class="grp ctx-transport">${['pause', 'play', 'stop'].map((c) => { const id = c + 'Btn'; const lb = { pause: '一時停止', play: '再生', stop: '停止' }[c]; return `<button class="tb tr-${c}" data-c="${c}" title="${esc(t(lb))}" aria-label="${esc(t(lb))}"${$(id).disabled ? ' disabled' : ''}>${$(id).innerHTML}</button>`; }).join('')}</span>`;
     bar.querySelector('.ctx-scroll').scrollLeft = scroll0;
@@ -1339,6 +1369,8 @@ $('ctxbar').addEventListener('click', (e) => {
     case 'disarm': setArmed(null); break;
     case 'swx': swCancel(); break;
     case 'swok': swFinish(); break;
+    case 'swp0': swPick(0); break;
+    case 'swp1': swPick(1); break;
     case 'undo': undo(); break;
     case 'redo': redo(); break;
     case 'play': play(); break;
@@ -1680,15 +1712,17 @@ function showGameList(game, highlightObj, filter, extra) {
   if (ext.length) { heads.set(ext[0], t('拡張音源')); objs.push(...ext); }
   const list = $('list');
   list.textContent = '';
-  // わたり鳥：いちばん上に「リーダーの動きから作る」（v1.45.0）
-  if (game.id === SW_GAME && !filter && swObjs(game)) {
+  // 合図から自動で作れるゲーム：いちばん上に「合図から自動で作る」（v1.45.0）
+  const auto = !filter && swObjs(game);
+  if (auto) {
     const row = document.createElement('div');
     row.className = 'item' + (sw ? ' sel' : '');
     row.dataset.id = SW_ROW;
     const main = document.createElement('button');
     main.className = 'main';
-    main.innerHTML = `<span class="arrow">➜</span><span class="txt"><span class="nm">${esc(t('リーダーの動きから作る'))}</span>`
-      + `<span class="ex">${esc(t('リーダーの羽（down・up）を順にタップして置き、「完成」を押すと、turn pass と群れの動きを自動で置きます'))}</span>`
+    main.innerHTML = `<span class="arrow">➜</span><span class="txt"><span class="nm">${esc(t('合図から自動で作る'))}</span>`
+      + `<span class="ex">${esc(auto.def.pick ? t('編集バーで合図（{cues}）を選んでトラックにタップして置き、「完成」を押すと、プレイヤーの動きを次の小節から自動で置きます', { cues: auto.def.labels.join('・') })
+        : t('合図（{cues}）をトラックに順にタップして置き、「完成」を押すと、プレイヤーの動きを次の小節から自動で置きます', { cues: auto.def.labels.join('・') }))}</span>`
       + `<span class="tags"><span class="kind">${esc(t('自動'))}</span></span></span>`;
     main.addEventListener('click', () => { if (sw) setArmed(null); else startSw(game); });
     row.append(main);
