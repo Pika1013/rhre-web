@@ -341,6 +341,22 @@ export function scheduleEvent(ctx, dest, buffers, ev, when, off, speed = 1) {
   }
 }
 
+// ピッチベンド（remix.js の bendCurve）の音程を t（リミックスの秒）の所で
+function bendSemi(pts, t) {
+  if (t <= pts[0].t) return pts[0].s;
+  for (let i = 1; i < pts.length; i++) {
+    if (t <= pts[i].t) { const a = pts[i - 1], b = pts[i]; return b.t > a.t ? a.s + (b.s - a.s) * (t - a.t) / (b.t - a.t) : b.s; }
+  }
+  return pts[pts.length - 1].s;
+}
+// ピッチベンドのある音を途中から鳴らすとき、それまでに音の中を進んだ分（速さ 1 のときの秒）
+function bendTravel(pts, t0, t1) {
+  let sum = 0;
+  const step = 0.005;
+  for (let t = t0; t < t1; t += step) { const d = Math.min(step, t1 - t); sum += 2 ** (bendSemi(pts, t + d / 2) / 12) * d; }
+  return sum;
+}
+
 function scheduleEventInner(ctx, dest, buffers, ev, when, off, speed) {
   const buf0 = buffers.get(ev.url);
   if (!buf0) return null;
@@ -350,7 +366,9 @@ function scheduleEventInner(ctx, dest, buffers, ev, when, off, speed) {
   let srcBuf = buf; // buffer は一度しか入れられないので、決めてから入れる
   const pm = ev.speedPitch ? speed : 1;
   const rate = ev.rate * pm;
-  let bufOff = (Math.max(0, off) / speed) * rate;
+  const bend = ev.bend?.length ? ev.bend : null;
+  const tFrom = ev.start + Math.max(0, off); // 鳴らし始める所（リミックスの秒）
+  let bufOff = ((bend ? bendTravel(bend, ev.start, tFrom) : Math.max(0, off)) / speed) * rate;
   const span = Math.max(0, ev.end - ev.start - Math.max(0, off)) / speed;
   let stopAtBuf = Infinity; // 音の中のこの位置（秒）まで来たら止める
   if (ev.loop) {
@@ -371,7 +389,7 @@ function scheduleEventInner(ctx, dest, buffers, ev, when, off, speed) {
     bufOff = Math.min(bufOff, dur); // RHRE fresh も始める位置を音の長さまでにする
     if (bufOff >= hi - eps) bufOff = lo; // 終わりを越えたら始めへ（RHRE fresh と同じく、続きの位置ではなく始めから）
     // このブロックの間に音の中のどこまで進むか（止めない音なら終わりなし）
-    const fastest = Math.max(rate, ev.rateEnd != null ? ev.rateEnd * pm : 0);
+    const fastest = Math.max(rate, ev.rateEnd != null ? ev.rateEnd * pm : 0, bend ? rate * 2 ** (Math.max(...bend.map((p) => p.s)) / 12) : 0);
     const reach = ev.stops ? bufOff + span * fastest : Infinity;
     let padded = null;
     const noLoop = hi - lo < eps || lo >= dur - eps
@@ -392,7 +410,14 @@ function scheduleEventInner(ctx, dest, buffers, ev, when, off, speed) {
   }
   src.buffer = srcBuf;
   src.playbackRate.value = rate;
-  if (ev.rateEnd != null && span > 0) {
+  if (bend) {
+    // ピッチベンド：音程の折れ線どおりに速さを変える（0.05 秒の移り変わりは、音程がまっすぐ変わるように指数でつなぐ）
+    src.playbackRate.setValueAtTime(rate * 2 ** (bendSemi(bend, tFrom) / 12), when);
+    for (const p of bend) {
+      if (p.t <= tFrom) continue;
+      src.playbackRate.exponentialRampToValueAtTime(rate * 2 ** (p.s / 12), when + (p.t - tFrom) / speed);
+    }
+  } else if (ev.rateEnd != null && span > 0) {
     src.playbackRate.setValueAtTime(rate, when);
     src.playbackRate.linearRampToValueAtTime(ev.rateEnd * pm, when + span);
   }
@@ -696,6 +721,11 @@ export class Player {
   // 新しい音は今より後ろの分を鳴らす（長い音が途中なら途中から。再生を途中から始めたときと同じ）。ほかのブロックの音はそのまま
   editEntities(changed, removed) {
     if (!this.playing || !this.remix) return;
+    // ピッチベンドが変わったら、bend の音（pitchBending）のブロックも作り直す
+    if ([...changed, ...removed].some((e) => e.type === 'pitchBenderEntity')) {
+      changed = new Set(changed);
+      for (const e of this.remix.entities) if (this.remix.usesPitchBending(e)) changed.add(e);
+    }
     const touched = new Set([...changed, ...removed]);
     if (!touched.size) return;
     const ctx = this.engine.context;

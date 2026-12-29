@@ -4,6 +4,30 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.47.0', date: '2026-12-30',
+    ja: [
+      "ロッカー（Rockers）の「Pitch Bend」を置けるようにしました。音程を決めて置くと、その範囲の間だけ、ギターの bend の音（bend - A など）の音程がその分だけ上がったり下がったりします（RHRE fresh と同じく、0.05 秒かけてなめらかに変わります）。",
+    ],
+    en: [
+      "You can now place Rockers' \"Pitch Bend\". Set its pitch, and while playback is inside it, the guitar's bend sounds (bend - A and so on) go up or down by that much (smoothly over 0.05 seconds, like RHRE fresh).",
+    ],
+    "zh-Hant": [
+      "現在可以放置 Rockers 的「Pitch Bend」了。設定音高後，在它的範圍內，吉他的 bend 音（bend - A 等）的音高會升高或降低那麼多（和 RHRE fresh 一樣，在 0.05 秒內平順地變化）。",
+    ],
+    ko: [
+      "Rockers의 'Pitch Bend'를 놓을 수 있게 되었어요. 음정을 정해 놓으면, 그 범위 안에서는 기타의 bend 소리(bend - A 등)의 음정이 그만큼 올라가거나 내려가요 (RHRE fresh처럼 0.05초에 걸쳐 부드럽게 바뀌어요).",
+    ],
+    es: [
+      "Ahora puedes poner el \"Pitch Bend\" de Rockers. Elige su tono y, mientras la reproducción esté dentro de él, los sonidos bend de la guitarra (bend - A, etc.) suben o bajan esa cantidad (suavemente en 0,05 segundos, como en RHRE fresh).",
+    ],
+    fr: [
+      "Vous pouvez maintenant placer le « Pitch Bend » de Rockers. Réglez sa hauteur : tant que la lecture est dans sa durée, les sons bend de la guitare (bend - A, etc.) montent ou descendent d'autant (en douceur sur 0,05 seconde, comme dans RHRE fresh).",
+    ],
+    de: [
+      "Du kannst jetzt das \"Pitch Bend\" von Rockers platzieren. Stell seine Tonhöhe ein: Solange die Wiedergabe darin ist, gehen die Bend-Klänge der Gitarre (bend - A usw.) um so viel hoch oder runter (sanft über 0,05 Sekunden, wie in RHRE fresh).",
+    ],
+  },
+  {
     v: '1.46.0', date: '2026-12-30',
     ja: [
       "まほうつかい（Wizard Waltz）とクイズ（Quiz Show の GBA と 3DS）にも「合図から自動で作る」を足しました。合図（まほうつかいは sprout、クイズは host の A・+ を交互に）をタップして置き、「完成」を押すと、次の小節の 1 拍目からプレイヤーの動きを自動で置きます（わたり鳥の「リーダーの動きから作る」も、この名前になりました）。",

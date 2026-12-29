@@ -245,6 +245,7 @@ export default {
     "Subtitle": "자막",
     "Image": "이미지",
     "Shake": "화면 흔들림",
+    "Pitch bend": "피치 벤드",
     "<no texture>": "<이미지 없음>",
     // 部屋を作った人だけができること・お願い（v1.16.0）
     "Open a file (replaces the room's remix)": "파일 열기(방의 리믹스가 바뀌어요)",

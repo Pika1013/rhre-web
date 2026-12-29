@@ -232,7 +232,7 @@ const EN = {
   'ミニゲームを選ぶと、パターンが並びます。名前を押してからトラックの空いている所をタップすると置けます。スピーカーのボタンで試聴できます。':
     'Pick a minigame to list its patterns. Tap a name, then tap an empty spot on a track to place it. the speaker button previews it.',
   'パターン': 'Pattern', '繰り返し': 'Repeat', '等間隔': 'Equidistant', 'ランダム': 'Random', '複合': 'Multi', '音程別': 'By pitch',
-  '終わり': 'End', '字幕': 'Subtitle', '画像': 'Image', '画面揺れ': 'Shake', '<画像なし>': '<no texture>',
+  '終わり': 'End', '字幕': 'Subtitle', '画像': 'Image', '画面揺れ': 'Shake', 'ピッチベンド': 'Pitch bend', '<画像なし>': '<no texture>',
   // 編集バー
   '個': 'selected', '音程': 'Pitch', '音量': 'Volume', '複数選択': 'Multi-select', '文字を編集': 'Edit text', '画像を選ぶ': 'Choose image',
   'コピー': 'Copy', '貼り付け': 'Paste', '分解': 'Split', '削除': 'Delete', '複製': 'Duplicate',
@@ -650,11 +650,11 @@ const EN = {
 export const LANGS = [
   { code: 'ja', name: '日本語' },
   { code: 'en', name: 'English' },
-  { code: 'zh-Hant', name: '繁體中文', v: 63 },
-  { code: 'ko', name: '한국어', v: 63 },
-  { code: 'es', name: 'Español', v: 63 },
-  { code: 'fr', name: 'Français', v: 63 },
-  { code: 'de', name: 'Deutsch', v: 63 },
+  { code: 'zh-Hant', name: '繁體中文', v: 64 },
+  { code: 'ko', name: '한국어', v: 64 },
+  { code: 'es', name: 'Español', v: 64 },
+  { code: 'fr', name: 'Français', v: 64 },
+  { code: 'de', name: 'Deutsch', v: 64 },
 ];
 const CODES = LANGS.map((l) => l.code);
 export const validLang = (l) => (CODES.includes(l) ? l : null);

@@ -162,7 +162,7 @@ class Model {
       case 'keepTheBeat': return true;
       case 'pattern': case 'equidistant': case 'randomCue': case 'multiCue': return !!o.stretchable;
       case 'pitchDependent': return this.options(o).some((c) => { const x = this.db.get(c.id); return x?.type === 'cue' && !!x.stretchable; });
-      case 'subtitleEntity': case 'textureEntity': case 'shakeEntity': case 'musicDistortEntity': case DISPLAY_TYPE: return true;
+      case 'subtitleEntity': case 'textureEntity': case 'shakeEntity': case 'musicDistortEntity': case 'pitchBenderEntity': case DISPLAY_TYPE: return true;
       case 'playalongEntity': return !!o.stretchable;
       default: return false;
     }
@@ -188,7 +188,7 @@ class Model {
 
   defaultWidth(o) {
     if (o.type === 'multiCue' && Number(o.width) > 0) return Number(o.width);
-    if (o.type === 'subtitleEntity' || o.type === 'textureEntity' || o.type === 'shakeEntity' || o.type === 'musicDistortEntity') return 1;
+    if (o.type === 'subtitleEntity' || o.type === 'textureEntity' || o.type === 'shakeEntity' || o.type === 'musicDistortEntity' || o.type === 'pitchBenderEntity') return 1;
     if (o.type === DISPLAY_TYPE) return 4; // ゲームの表示：はじめは 1 小節ぶん
     return this.duration(o);
   }
@@ -311,7 +311,46 @@ class Model {
 
 const FILLBOTS = /^fillbots(.+)?\/water$/;
 
-function leafToEvents(lf, T, db, rng, ent, out) {
+// ピッチベンド（RHRE fresh の CueEntity.PitchBendingSemitone と whilePlaying）：pitchBending の音（ロッカーの bend）は、
+// 鳴っている間、今の拍にかかっている最初のピッチベンドの音程（無ければ 0）へ、0.05 秒かけてまっすぐ移る。
+// 返すのは [{ t: リミックスの秒, s: 足す音程 }]（この間はまっすぐつなぐ）。ずっと 0 なら null
+const BEND_SEC = 0.05;
+function bendCurve(benders, T, b0, b1) {
+  if (!benders?.length || !(b1 > b0)) return null;
+  const edges = [b0];
+  for (const b of benders) for (const x of [b.beat, b.beat + b.width]) if (x > b0 && x < b1) edges.push(x);
+  edges.sort((a, b) => a - b);
+  const target = (beat) => benders.find((b) => beat >= b.beat && beat <= b.beat + b.width)?.semitone || 0;
+  const s0 = T.b2s(b0), s1 = T.b2s(b1);
+  let from = 0, to = 0, at = s0;
+  const val = (t) => from + (to - from) * Math.min(1, Math.max(0, (t - at) / BEND_SEC));
+  const pts = [{ t: s0, s: 0 }];
+  for (let i = 0; i < edges.length; i++) {
+    const nb = i + 1 < edges.length ? edges[i + 1] : b1;
+    if (nb - edges[i] < 1e-9) continue;
+    const tg = target((edges[i] + nb) / 2);
+    if (tg === to) continue;
+    const t = T.b2s(edges[i]);
+    const v = val(t);
+    if (t > pts[pts.length - 1].t) pts.push({ t, s: v });
+    from = v; to = tg; at = t;
+    const tn = Math.min(t + BEND_SEC, T.b2s(nb));
+    pts.push({ t: tn, s: val(tn) });
+  }
+  if (s1 > pts[pts.length - 1].t) pts.push({ t: s1, s: val(s1) });
+  return pts.some((p) => p.s !== 0) ? pts : null;
+}
+// ピッチベンドの音程（t の所）
+export function bendAt(pts, t) {
+  if (!pts?.length) return 0;
+  if (t <= pts[0].t) return pts[0].s;
+  for (let i = 1; i < pts.length; i++) {
+    if (t <= pts[i].t) { const a = pts[i - 1], b = pts[i]; return b.t > a.t ? a.s + (b.s - a.s) * (t - a.t) / (b.t - a.t) : b.s; }
+  }
+  return pts[pts.length - 1].s;
+}
+
+function leafToEvents(lf, T, db, rng, ent, out, benders) {
   const cue = lf.cue;
   const rules = cue.baseBpmRules || 'always';
   // 基準のテンポ（baseBpm）の音は、RHRE fresh のパソコン版（タイムストレッチがふだん入っている）と同じにする
@@ -351,15 +390,17 @@ function leafToEvents(lf, T, db, rng, ent, out) {
     ev.rate = f(0) * baseRate;
     ev.rateEnd = f(w) * baseRate;
   }
+  const bend = cue.pitchBending ? bendCurve(benders, T, lf.beat, lf.beat + lf.width) : null;
+  if (bend) { ev.bend = bend; ev.speedPitch = true; }
   out.push(ev);
   const intro = cue.introSound && db.get(cue.introSound);
   if (intro?.type === 'cue') {
-    out.push({ url: db.soundUrl(intro), start: startSec - Number(intro.earliness || 0), end: endSec, stops, rate: pitch * tempoRate(intro), rateEnd: null, vol: lf.vol, loop: null, ent: null });
+    out.push({ url: db.soundUrl(intro), start: startSec - Number(intro.earliness || 0), end: endSec, stops, rate: pitch * tempoRate(intro), rateEnd: null, vol: lf.vol, loop: null, ent: null, ...(bend ? { bend } : {}) });
   }
   const ending = cue.endingSound && db.get(cue.endingSound);
   if (ending?.type === 'cue') {
     const at = endSec - Number(ending.earliness || 0);
-    out.push({ url: db.soundUrl(ending), start: at, end: at + 60, stops: false, rate: pitch * (rulesAllow ? tempoRate(ending) : 1), rateEnd: null, vol: lf.vol, loop: null, ent: null });
+    out.push({ url: db.soundUrl(ending), start: at, end: at + 60, stops: false, rate: pitch * 2 ** (bendAt(bend, at) / 12) * (rulesAllow ? tempoRate(ending) : 1), rateEnd: null, vol: lf.vol, loop: null, ent: null });
   }
 }
 
@@ -482,8 +523,8 @@ export class Remix {
   entToJSON(ent) {
     const out = { type: 'model', ...ent.extra, beat: ent.beat, track: ent.track, width: ent.width, height: ent.height, datamodel: ent.id };
     if (!ent.o || !SOUNDLESS_SPECIAL.has(ent.o.type)) { out.semitone = ent.semitone; out.volume = ent.volume; }
-    // 画面揺れは音程（揺れの強さ）だけ持つ（RHRE fresh の ShakeEntity は IRepitchable）
-    else if (ent.o.type === 'shakeEntity') out.semitone = ent.semitone;
+    // 画面揺れ（揺れの強さ）とピッチベンドは音程だけ持つ（RHRE fresh の ShakeEntity・PitchBenderEntity は IRepitchable）
+    else if (ent.o.type === 'shakeEntity' || ent.o.type === 'pitchBenderEntity') out.semitone = ent.semitone;
     if (ent.stopAtEnd) out.stopAtEnd = true;
     if (ent.isCustom) out.isCustom = true;
     if (ent.subtitle != null) out.subtitle = ent.subtitle;
@@ -547,8 +588,20 @@ export class Remix {
   isStretchable(ent) { return this.model.stretchable(ent.o); }
   // 音の出るブロックなら、どれでも音程を変えられる（RHRE fresh の Ignore pitch restrictions を入れたのと同じ）
   // 画面揺れも音程を変えられる（揺れの強さ。RHRE fresh と同じく 2^(音程/12) 倍）
-  canRepitch(ent) { return this.model.hasSound(ent.o) || ent.o?.type === 'shakeEntity'; }
+  // ピッチベンドも音程を変えられる（bend の音をその分だけ上げ下げする）
+  canRepitch(ent) { return this.model.hasSound(ent.o) || ent.o?.type === 'shakeEntity' || ent.o?.type === 'pitchBenderEntity'; }
   hasVolume(ent) { return this.model.hasSound(ent.o); }
+  // ピッチベンドで音程が変わる音（ロッカーの bend）を含むブロックか
+  usesPitchBending(ent) {
+    const seen = new Set();
+    const visit = (o) => {
+      if (!o || seen.has(o.id)) return false;
+      seen.add(o.id);
+      if (o.type === 'cue') return !!o.pitchBending;
+      return this.model.options(o).some((c) => visit(this.db.get(c.id)));
+    };
+    return visit(ent.o);
+  }
 
   // 別のエンティティと重なるか（RHRE では重ねて置けない）
   collides(beat, track, width, height, ignore) {
@@ -754,11 +807,13 @@ export class Remix {
   // 決めたブロックだけの音（再生中に、みんなで編集でほかの人が変えたブロックの分だけ作り直すときにも使う）
   buildSoundEventsOf(ents, rng = Math.random) {
     const events = [];
+    // ピッチベンド（ロッカー）：リミックス全体の、置いた順の並び（RHRE fresh は remix.entities の中で最初に見つかったものを使う）
+    const benders = this.entities.filter((e) => e.type === 'pitchBenderEntity');
     for (const ent of ents) {
       if (!ent.o) continue;
       const leaves = [];
       this.model.expand(ent.o, ent.beat, ent.track, ent.width, ent.semitone, ent.volume / 100, rng, leaves, { stopAtEnd: ent.stopAtEnd });
-      for (const lf of leaves) leafToEvents(lf, this.tempo, this.db, rng, ent, events);
+      for (const lf of leaves) leafToEvents(lf, this.tempo, this.db, rng, ent, events, benders);
     }
     events.sort((a, b) => a.start - b.start);
     return events;

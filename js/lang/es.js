@@ -245,6 +245,7 @@ export default {
     "Subtitle": "Subtítulo",
     "Image": "Imagen",
     "Shake": "Temblor",
+    "Pitch bend": "Pitch bend",
     "<no texture>": "<sin imagen>",
     // 部屋を作った人だけができること・お願い（v1.16.0）
     "Open a file (replaces the room's remix)": "Abrir un archivo (reemplaza el remix de la sala)",
