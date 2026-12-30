@@ -313,7 +313,7 @@ const EN = {
   '再生中は置けません。■ で止めてから置いてください。': "You can't place while playing. Press ■ to stop first.", '標準': 'Standard', '読み込み中…': 'Loading…',
   '{g} を読み込めませんでした': "Couldn't load {g}", '押してからトラックをタップすると置けます': 'Tap it, then tap a track to place it', '{n} を試聴': 'Preview {n}',
   '効果音を読み込み中 {d} / {n}': 'Loading sound effects {d} / {n}', '音楽を読み込み中…': 'Loading music…',
-  '見つからない ID {n} 件': '{n} missing IDs', '読めなかった音 {n} 件': "{n} sounds couldn't be read", '注意：{list}': 'Note: {list}',
+  '見つからない ID {n} 件': '{n} missing IDs', '読めなかった音 {n} 件': "{n} sounds couldn't be read", '効果音を読み込み中です。読み込めたら続きから再生します': "Loading sound effects. Playback will continue once they're loaded.", '注意：{list}': 'Note: {list}',
   '新しいリミックスです。下の「GBA」などのタブからミニゲームを選んで置いてください。': 'This is a new remix. Choose a minigame from the tabs below (GBA and others) and place it.',
   '開いています…': 'Opening…', '新しいリミックス': 'New remix',
   '{name}（{size}）。下のボタンで保存します。RHRE fresh でそのまま開けます。': '{name} ({size}). Save it with the button below. It opens as-is in RHRE fresh.',
@@ -650,11 +650,11 @@ const EN = {
 export const LANGS = [
   { code: 'ja', name: '日本語' },
   { code: 'en', name: 'English' },
-  { code: 'zh-Hant', name: '繁體中文', v: 64 },
-  { code: 'ko', name: '한국어', v: 64 },
-  { code: 'es', name: 'Español', v: 64 },
-  { code: 'fr', name: 'Français', v: 64 },
-  { code: 'de', name: 'Deutsch', v: 64 },
+  { code: 'zh-Hant', name: '繁體中文', v: 65 },
+  { code: 'ko', name: '한국어', v: 65 },
+  { code: 'es', name: 'Español', v: 65 },
+  { code: 'fr', name: 'Français', v: 65 },
+  { code: 'de', name: 'Deutsch', v: 65 },
 ];
 const CODES = LANGS.map((l) => l.code);
 export const validLang = (l) => (CODES.includes(l) ? l : null);

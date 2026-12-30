@@ -6,6 +6,7 @@ import { mapLimit } from './db.js?v=13';
 const OGG_DECODER_URL = 'https://cdn.jsdelivr.net/npm/@wasm-audio-decoders/ogg-vorbis@0.1.20/dist/ogg-vorbis-decoder.min.js';
 const LOOKAHEAD = 0.6; // 秒
 const TICK_MS = 50;
+const STALL_AHEAD = 0.5; // 秒。予定に入れる所よりこれだけ先まで、音が読み込めているか見る
 
 function loadScript(src) {
   return new Promise((res, rej) => {
@@ -198,17 +199,35 @@ export class AudioEngine {
     return buf;
   }
 
+  // 1 つの音を読む。同じ音を同時に読もうとしたら、先に始めた分を待つ（裏で読んでいる途中の音を、すぐ要るときなど）。
+  // 読めなければ false（failedSounds に入れる）
+  loadSound(url, db) {
+    if (this.buffers.has(url)) return Promise.resolve(true);
+    this.pendingSounds ||= new Map();
+    let p = this.pendingSounds.get(url);
+    if (!p) {
+      p = (async () => {
+        try {
+          this.buffers.set(url, await this.decodeSfx(await db.fetchBinary(url)));
+          (this.failedSounds ||= new Set()).delete(url);
+          return true;
+        } catch (e) {
+          (this.failedSounds ||= new Set()).add(url);
+          return false;
+        } finally {
+          this.pendingSounds.delete(url);
+        }
+      })();
+      this.pendingSounds.set(url, p);
+    }
+    return p;
+  }
+
   async loadSounds(urls, db, onProgress) {
     const failed = [];
     let done = 0;
     await mapLimit(urls, 8, async (url) => {
-      if (!this.buffers.has(url)) {
-        try {
-          this.buffers.set(url, await this.decodeSfx(await db.fetchBinary(url)));
-        } catch (e) {
-          failed.push(url);
-        }
-      }
+      if (!(await this.loadSound(url, db))) failed.push(url);
       onProgress?.(++done, urls.length);
     });
     return failed;
@@ -682,6 +701,13 @@ export class Player {
     const now = this.time;
     const horizon = now + LOOKAHEAD * this.speed;
     const ev = this.events;
+    // 少し先までの音がまだ読み込めていない（開いたときに裏で読んでいる途中）：そこで止めて、読み込めたら続きから（app.js の onStall）
+    if (this.isReady && this.onStall) {
+      const ahead = horizon + STALL_AHEAD * this.speed;
+      for (let i = this.idx; i < ev.length && ev[i].start < ahead; i++) {
+        if (ev[i].start <= this.endSec && !this.isReady(ev[i].url)) { this.onStall(now); return; }
+      }
+    }
     while (this.idx < ev.length && ev[this.idx].start < horizon) {
       const e = ev[this.idx++];
       if (e.start > this.endSec) continue;

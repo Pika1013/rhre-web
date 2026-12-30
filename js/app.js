@@ -1,15 +1,15 @@
 import { loadRemix, loadRemixJSON, emptyRemixJSON, cleanName, isMulti, DEFAULT_DB_COMMIT, TempoMap, subtitleKind } from './remix.js?v=30';
 import { analyzeTempo, tempoPlan, placeExactPlan, placeFromPosition, planStart } from './tempo.js?v=6';
-import { AudioEngine, Player, Previewer, renderWav, renderMix, mixEndSec, detectOnset, rhreMusicLeadIn, stretchedBuffer } from './audio.js?v=32';
+import { AudioEngine, Player, Previewer, renderWav, renderMix, mixEndSec, detectOnset, rhreMusicLeadIn, stretchedBuffer } from './audio.js?v=33';
 import { customRegistry, gameFromJSON, parseLenientJSON } from './db.js?v=13';
-import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=111';
+import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=112';
 import { EditorView, fmtTime, LABELS, applyTheme, FONT, setCanvasFont, loadIcon, TEX_SIZE_KEY, texSizeOf } from './view.js?v=55';
 import { makeZip, readZip } from './zip.js?v=6';
 import { PLAYALONG_GAME_ID, PlayalongJudge, WINDOW } from './playalong.js?v=4';
-import { openCalibration } from './calib.js?v=27';
-import { openTapBeats, alignLabel } from './tapbeats.js?v=25';
+import { openCalibration } from './calib.js?v=28';
+import { openTapBeats, alignLabel } from './tapbeats.js?v=26';
 import { canRenderFast, canRecord, renderVideoFast, recordVideoRealtime, makeVideoPreview } from './video.js?v=13';
-import { CHANGELOG } from './changelog.js?v=117';
+import { CHANGELOG } from './changelog.js?v=118';
 import { GAME_NAMES_JA } from './gamenames.js?v=2';
 import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=16';
 import { SongShare, songHash, canShareSongs } from './songshare.js?v=9';
@@ -20,7 +20,7 @@ import { DISPLAY_GAME_ID, DISPLAY_TYPE, DISPLAY_KEY, displayOf } from './gamedis
 // みんなで編集のリンク（?room=合言葉）で開いたときの合言葉。iPhone の「ホーム画面に追加」の案内にも出す
 const LINK_ROOM = (() => { const c = cleanRoomCode(new URLSearchParams(location.search).get('room')); return isRoomCode(c) ? c : ''; })();
 
-const VERSION = '1.47.0';
+const VERSION = '1.48.0';
 const t2 = t; // ループの変数名 t と重ならないように
 const CUSTOM_GAME_ID = 'custom_web';
 // チャットを別のウィンドウに出している間（chatPip）は、そのウィンドウの中の要素も探す
@@ -221,6 +221,13 @@ function setStatus(text) { $('statusText').textContent = text; }
 
 // ステータスバーの基本表示（編集のたびに数え直す）
 let loadWarn = '';
+let loadMissingN = 0;
+function setLoadWarn(missing, failed) {
+  const notes = [];
+  if (missing) notes.push(t('見つからない ID {n} 件', { n: missing }));
+  if (failed) notes.push(t('読めなかった音 {n} 件', { n: failed }));
+  loadWarn = notes.length ? ' ／ ' + t('注意：{list}', { list: notes.join(getLang() === 'ja' ? '・' : ', ') }) : '';
+}
 function summaryText() {
   if (!remix) return '';
   return `${fileName} ／ ${fmtTime(remix.durationSec)} ／ ${t('ミニゲーム {g} 種・ブロック {n} 個', { g: usedGames().length, n: remix.entities.length })}${loadWarn}`;
@@ -446,6 +453,89 @@ function edit(fn) {
 // タイムストレッチの音（基準のテンポの音を、置いた所のテンポに合わせて作り直したもの）を、編集画面が空いている間に
 // 1 つずつ作っておく（再生を押したときに待たせないため。再生中は休む）
 let stretchWarmTimer = 0;
+// ---------------------------------------------------------------- 効果音を少しずつ読む（v1.48.0）
+// 開くときは、再生開始の旗から 100 拍ぶんの効果音だけ読み込んで、すぐ使えるようにする。残りは裏で拍の順に読む。
+// 再生したら、その位置から先の音をいちばん先に読む。再生が、まだ読めていない所に追いついたら、そこで止めて、読めたら続きから
+const SOUND_FIRST_BEATS = 100;
+const bgSounds = { gen: 0, queue: [], active: false };
+let soundWait = 0; // 読み込みを待って止めている番号（ほかの操作をしたら、続きから再生しない）
+
+// b0〜b1 拍にかかるブロックの音（ランダムの候補・イントロなども）
+function soundsNear(b0, b1) {
+  const out = new Set();
+  const memo = new Map();
+  for (const e of remix.entities) {
+    if (!e.o || e.beat > b1 || e.beat + Math.max(0, e.width) < b0) continue;
+    let us = memo.get(e.o);
+    if (!us) memo.set(e.o, (us = remix.soundUrlsOf(e.o)));
+    for (const u of us) out.add(u);
+  }
+  return [...out];
+}
+// すべての音を、beat から後ろの拍の順（そのあと、beat より前の所を近い順）に
+function soundOrderFrom(beat) {
+  const ents = remix.entities.filter((e) => e.o);
+  const after = ents.filter((e) => e.beat + Math.max(0, e.width) >= beat).sort((a, b) => a.beat - b.beat);
+  const before = ents.filter((e) => e.beat + Math.max(0, e.width) < beat).sort((a, b) => b.beat - a.beat);
+  const out = new Set();
+  const memo = new Map();
+  for (const e of [...after, ...before]) {
+    let us = memo.get(e.o);
+    if (!us) memo.set(e.o, (us = remix.soundUrlsOf(e.o)));
+    for (const u of us) out.add(u);
+  }
+  for (const u of remix.allSoundCues().keys()) out.add(u);
+  return [...out];
+}
+function startBgSounds(urls) {
+  const gen = ++bgSounds.gen;
+  const db = remix.db;
+  bgSounds.queue = urls.filter((u) => !engine.buffers.has(u));
+  bgSounds.active = bgSounds.queue.length > 0;
+  if (!bgSounds.active) return;
+  const worker = async () => {
+    while (gen === bgSounds.gen && bgSounds.queue.length) await engine.loadSound(bgSounds.queue.shift(), db);
+  };
+  Promise.all([0, 1, 2, 3].map(worker)).then(() => {
+    if (gen !== bgSounds.gen) return;
+    bgSounds.active = false;
+    warmStretchSoon();
+    const failed = [...remix.allSoundCues().keys()].filter((u) => engine.failedSounds?.has(u)).length;
+    if (failed) { setLoadWarn(loadMissingN, failed); if (mode !== 'playing') setStatus(summaryText()); }
+  });
+}
+function stopBgSounds() { bgSounds.gen++; bgSounds.queue = []; bgSounds.active = false; }
+// 裏で読む順の、いちばん前に入れる
+function bgFront(urls) {
+  if (!bgSounds.active) return;
+  const want = new Set(urls);
+  const inQueue = bgSounds.queue.filter((u) => want.has(u));
+  bgSounds.queue = [...urls.filter((u) => inQueue.includes(u)), ...bgSounds.queue.filter((u) => !want.has(u))];
+}
+// 鳴らす準備ができているか（読めなかった音は鳴らさずに進む。みんなで再生のときは待たない）
+const soundReady = (url) => !bgSounds.active || room.together || engine.buffers.has(url) || !!engine.failedSounds?.has(url);
+player.isReady = soundReady;
+player.onStall = (sec) => waitSoundsThenPlay(sec);
+// sec から先の音を読み込むまで止めて、読めたら続きから再生する
+async function waitSoundsThenPlay(sec) {
+  const id = ++soundWait;
+  if (mode === 'playing') pause();
+  pausedSec = sec;
+  if (mode !== 'paused') mode = 'paused';
+  const beat = remix.tempo.s2b(sec);
+  view.playhead = beat;
+  view.dirty = true;
+  updateButtons();
+  updateCtxbar();
+  const msg = t('効果音を読み込み中です。読み込めたら続きから再生します');
+  toast(msg, 60000, 'info');
+  bgFront(soundsNear(beat - 2, beat + SOUND_FIRST_BEATS));
+  await engine.loadSounds(soundsNear(beat - 2, beat + 16), remix.db);
+  if ($('toast').textContent === msg) $('toast').hidden = true;
+  if (id !== soundWait || mode !== 'paused' || pausedSec !== sec || !remix) return;
+  startPlayback(sec);
+}
+
 function warmStretchSoon() {
   clearTimeout(stretchWarmTimer);
   stretchWarmTimer = setTimeout(() => {
@@ -1813,8 +1903,11 @@ async function applyLoaded(res, name, { music, extra, note } = {}) {
   renderGrid();
   $('listHead').textContent = t('パターン');
   $('list').innerHTML = `<div class="empty">${esc(t('ミニゲームを選ぶと、パターンが並びます。名前を押してからトラックの空いている所をタップすると置けます。スピーカーのボタンで試聴できます。'))}</div>`;
-  const sounds = [...remix.allSoundCues().keys()];
+  // 効果音は、再生開始の旗から 100 拍ぶんだけ先に読み、残りは裏で（v1.48.0）
+  stopBgSounds();
+  const sounds = soundsNear(remix.playbackStart - 2, remix.playbackStart + SOUND_FIRST_BEATS);
   const failed = await engine.loadSounds(sounds, remix.db, (d, total) => showLoading(name, t('効果音を読み込み中 {d} / {n}', { d, n: total }), 0.25 + 0.75 * (d / total)));
+  startBgSounds(soundOrderFrom(remix.playbackStart));
   warmStretchSoon();
   if (musicFile) {
     showLoading(name, t('音楽を読み込み中…'), 1);
@@ -1833,10 +1926,8 @@ async function applyLoaded(res, name, { music, extra, note } = {}) {
     showErrorBox(t('音楽を読み込めませんでした'), t('リミックスは開けましたが、入っている音楽（{ext}）をこの端末では再生できませんでした。形式が対応していないか、音楽のデータが壊れています。メニューの「音楽を選ぶ」で入れ直せます。', { ext: ext || '?' }), musicError);
     musicError = null;
   }
-  const notes = [];
-  if (res.missing?.length) notes.push(t('見つからない ID {n} 件', { n: res.missing.length }));
-  if (failed.length) notes.push(t('読めなかった音 {n} 件', { n: failed.length }));
-  loadWarn = notes.length ? ' ／ ' + t('注意：{list}', { list: notes.join(getLang() === 'ja' ? '・' : ', ') }) : '';
+  loadMissingN = res.missing?.length || 0;
+  setLoadWarn(loadMissingN, failed.length);
   setStatus(summaryText());
   $('version').textContent = `RHRE Web v${VERSION} ／ DB v${remix.raw.databaseVersion ?? '?'}`;
   $('helpDiag').textContent = `データベース: ${remix.db.commit}${res.missing?.length ? ' ／ 見つからない ID: ' + res.missing.slice(0, 6).join(', ') : ''}`;
@@ -2286,6 +2377,12 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && mo
 
 function startPlayback(fromSec) {
   previewer.stop();
+  if (bgSounds.active && !room.together) {
+    const beat = remix.tempo.s2b(fromSec);
+    bgFront(soundsNear(beat - 2, beat + SOUND_FIRST_BEATS));
+    if (soundsNear(beat - 2, beat + 16).some((u) => !soundReady(u))) { mode = 'stopped'; waitSoundsThenPlay(fromSec); return; }
+  }
+  soundWait++;
   player.metronome = metronome;
   player.onEnd = () => {
     mode = 'stopped';
@@ -2358,6 +2455,7 @@ function pause() {
 
 function stopPlayback() {
   rewound = false;
+  soundWait++; // 効果音の読み込みを待っていたら、続きから再生しない
   player.stop();
   previewer.stop();
   engine.stopKeepAlive();
@@ -7173,8 +7271,8 @@ function roomStartAt(beat, at) {
     // 遅れて始めるとき（タップを待ったなど）は、その分だけ先から
     const late = Math.max(0, (room.client ? room.client.serverNow() : Date.now()) - at) / 1000;
     const from = remix.tempo.b2s(beat) + late * (player.speedSetting || 1);
+    room.together = true; // みんなで再生は、効果音の読み込みを待たない（startPlayback の前に）
     startPlayback(from);
-    room.together = true;
   };
   const wait = Math.max(0, at - (room.client ? room.client.serverNow() : Date.now()));
   // iPhone などで音がまだ有効になっていないときは、タップしてもらってから途中で入る

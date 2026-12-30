@@ -1,4 +1,4 @@
-# RHRE Web v1.47.0
+# RHRE Web v1.48.0
 
 リズム天国のリミックスを、スマホやPCのブラウザで作って再生できる、ファンメイドのエディタです。[RHRE fresh](https://github.com/RHREfresh/RhythmHeavenRemixEditorRefresh) のリミックス（`.rhref`）も開けます。
 
@@ -57,7 +57,7 @@ RHRE Web は、RHRE fresh を元にした非公式のファンメイドです。
 
 ## 効果音と曲について
 
-効果音はこのリポジトリには入っていません。[RHRE-database](https://github.com/RHREfresh/RHRE-database)（今は v154）から、使う分だけ jsDelivr 経由で読み込みます。前の RHRE Web（v149）で作ったリミックスも、開くと v154 になります（v154 に無いブロックを使っているときだけ、記録されたバージョンのまま）。
+効果音はこのリポジトリには入っていません。[RHRE-database](https://github.com/RHREfresh/RHRE-database)（今は v154）から、使う分だけ jsDelivr 経由で読み込みます。開くときは再生開始の旗から 100 拍ぶんの効果音だけ先に読み込み、残りは裏で拍の順に読み込みます（再生した所から先をいちばん先に。再生が追いついたら、読み込めるまで止めて続きから）。前の RHRE Web（v149）で作ったリミックスも、開くと v154 になります（v154 に無いブロックを使っているときだけ、記録されたバージョンのまま）。
 
 曲もこのサイトには入っていません。使う曲は、各自の端末から追加してください（端末の中にだけ保存されます）。
 

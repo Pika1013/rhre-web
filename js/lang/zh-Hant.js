@@ -246,6 +246,7 @@ export default {
     "Image": "圖片",
     "Shake": "畫面震動",
     "Pitch bend": "彎音",
+    "Loading sound effects. Playback will continue once they're loaded.": "正在載入音效。載入完成後會從中斷處繼續播放。",
     "<no texture>": "<沒有圖片>",
     // 部屋を作った人だけができること・お願い（v1.16.0）
     "Open a file (replaces the room's remix)": "開啟檔案（房間的混音會被替換）",

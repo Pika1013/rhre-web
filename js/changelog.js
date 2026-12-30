@@ -4,6 +4,30 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.48.0', date: '2026-12-30',
+    ja: [
+      "長いリミックスを速く開けるようにしました。開くときは再生開始の旗から 100 拍ぶんの効果音だけを読み込み、残りは裏で読み込みます。再生した所から先の音をいちばん先に読み込み、再生がまだ読み込めていない所に追いついたときは、そこで少し止まって、読み込めたら続きから再生します。",
+    ],
+    en: [
+      "Long remixes now open faster. When opening, only the sound effects for 100 beats from the green start flag are loaded, and the rest load in the background. Sounds ahead of where you play load first, and if playback reaches sounds that aren't loaded yet, it pauses briefly there and continues once they're loaded.",
+    ],
+    "zh-Hant": [
+      "長的混音現在能更快開啟。開啟時只先載入從播放起點旗子起 100 拍的音效，其餘在背景載入。會優先載入播放位置之後的音效；如果播放追上還沒載入的地方，會在那裡稍微停一下，載入後再繼續播放。",
+    ],
+    ko: [
+      "긴 리믹스를 더 빨리 열 수 있게 했어요. 열 때는 재생 시작 깃발부터 100박만큼의 효과음만 불러오고, 나머지는 뒤에서 불러와요. 재생한 곳부터 앞쪽 소리를 가장 먼저 불러오고, 재생이 아직 못 불러온 곳에 따라잡으면 거기서 잠깐 멈췄다가 다 불러오면 이어서 재생해요.",
+    ],
+    es: [
+      "Los remixes largos ahora se abren más rápido. Al abrir, solo se cargan los efectos de sonido de 100 tiempos desde la bandera de inicio, y el resto se carga en segundo plano. Primero se cargan los sonidos que vienen después de donde reproduces; si la reproducción llega a sonidos que aún no se han cargado, se detiene un momento y sigue cuando estén listos.",
+    ],
+    fr: [
+      "Les longs remixes s'ouvrent maintenant plus vite. À l'ouverture, seuls les effets sonores des 100 temps à partir du drapeau de départ sont chargés, le reste se charge en arrière-plan. Les sons qui suivent l'endroit où vous lisez sont chargés en premier ; si la lecture rattrape des sons pas encore chargés, elle s'arrête un instant et reprend dès qu'ils le sont.",
+    ],
+    de: [
+      "Lange Remixe öffnen sich jetzt schneller. Beim Öffnen werden nur die Soundeffekte für 100 Schläge ab der Startflagge geladen, der Rest lädt im Hintergrund. Klänge nach der Stelle, an der du abspielst, werden zuerst geladen; erreicht die Wiedergabe noch nicht geladene Klänge, hält sie dort kurz an und spielt weiter, sobald sie geladen sind.",
+    ],
+  },
+  {
     v: '1.47.0', date: '2026-12-30',
     ja: [
       "ロッカー（Rockers）の「Pitch Bend」を置けるようにしました。音程を決めて置くと、その範囲の間だけ、ギターの bend の音（bend - A など）の音程がその分だけ上がったり下がったりします（RHRE fresh と同じく、0.05 秒かけてなめらかに変わります）。",
