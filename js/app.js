@@ -9,7 +9,7 @@ import { PLAYALONG_GAME_ID, PlayalongJudge, WINDOW } from './playalong.js?v=4';
 import { openCalibration } from './calib.js?v=28';
 import { openTapBeats, alignLabel } from './tapbeats.js?v=26';
 import { canRenderFast, canRecord, renderVideoFast, recordVideoRealtime, makeVideoPreview } from './video.js?v=13';
-import { CHANGELOG } from './changelog.js?v=118';
+import { CHANGELOG } from './changelog.js?v=119';
 import { GAME_NAMES_JA } from './gamenames.js?v=2';
 import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=16';
 import { SongShare, songHash, canShareSongs } from './songshare.js?v=9';
@@ -20,7 +20,7 @@ import { DISPLAY_GAME_ID, DISPLAY_TYPE, DISPLAY_KEY, displayOf } from './gamedis
 // みんなで編集のリンク（?room=合言葉）で開いたときの合言葉。iPhone の「ホーム画面に追加」の案内にも出す
 const LINK_ROOM = (() => { const c = cleanRoomCode(new URLSearchParams(location.search).get('room')); return isRoomCode(c) ? c : ''; })();
 
-const VERSION = '1.48.0';
+const VERSION = '1.49.0';
 const t2 = t; // ループの変数名 t と重ならないように
 const CUSTOM_GAME_ID = 'custom_web';
 // チャットを別のウィンドウに出している間（chatPip）は、そのウィンドウの中の要素も探す
@@ -1981,11 +1981,14 @@ function openBuffer(ab, name, opts = {}) {
   }, new Uint8Array(ab, 0, Math.min(ab.byteLength, 64)), opts);
 }
 
+// サンプルは開くたびに、どれか 1 つをランダムに
+const SAMPLES = ['sample.rhref', 'sample2.rhref'];
 async function openSample() {
   try {
-    const res = await fetch('samples/sample.rhref');
+    const file = SAMPLES[Math.floor(Math.random() * SAMPLES.length)];
+    const res = await fetch('samples/' + file);
     if (!res.ok) throw new Error(`サンプルが見つかりません (${res.status})`);
-    await openBuffer(await res.arrayBuffer(), 'sample.rhref', { keep: false });
+    await openBuffer(await res.arrayBuffer(), file, { keep: false });
   } catch (e) {
     showErrorBox(t('開けませんでした'), isNetworkError(e) ? t('サンプルをダウンロードできませんでした。インターネットにつながっているか確かめてください。') : t('サンプルを開けませんでした。'), e);
   }

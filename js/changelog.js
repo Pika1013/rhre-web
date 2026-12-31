@@ -4,6 +4,30 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.49.0', date: '2026-12-31',
+    ja: [
+      "サンプルを 2 つにしました。サンプルを開くたびに、どちらかがランダムに開きます。",
+    ],
+    en: [
+      "There are now two samples. Each time you open the sample, one of them opens at random.",
+    ],
+    "zh-Hant": [
+      "範例增加為 2 個。每次開啟範例時，會隨機開啟其中一個。",
+    ],
+    ko: [
+      "샘플을 2개로 늘렸어요. 샘플을 열 때마다 둘 중 하나가 무작위로 열려요.",
+    ],
+    es: [
+      "Ahora hay dos ejemplos. Cada vez que abres el ejemplo, se abre uno de ellos al azar.",
+    ],
+    fr: [
+      "Il y a maintenant deux exemples. À chaque ouverture de l'exemple, l'un des deux s'ouvre au hasard.",
+    ],
+    de: [
+      "Es gibt jetzt zwei Beispiele. Jedes Mal, wenn du das Beispiel öffnest, wird eines davon zufällig geöffnet.",
+    ],
+  },
+  {
     v: '1.48.0', date: '2026-12-30',
     ja: [
       "長いリミックスを速く開けるようにしました。開くときは再生開始の旗から 100 拍ぶんの効果音だけを読み込み、残りは裏で読み込みます。再生した所から先の音をいちばん先に読み込み、再生がまだ読み込めていない所に追いついたときは、そこで少し止まって、読み込めたら続きから再生します。",
