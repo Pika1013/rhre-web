@@ -2,14 +2,14 @@ import { loadRemix, loadRemixJSON, emptyRemixJSON, cleanName, isMulti, DEFAULT_D
 import { analyzeTempo, tempoPlan, placeExactPlan, placeFromPosition, planStart } from './tempo.js?v=6';
 import { AudioEngine, Player, Previewer, renderWav, renderMix, mixEndSec, detectOnset, rhreMusicLeadIn, stretchedBuffer } from './audio.js?v=33';
 import { customRegistry, gameFromJSON, parseLenientJSON } from './db.js?v=13';
-import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=116';
+import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=117';
 import { EditorView, fmtTime, LABELS, applyTheme, FONT, setCanvasFont, loadIcon, TEX_SIZE_KEY, texSizeOf } from './view.js?v=57';
 import { makeZip, readZip } from './zip.js?v=6';
 import { PLAYALONG_GAME_ID, PlayalongJudge, WINDOW } from './playalong.js?v=4';
-import { openCalibration } from './calib.js?v=32';
-import { openTapBeats, alignLabel } from './tapbeats.js?v=30';
+import { openCalibration } from './calib.js?v=33';
+import { openTapBeats, alignLabel } from './tapbeats.js?v=31';
 import { canRenderFast, canRecord, renderVideoFast, recordVideoRealtime, makeVideoPreview } from './video.js?v=14';
-import { CHANGELOG } from './changelog.js?v=123';
+import { CHANGELOG } from './changelog.js?v=124';
 import { GAME_NAMES_JA } from './gamenames.js?v=2';
 import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=17';
 import { SongShare, songHash, canShareSongs } from './songshare.js?v=9';
@@ -20,7 +20,7 @@ import { DISPLAY_GAME_ID, DISPLAY_TYPE, DISPLAY_KEY, displayOf } from './gamedis
 // みんなで編集のリンク（?room=合言葉）で開いたときの合言葉。iPhone の「ホーム画面に追加」の案内にも出す
 const LINK_ROOM = (() => { const c = cleanRoomCode(new URLSearchParams(location.search).get('room')); return isRoomCode(c) ? c : ''; })();
 
-const VERSION = '1.51.0';
+const VERSION = '1.52.0';
 const t2 = t; // ループの変数名 t と重ならないように
 const CUSTOM_GAME_ID = 'custom_web';
 // チャットを別のウィンドウに出している間（chatPip）は、そのウィンドウの中の要素も探す
@@ -3487,7 +3487,7 @@ $('videoSave').addEventListener('click', () => {
 $('saveClose').addEventListener('click', () => { $('saveModal').hidden = true; });
 
 // キーボード（パソコン）。RHRE fresh の Editor と同じ割り当て（ブラウザが使うキーは、効かないことがある）
-const keyHeld = { left: false, right: false };
+const keyHeld = { left: false, right: false, up: false, down: false };
 // ⌘ を押している間は、Mac のブラウザが矢印キーを離したことを知らせない。なので ⌘＋矢印は、キーが届き続けている間だけ動かす
 // （押し続けると届くくり返しで延ばす。この時刻を過ぎたら止める）
 const keyHeldUntil = { left: 0, right: 0 };
@@ -3524,6 +3524,9 @@ window.addEventListener('keydown', (e) => {
   // 選んだブロックの音程（W・↑で上げる、S・↓で下げる。Ctrl で 2 つずつ）
   if (!e.altKey && !e.shiftKey && !playMode && !modalOpen() && (e.code === 'KeyW' || e.code === 'ArrowUp' || (e.code === 'KeyS' && !mod) || e.code === 'ArrowDown')) {
     if (view.selection.size) { e.preventDefault(); if (once) changeSemitone((e.code === 'KeyW' || e.code === 'ArrowUp' ? 1 : -1) * (mod ? 2 : 1)); }
+    // 何も選んでいないときの W・S は、上・下に動く（押している間。トラックが画面に入りきらないとき。v1.52.0）
+    else if (!mod && e.code === 'KeyW') { e.preventDefault(); keyHeld.up = true; }
+    else if (!mod && e.code === 'KeyS') { e.preventDefault(); keyHeld.down = true; }
     return;
   }
   if (e.code === 'Space') {
@@ -3580,22 +3583,32 @@ window.addEventListener('keydown', (e) => {
 window.addEventListener('keyup', (e) => {
   if (e.code === 'KeyA' || e.code === 'ArrowLeft') keyHeld.left = false;
   if (e.code === 'KeyD' || e.code === 'ArrowRight') keyHeld.right = false;
+  if (e.code === 'KeyW') keyHeld.up = false;
+  if (e.code === 'KeyS') keyHeld.down = false;
   // ⌘ を離したら、⌘ を押している間に押した矢印も離したことにする（Mac は知らせないため。まだ押していれば、くり返しでまた動く）
   if (e.key === 'Meta') { for (const side of ['left', 'right']) if (keyHeldUntil[side]) { keyHeld[side] = false; keyHeldUntil[side] = 0; } }
 });
-window.addEventListener('blur', () => { keyHeld.left = false; keyHeld.right = false; });
+window.addEventListener('blur', () => { keyHeld.left = false; keyHeld.right = false; keyHeld.up = false; keyHeld.down = false; });
 // 押している間、毎コマ動かす：1 秒に 5 拍、Shift か Ctrl（どちらか片方）で 5 倍（RHRE fresh と同じ）
 let keyScrollAt = 0;
 function keyScroll(now) {
   for (const side of ['left', 'right']) if (keyHeldUntil[side] && performance.now() > keyHeldUntil[side]) { keyHeld[side] = false; keyHeldUntil[side] = 0; }
   const dir = (keyHeld.right ? 1 : 0) - (keyHeld.left ? 1 : 0);
-  if (!dir || playMode || !remix || modalOpen()) { keyScrollAt = now; return; }
+  const vdir = (keyHeld.down ? 1 : 0) - (keyHeld.up ? 1 : 0);
+  if ((!dir && !vdir) || playMode || !remix || modalOpen()) { keyScrollAt = now; return; }
   const dt = Math.min(0.1, (now - (keyScrollAt || now)) / 1000);
   keyScrollAt = now;
-  // Shift と Ctrl を両方押しているときは動かさない（RHRE fresh と同じ）
-  if (keyMods.shift && keyMods.ctrl) { keyScrollAt = now; return; }
-  const fast = keyMods.shift !== keyMods.ctrl;
-  view.scrollBeat += dir * 5 * (fast ? 5 : 1) * dt;
+  // 上・下（W・S）：1 秒に 10 段
+  if (vdir) {
+    const L = view.layout();
+    if (L.maxScrollY > 0) view.setScrollY(view.scrollY + vdir * L.rowH * 10 * dt, L);
+  }
+  if (dir) {
+    // Shift と Ctrl を両方押しているときは動かさない（RHRE fresh と同じ）
+    if (keyMods.shift && keyMods.ctrl) { keyScrollAt = now; return; }
+    const fast = keyMods.shift !== keyMods.ctrl;
+    view.scrollBeat += dir * 5 * (fast ? 5 : 1) * dt;
+  }
   view.lastUser = now;
   view.momentum = null;
   view.dirty = true;
@@ -3609,6 +3622,7 @@ const MOD_KEY = IS_MAC ? '⌘' : 'Ctrl';
 const EDIT_KEYS = [
   [['A ←', 'D →'], '左・右に動く（押している間。Shift か {mod} も押すと速い）'],
   [['W ↑', 'S ↓'], '選んだブロックの音程を上げる・下げる（{mod} も押すと 2 つずつ）'],
+  [['W', 'S'], '何も選んでいないときは、上・下に動く（押している間。トラックが画面に入りきらないとき）'],
   [['Space'], '再生・停止'],
   [['Shift+Space'], '一時停止・続きから再生'],
   [['Home', 'End'], '0 拍目へ・最後のブロックへ'],

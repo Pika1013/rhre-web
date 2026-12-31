@@ -895,6 +895,7 @@ export default {
     "Keyboard shortcuts": "키보드 조작",
     "Move left / right (while held; add Shift or {mod} to go faster)": "왼쪽/오른쪽으로 이동(누르고 있는 동안. Shift나 {mod}도 누르면 빨라요)",
     "Raise / lower the pitch of the selected blocks (add {mod} for 2 at a time)": "선택한 블록의 음정 올리기/내리기({mod}도 누르면 2씩)",
+    "With nothing selected, move up / down (while held, when the tracks don't fit on the screen)": "아무것도 선택하지 않았을 때는 위·아래로 움직여요(누르고 있는 동안. 트랙이 화면에 다 들어가지 않을 때)",
     "Play / stop": "재생/정지",
     "Pause / resume": "일시 정지/이어서 재생",
     "Go to beat 0 / the last block": "0박으로/마지막 블록으로",

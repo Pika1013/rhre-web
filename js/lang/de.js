@@ -894,6 +894,7 @@ export default {
     "Keyboard shortcuts": "Tastenkürzel",
     "Move left / right (while held; add Shift or {mod} to go faster)": "Nach links / rechts bewegen (gedrückt halten; mit Shift oder {mod} schneller)",
     "Raise / lower the pitch of the selected blocks (add {mod} for 2 at a time)": "Tonhöhe der ausgewählten Blöcke erhöhen / senken (mit {mod} in 2er-Schritten)",
+    "With nothing selected, move up / down (while held, when the tracks don't fit on the screen)": "Ohne Auswahl nach oben / unten bewegen (solange gedrückt, wenn die Spuren nicht auf den Bildschirm passen)",
     "Play / stop": "Abspielen / stoppen",
     "Pause / resume": "Pause / fortsetzen",
     "Go to beat 0 / the last block": "Zu Schlag 0 / zum letzten Block",

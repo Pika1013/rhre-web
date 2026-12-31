@@ -4,6 +4,30 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.52.0', date: '2026-12-31',
+    ja: [
+      "パソコンで、何も選んでいないときは、W・S キーを押している間、上・下に動くようにしました（トラックが画面に入りきらないとき）。ブロックを選んでいるときは、今までどおり音程を変えます。",
+    ],
+    en: [
+      "On a computer, with nothing selected, holding W or S now moves up or down (when the tracks don't fit on the screen). With blocks selected, W and S still change the pitch.",
+    ],
+    "zh-Hant": [
+      "在電腦上，沒有選取時，按住 W・S 鍵就會往上・往下移動（音軌放不進畫面時）。選取方塊時，和以前一樣改變音高。",
+    ],
+    ko: [
+      "컴퓨터에서 아무것도 선택하지 않았을 때 W·S 키를 누르고 있으면 위·아래로 움직이게 했어요(트랙이 화면에 다 들어가지 않을 때). 블록을 선택했을 때는 지금처럼 음높이를 바꿔요.",
+    ],
+    es: [
+      "En la computadora, sin nada seleccionado, mantener pulsada W o S ahora mueve arriba o abajo (cuando las pistas no caben en la pantalla). Con bloques seleccionados, W y S siguen cambiando el tono.",
+    ],
+    fr: [
+      "Sur ordinateur, sans sélection, maintenir W ou S enfoncée déplace maintenant vers le haut ou le bas (quand les pistes ne tiennent pas à l'écran). Avec des blocs sélectionnés, W et S changent toujours la hauteur.",
+    ],
+    de: [
+      "Am Computer bewegt Gedrückthalten von W oder S ohne Auswahl jetzt nach oben oder unten (wenn die Spuren nicht auf den Bildschirm passen). Mit ausgewählten Blöcken ändern W und S weiterhin die Tonhöhe.",
+    ],
+  },
+  {
     v: '1.51.0', date: '2026-12-31',
     ja: [
       "トラックの数を 5〜100 にしました（前は 5〜10）。メニューの「トラックの数」で変えられます。トラックが画面に入りきらないときは、上下に動かして見られます。",

@@ -895,6 +895,7 @@ export default {
     "Keyboard shortcuts": "鍵盤操作",
     "Move left / right (while held; add Shift or {mod} to go faster)": "向左／向右移動（按住時。同時按 Shift 或 {mod} 會更快）",
     "Raise / lower the pitch of the selected blocks (add {mod} for 2 at a time)": "提高／降低所選方塊的音高（同時按 {mod} 則一次 2 個）",
+    "With nothing selected, move up / down (while held, when the tracks don't fit on the screen)": "沒有選取時，往上・往下移動（按住期間。音軌放不進畫面時）",
     "Play / stop": "播放／停止",
     "Pause / resume": "暫停／繼續播放",
     "Go to beat 0 / the last block": "移到第 0 拍／最後的方塊",

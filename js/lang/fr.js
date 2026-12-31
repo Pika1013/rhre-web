@@ -894,6 +894,7 @@ export default {
     "Keyboard shortcuts": "Raccourcis clavier",
     "Move left / right (while held; add Shift or {mod} to go faster)": "Aller à gauche / à droite (en maintenant ; ajoutez Shift ou {mod} pour aller plus vite)",
     "Raise / lower the pitch of the selected blocks (add {mod} for 2 at a time)": "Monter / baisser la hauteur des blocs sélectionnés (ajoutez {mod} pour changer de 2 en 2)",
+    "With nothing selected, move up / down (while held, when the tracks don't fit on the screen)": "Sans sélection, se déplacer vers le haut / le bas (tant que la touche est enfoncée, quand les pistes ne tiennent pas à l'écran)",
     "Play / stop": "Lire / arrêter",
     "Pause / resume": "Pause / reprendre",
     "Go to beat 0 / the last block": "Aller au temps 0 / au dernier bloc",

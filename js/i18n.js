@@ -451,6 +451,7 @@ const EN = {
   // キーボードの操作（パソコン）
   '左・右に動く（押している間。Shift か {mod} も押すと速い）': 'Move left / right (while held; add Shift or {mod} to go faster)',
   '選んだブロックの音程を上げる・下げる（{mod} も押すと 2 つずつ）': 'Raise / lower the pitch of the selected blocks (add {mod} for 2 at a time)',
+  "何も選んでいないときは、上・下に動く（押している間。トラックが画面に入りきらないとき）": "With nothing selected, move up / down (while held, when the tracks don't fit on the screen)",
   '再生・停止': 'Play / stop', '一時停止・続きから再生': 'Pause / resume', '0 拍目へ・最後のブロックへ': 'Go to beat 0 / the last block',
   '音楽の開始位置（赤い旗）へ': 'Go to the music start (red flag)', '元に戻す・やり直す': 'Undo / redo', 'コピー・切り取り・貼り付け': 'Copy / cut / paste',
   '選んだブロックを削除': 'Delete the selected blocks', 'ブロックを全部選ぶ': 'Select all blocks',
@@ -658,11 +659,11 @@ const EN = {
 export const LANGS = [
   { code: 'ja', name: '日本語' },
   { code: 'en', name: 'English' },
-  { code: 'zh-Hant', name: '繁體中文', v: 69 },
-  { code: 'ko', name: '한국어', v: 69 },
-  { code: 'es', name: 'Español', v: 69 },
-  { code: 'fr', name: 'Français', v: 69 },
-  { code: 'de', name: 'Deutsch', v: 69 },
+  { code: 'zh-Hant', name: '繁體中文', v: 70 },
+  { code: 'ko', name: '한국어', v: 70 },
+  { code: 'es', name: 'Español', v: 70 },
+  { code: 'fr', name: 'Français', v: 70 },
+  { code: 'de', name: 'Deutsch', v: 70 },
 ];
 const CODES = LANGS.map((l) => l.code);
 export const validLang = (l) => (CODES.includes(l) ? l : null);
