@@ -2,17 +2,17 @@ import { loadRemix, loadRemixJSON, emptyRemixJSON, cleanName, isMulti, DEFAULT_D
 import { analyzeTempo, tempoPlan, placeExactPlan, placeFromPosition, planStart } from './tempo.js?v=6';
 import { AudioEngine, Player, Previewer, renderWav, renderMix, mixEndSec, detectOnset, rhreMusicLeadIn, stretchedBuffer } from './audio.js?v=33';
 import { customRegistry, gameFromJSON, parseLenientJSON } from './db.js?v=13';
-import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=119';
+import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=120';
 import { EditorView, fmtTime, LABELS, applyTheme, FONT, setCanvasFont, loadIcon, TEX_SIZE_KEY, texSizeOf } from './view.js?v=60';
 import { makeZip, readZip } from './zip.js?v=6';
 import { PLAYALONG_GAME_ID, PlayalongJudge, WINDOW } from './playalong.js?v=4';
-import { openCalibration } from './calib.js?v=35';
-import { openTapBeats, alignLabel } from './tapbeats.js?v=33';
+import { openCalibration } from './calib.js?v=36';
+import { openTapBeats, alignLabel } from './tapbeats.js?v=34';
 import { canRenderFast, canRecord, renderVideoFast, recordVideoRealtime, makeVideoPreview } from './video.js?v=14';
-import { CHANGELOG } from './changelog.js?v=129';
+import { CHANGELOG } from './changelog.js?v=130';
 import { GAME_NAMES_JA } from './gamenames.js?v=2';
-import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=17';
-import { SongShare, songHash, canShareSongs } from './songshare.js?v=9';
+import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=18';
+import { SongShare, songHash, canShareSongs } from './songshare.js?v=10';
 import { extractMp4Audio } from './mp4audio.js?v=1';
 import { guessLang, slantInto } from './translate.js?v=4';
 import { DISPLAY_GAME_ID, DISPLAY_TYPE, DISPLAY_KEY, displayOf } from './gamedisplay.js?v=1';
@@ -20,7 +20,7 @@ import { DISPLAY_GAME_ID, DISPLAY_TYPE, DISPLAY_KEY, displayOf } from './gamedis
 // みんなで編集のリンク（?room=合言葉）で開いたときの合言葉。iPhone の「ホーム画面に追加」の案内にも出す
 const LINK_ROOM = (() => { const c = cleanRoomCode(new URLSearchParams(location.search).get('room')); return isRoomCode(c) ? c : ''; })();
 
-const VERSION = '1.53.0';
+const VERSION = '1.54.0';
 const t2 = t; // ループの変数名 t と重ならないように
 const CUSTOM_GAME_ID = 'custom_web';
 // チャットを別のウィンドウに出している間（chatPip）は、そのウィンドウの中の要素も探す
@@ -2096,7 +2096,8 @@ async function applyLoaded(res, name, { music, extra, note } = {}) {
   updateCtxbar();
   if (note) toast(t(note), 3500, 'info');
   // カスタム効果音を使っているのに、この端末に無いとき
-  if (remix.entities.some((e) => !e.o && (e.isCustom || /^custom_/.test(e.id)))) {
+  // 部屋に入ったときは出さない（部屋のサーバーが効果音を扱えれば、部屋の人から届く。v1.54.0）
+  if (!(room.client && room.info.snd) && remix.entities.some((e) => !e.o && (e.isCustom || /^custom_/.test(e.id)))) {
     toast(t('このリミックスはカスタム効果音を使っています。「カスタム」のタブで、同じフォルダ（または zip）を追加すると鳴ります。'), 7000, 'info');
   }
   if (metronome) loadMetronomeSound();
@@ -7197,7 +7198,7 @@ const room = {
   shareAsked: false,
   uiAt: 0,
   // 第 3 段階：公開の部屋・入りたい人・みんなで再生
-  info: { public: false, num: 0, locked: false, title: '', free: false, lockStart: false, noAskTracks: false },
+  info: { public: false, num: 0, locked: false, title: '', free: false, lockStart: false, noAskTracks: false, snd: false },
   asks: [], // 部屋を作った人だけができることのお願い（部屋を作った人の画面に出す）[{ id, nick, kind, at }]
   grants: {}, // 許可されたこと（種類 → 期限）
   pendingRun: null, // 許可されたら続ける操作 { kind, go, gesture }
@@ -7235,6 +7236,13 @@ const room = {
   prev: new Map(), // 管理者：許可待ちの画像の見本（k → { url } か { failed: true }）
   imgAnswered: new Set(), // 管理者：許可・拒否を押して、返事を待っている許可待ち（k）
   imgBig: new Set(), // 管理者：確認のウィンドウで大きく見ている画像（k）
+  // 部屋のカスタム効果音（v1.54.0）：置いたカスタム効果音のブロックの音を、画像と同じく端末どうしで直接送る。
+  // 中身（音・名前など）は imgByC に一緒に入れ、受け渡しも画像と同じ道を使う。prev・imgAnswered は「s:」を付けた k
+  snds: [], // [{ k: ブロックの datamodel, c, size, by, nick, ok, snd: true }]
+  sndNo: new Set(), // 管理者が拒否した効果音の中身の目印
+  sndSent: new Set(), // 部屋に載せたが、まだ一覧に入っていない効果音（k）
+  sndMine: new Map(), // 自分が載せた許可待ち（k → c）
+  sndToast: false, // 受け取ったことを知らせた
 };
 const ROOM_HTTP = ROOM_URL.replace(/^ws/, 'http').replace(/\/ws$/, '');
 const ROOM_MAX = 10;
@@ -7511,7 +7519,7 @@ function fillKnocks(box, inPip, imgWait) {
   };
   // 許可待ちの画像（v1.30.0）：押すと確認のウィンドウ。小さなウィンドウでは見にくいので、そちらは数だけ（元の画面の「見る」で開く）
   if (imgWait) {
-    const r = row(t('画像の許可を待っています（{n} 枚）', { n: imgWait }));
+    const r = row(t('画像・効果音の許可を待っています（{n}）', { n: imgWait }));
     if (!inPip) r.append(btn(t('見る'), true, openImgOk));
   }
   // ほかの人からのお願い（部屋を作った人だけができること）
@@ -7535,7 +7543,7 @@ function knockChimeCheck(host, imgNotify) {
   if (host) {
     for (const k of room.knocks) keys.add(`k:${k.id}`);
     for (const a of room.asks) keys.add(`a:${a.id}:${a.kind}`);
-    if (imgNotify) for (const x of roomImgOpen()) keys.add(`i:${x.k}`);
+    if (imgNotify) for (const x of roomImgOpen()) keys.add(`i:${rk(x)}`);
   }
   const fresh = [...keys].some((k) => !knockSeen.has(k));
   knockSeen = keys;
@@ -7728,6 +7736,7 @@ const roomHandlers = {
     room.sentHave = ''; // つなぎ直すとサーバーは「持っている」を忘れるので、もう一度知らせる
     room.pbSent = null; // 再生中なら、もう一度知らせる
     room.imgSent.clear(); // つなぎ直したら、許可待ちの画像はサーバーから外れているので、また載せる
+    room.sndSent.clear();
     roomSetSong(song);
     if (room.creating && !back) {
       // 部屋を作った：今のリミックスを送る
@@ -7888,6 +7897,28 @@ const roomHandlers = {
   ev(ev) { evSet(ev); renderRoomUi(); },
   evres(m) { evShowResult(m); },
   imgfull() { toast(t('画像が多すぎるので、部屋の人に届かない画像があります'), 3500, 'info'); },
+  // 部屋のカスタム効果音の一覧（v1.54.0）
+  snds(list, no) {
+    const me = room.you?.id;
+    room.snds = list.filter((x) => x && typeof x.k === 'string' && typeof x.c === 'string').map((x) => ({ ...x, snd: true }));
+    room.sndNo = new Set(no);
+    for (const x of room.snds) room.sndSent.delete(x.k);
+    let okN = 0, noN = 0, newN = 0;
+    for (const [k, c] of [...room.sndMine]) {
+      const x = room.snds.find((y) => y.k === k);
+      if (x && !x.ok) continue;
+      room.sndMine.delete(k);
+      if (x?.ok) okN++;
+      else if (room.sndNo.has(c)) noN++;
+    }
+    for (const x of room.snds) if (!x.ok && x.by === me && !room.sndMine.has(x.k)) { room.sndMine.set(x.k, x.c); newN++; }
+    if (newN && !room.you?.host) toast(t('カスタム効果音は、管理者が許可すると、部屋の人にも聞こえます'), 3500, 'info');
+    if (okN) toast(t('管理者がカスタム効果音を許可しました。部屋の人にも聞こえます'), 3000, 'info');
+    if (noN) toast(t('管理者がカスタム効果音を許可しませんでした。ほかの人には聞こえません'), 3500, 'info');
+    roomImgReview();
+    roomImgSoon(0);
+  },
+  sndfull() { toast(t('カスタム効果音が多すぎるので、部屋の人に届かない効果音があります'), 3500, 'info'); },
   sel(id, uids) {
     const p = view.peers?.get(id);
     if (p) { p.uids = new Set(uids); view.dirty = true; }
@@ -8529,7 +8560,9 @@ async function ensureSongHash(mf) {
 function roomInfoOf(info) {
   return { public: !!info.public, num: info.num || 0, locked: !!info.locked, title: info.title || '', free: !!info.free, lockStart: !!info.lockStart, noAskTracks: !!info.noAskTracks,
     // 部屋のサーバーが「トラックの数のお願いを受けない」を知っているか（前のサーバーでは、スイッチを出さない）
-    noAskKnown: info.noAskTracks !== undefined };
+    noAskKnown: info.noAskTracks !== undefined,
+    // 部屋のサーバーがカスタム効果音を扱えるか（v1.54.0。前のサーバーでは、効果音を載せない）
+    snd: !!info.snd };
 }
 // 管理者が「音楽の開始位置は管理者だけ」にしていて、自分は管理者ではない（v1.27.0）
 const roomStartLocked = () => !!(room.active && room.info.lockStart && !room.you?.host);
@@ -8759,8 +8792,10 @@ function roomImgSoon(ms = 300) {
   clearTimeout(room.imgTimer);
   room.imgTimer = setTimeout(() => { roomSyncImages().catch((e) => console.error(e)); }, ms);
 }
-// 管理者に見せる許可待ち（ほかの人が載せたもの）
-function roomImgPending() { return room.you?.host ? room.imgs.filter((x) => !x.ok && x.by !== room.you.id) : []; }
+// 管理者に見せる許可待ち（ほかの人が載せたもの。画像のあとに効果音）
+function roomImgPending() { return room.you?.host ? [...room.imgs, ...room.snds].filter((x) => !x.ok && x.by !== room.you.id) : []; }
+// 見本・返事待ちの鍵（画像の名前と効果音の datamodel が同じでも分ける）
+const rk = (x) => (x.snd ? `s:${x.k}` : x.k);
 
 // 自分の画像を部屋に載せ、部屋の画像で持っていないものを受け取る
 async function roomSyncImages() {
@@ -8780,6 +8815,7 @@ async function roomSyncImages() {
     for (const x of add) room.imgSent.add(x.k);
     room.client.img(add);
   }
+  await roomSyncSounds();
   roomFetchImages();
 }
 
@@ -8794,6 +8830,12 @@ function roomFetchImages() {
     if (x.ok) { if (!localImage(x.k)) roomInstallImage(x.k, b); }
     else if (isHost && x.by !== me) roomSetPreview(x.k, b);
   }
+  for (const x of room.snds) {
+    const b = room.imgByC.get(x.c);
+    if (!b) continue;
+    if (x.ok) { if (!remix.db.get(x.k)) roomInstallSound(x, b); }
+    else if (isHost && x.by !== me) roomSetSndPreview(x, b);
+  }
   // 受け取るもの：頼む人ごとに、中身の目印をまとめる
   const ids = room.members.map((m) => m.id);
   const hostId = room.members.find((m) => m.host)?.id;
@@ -8807,15 +8849,16 @@ function roomFetchImages() {
     return true;
   };
   let changed = false;
-  for (const x of room.imgs) {
+  for (const x of [...room.imgs, ...room.snds]) {
     if (room.imgByC.has(x.c) || room.imgFetching.has(x.c)) continue;
+    if (x.snd && x.ok && remix.db.get(x.k)) continue; // 同じ効果音をもう持っている
     if (x.ok) {
       // 載せた人・管理者を先に、あとは受け取った人の中から（ばらばらの順で）
       const rest = ids.filter((id) => id !== x.by && id !== hostId).sort(() => Math.random() - 0.5);
       if (room.share) plan(x.c, [x.by, hostId, ...rest]);
-    } else if (isHost && x.by !== me && !room.prev.has(x.k)) {
+    } else if (isHost && x.by !== me && !room.prev.has(rk(x))) {
       // 許可待ち：持っているのは載せた人だけ
-      if (!room.share || !plan(x.c, [x.by])) { room.prev.set(x.k, { failed: true }); changed = true; }
+      if (!room.share || !plan(x.c, [x.by])) { room.prev.set(rk(x), { failed: true }); changed = true; }
     }
   }
   if (changed) renderImgOk();
@@ -8852,6 +8895,11 @@ async function roomGotImage(c, bytes) {
     if (x.ok) await roomInstallImage(x.k, bytes);
     else if (room.you?.host && x.by !== me) roomSetPreview(x.k, bytes);
   }
+  for (const x of room.snds) {
+    if (x.c !== c) continue;
+    if (x.ok) await roomInstallSound(x, bytes);
+    else if (room.you?.host && x.by !== me) roomSetSndPreview(x, bytes);
+  }
 }
 // 許可された画像を、このリミックスの画像にする（保存するファイルにも入る）
 async function roomInstallImage(k, bytes) {
@@ -8865,12 +8913,306 @@ function roomSetPreview(k, bytes) {
   room.prev.set(k, { url: URL.createObjectURL(new Blob([bytes], { type: 'image/png' })) });
   renderImgOk();
 }
+// ---- 部屋のカスタム効果音（v1.54.0。本人「みんなで編集で、カスタム音声を送る機能を作ってください」→ 置いた音だけ・
+// 公開の部屋は管理者が聞いて許可（画像と同じ）・届いた音は自分の「カスタム」に残す）。
+// 置いたカスタム効果音のブロック 1 つ（datamodel）ごとに、その音と、鳴らすのに要る定義（パターンなら中のキューも）を 1 つにまとめて送る。
+// まとめ方：「RWS1」・頭の長さ（4 バイト）・頭（JSON：k・kind・名前・定義・files）・ファイルの中身を順に。
+// kind：web（1 つずつ入れた音。custom_web）／ dir（data.json の無いフォルダ）／ json（data.json のあるフォルダ）。
+// 受け取った人は、同じ形で自分のカスタムに入れる（同じフォルダがあれば、そこに足す）。もう持っている datamodel は受け取らない
+const SND_SIZE_MAX = 10_000_000; // 1 つの大きさ（部屋のサーバーと同じ）
+const SND_MAGIC = [0x52, 0x57, 0x53, 0x31]; // RWS1
+const sndPackMemo = new WeakMap(); // データベースの効果音 → Promise<{ c, bytes } | null>
+let sndInstallChain = Promise.resolve(); // 受け取った効果音を 1 つずつ入れる
+
+// 今のリミックスに置いてあるカスタム効果音（datamodel）
+function usedCustomKeys() { return new Set(remix.entities.filter((e) => e.o?.game?.isCustom).map((e) => e.id)); }
+
+async function roomSyncSounds() {
+  if (!room.info.snd || !room.active || !room.client || room.reconnecting || !remix) return;
+  const known = new Map(room.snds.map((x) => [x.k, x]));
+  const add = [];
+  for (const k of usedCustomKeys()) {
+    if (room.sndSent.has(k)) continue;
+    const x = known.get(k);
+    // 部屋にもうある：同じ中身を持っていれば、ほかの人に送れるようにしておく
+    if (x && room.imgByC.has(x.c)) continue;
+    const p = await sndPackOf(remix.db.get(k));
+    if (!p || p.bytes.byteLength > SND_SIZE_MAX || !room.active) continue;
+    if (x) { if (x.c === p.c) room.imgByC.set(p.c, p.bytes); continue; }
+    if (room.sndNo.has(p.c)) continue;
+    room.imgByC.set(p.c, p.bytes);
+    add.push({ k, c: p.c, size: p.bytes.byteLength });
+  }
+  if (add.length && room.active && room.client) {
+    for (const x of add) room.sndSent.add(x.k);
+    room.client.snd(add);
+  }
+}
+
+function sndPackOf(o) {
+  if (!o?.game?.isCustom) return Promise.resolve(null);
+  if (!sndPackMemo.has(o)) sndPackMemo.set(o, buildSndPack(o).catch((e) => { console.error(e); return null; }));
+  return sndPackMemo.get(o);
+}
+
+async function buildSndPack(o) {
+  const g = o.game;
+  const k = o.id;
+  const files = [];
+  let head;
+  if (g.id === CUSTOM_GAME_ID) {
+    const c = customSounds.find((x) => `${CUSTOM_GAME_ID}/${x.id}` === k);
+    if (!c) return null;
+    head = { k, kind: 'web', name: c.name };
+    files.push({ key: c.id, bytes: c.bytes });
+  } else {
+    const meta = customPacks.find((m) => m.folder === g.folder);
+    if (!meta) return null;
+    // このブロックで鳴らすもの（同じゲームの中だけ。パターンの中のキュー・イントロ・エンディングも）
+    const objs = [];
+    const seen = new Set();
+    const visit = (x) => {
+      if (!x || x.game !== g || seen.has(x.id)) return;
+      seen.add(x.id);
+      objs.push(x);
+      if (x.type === 'cue') { for (const id of [x.introSound, x.endingSound]) if (id) visit(remix.db.get(id)); }
+      else if (isMulti(x)) for (const c of remix.model.options(x)) visit(remix.db.get(c.id));
+    };
+    visit(o);
+    for (const x of objs) {
+      if (x.type !== 'cue' || typeof x.url !== 'string' || !x.url.startsWith('cpack:') || files.some((f) => f.key === x.url)) continue;
+      const ab = await customRegistry.readFile(x.url);
+      if (ab) files.push({ key: x.url, bytes: new Uint8Array(ab) });
+    }
+    if (!files.length) return null;
+    if (meta.json == null) {
+      head = { k, kind: 'dir', folder: meta.folder, name: o.name };
+    } else {
+      const d = parseLenientJSON(meta.json);
+      const gid = String(d.id || meta.folder);
+      const star = (v) => (typeof v === 'string' ? v.split('*').join(gid) : v);
+      const defs = [];
+      for (const raw of d.objects || []) {
+        const id = star(raw.id);
+        if (!seen.has(id)) continue;
+        const def = { ...raw, id };
+        if (Array.isArray(raw.cues)) def.cues = raw.cues.map((c) => ({ ...c, id: star(c.id) }));
+        if (raw.introSound) def.introSound = star(raw.introSound);
+        if (raw.endingSound) def.endingSound = star(raw.endingSound);
+        if (raw.intervals && typeof raw.intervals === 'object') def.intervals = Object.fromEntries(Object.entries(raw.intervals).map(([r, v]) => [r, star(v)]));
+        defs.push(def);
+      }
+      if (!defs.some((x) => x.id === k)) return null;
+      head = { k, kind: 'json', game: { id: gid, name: d.name || gid, series: d.series, group: d.group, noDisplay: d.noDisplay }, defs };
+    }
+    if (meta.icon && meta.icon.byteLength <= 1_000_000) files.push({ key: 'icon.png', bytes: meta.icon });
+  }
+  const bytes = encodeSndPack(head, files);
+  return { c: await songHash(bytes), bytes };
+}
+
+function encodeSndPack(head, files) {
+  const hb = new TextEncoder().encode(JSON.stringify({ ...head, files: files.map((f) => ({ key: f.key, n: f.bytes.byteLength })) }));
+  const out = new Uint8Array(8 + hb.length + files.reduce((n, f) => n + f.bytes.byteLength, 0));
+  out.set(SND_MAGIC, 0);
+  new DataView(out.buffer).setUint32(4, hb.length, true);
+  out.set(hb, 8);
+  let o = 8 + hb.length;
+  for (const f of files) { out.set(f.bytes, o); o += f.bytes.byteLength; }
+  return out;
+}
+
+// 届いた中身を読む（形がおかしければ null）
+function decodeSndPack(bytes) {
+  try {
+    if (!(bytes instanceof Uint8Array) || bytes.byteLength < 8 || SND_MAGIC.some((b, i) => bytes[i] !== b)) return null;
+    const n = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(4, true);
+    if (8 + n > bytes.byteLength || n > 2_000_000) return null;
+    const head = JSON.parse(new TextDecoder().decode(bytes.subarray(8, 8 + n)));
+    if (!head || typeof head.k !== 'string' || !Array.isArray(head.files) || head.files.length > 500) return null;
+    let o = 8 + n;
+    const files = [];
+    for (const f of head.files) {
+      if (typeof f?.key !== 'string' || !Number.isInteger(f.n) || f.n < 0 || o + f.n > bytes.byteLength) return null;
+      files.push({ key: f.key, bytes: bytes.slice(o, o + f.n) });
+      o += f.n;
+    }
+    if (o !== bytes.byteLength) return null;
+    return { head, files };
+  } catch (_) { return null; }
+}
+
+// 確認のウィンドウに出す名前
+function sndPackName(pk) {
+  const h = pk.head;
+  if (h.kind === 'json') return String(h.defs?.find((d) => d?.id === h.k)?.name || h.k);
+  return String(h.name || h.k);
+}
+
+// 許可された効果音を、自分のカスタムに入れる（部屋を抜けても残る）
+function roomInstallSound(x, bytes) {
+  const job = sndInstallChain.then(async () => {
+    if (!room.active || !remix || remix.db.get(x.k)) return;
+    const pk = decodeSndPack(bytes);
+    if (!pk || pk.head.k !== x.k) return;
+    if (!(await installSndPack(pk))) return;
+    if (!room.sndToast) {
+      room.sndToast = true;
+      toast(t('部屋のカスタム効果音を受け取りました。この端末の「カスタム」のタブにも入れたので、部屋を抜けても使えます'), 5000, 'info');
+    }
+  }).catch((e) => console.error(e));
+  sndInstallChain = job;
+  return job;
+}
+
+async function installSndPack({ head: h, files }) {
+  const audio = files.filter((f) => f.key !== 'icon.png');
+  const icon = files.find((f) => f.key === 'icon.png')?.bytes || null;
+  const pngIcon = icon && icon.byteLength <= 1_000_000 && icon[0] === 0x89 && icon[1] === 0x50 ? icon : null;
+  if (h.kind === 'web') {
+    const cid = h.k.startsWith(`${CUSTOM_GAME_ID}/`) ? h.k.slice(CUSTOM_GAME_ID.length + 1) : '';
+    if (!/^[A-Za-z0-9_-]{1,64}$/.test(cid) || customSounds.some((c) => c.id === cid) || audio.length !== 1) return false;
+    const c = { id: cid, name: String(h.name || cid).slice(0, 100), bytes: audio[0].bytes };
+    await decodeCustom(c);
+    if (!engine.buffers.has(`custom:${cid}`)) return false;
+    customSounds.push(c);
+    await store.set('customSounds', customSounds);
+    buildCustomGame();
+    return true;
+  }
+  let meta = null;
+  const writes = [];
+  if (h.kind === 'dir') {
+    const folder = String(h.folder || '');
+    const pre = `cpack:${folder}/`;
+    const f = audio[0];
+    if (!folder || folder.includes('/') || audio.length !== 1 || !f.key.startsWith(pre)) return false;
+    const rel = f.key.slice(pre.length);
+    if (!rel || rel.includes('/') || !PACK_AUDIO.test(rel)) return false;
+    // この端末で作り直したときに、同じ datamodel になるか
+    const base = rel.replace(/\.[^.]+$/, '');
+    if (h.k !== `custom_${folder}/${base.endsWith('.loop') ? `${base.slice(0, -5)} - loop` : base}`) return false;
+    meta = customPacks.find((m) => m.folder === folder);
+    if (meta && meta.json != null) return false; // 同じ名前の data.json のフォルダがある
+    if (!meta) { meta = { folder, json: null, files: [], icon: pngIcon, addedAt: Date.now() }; customPacks.push(meta); }
+    if (!meta.files.includes(rel)) meta.files.push(rel);
+    writes.push([f.key, f.bytes]);
+  } else if (h.kind === 'json') {
+    const gid = String(h.game?.id || '');
+    // 元のゲーム（RHRE-database）と同じ ID のものは入れない（元のゲームの効果音が置き換わらないように）
+    if (!/^[^/\s]{1,64}$/.test(gid) || gamesIndex.some((x) => x.id === gid) || gid.startsWith('special') || gid === DISPLAY_GAME_ID || gid === PLAYALONG_GAME_ID) return false;
+    const mine = (id) => typeof id === 'string' && (id.startsWith(`${gid}/`) || id.startsWith(`${gid}_`));
+    const defs = (Array.isArray(h.defs) ? h.defs : []).filter((d) => d && typeof d === 'object' && mine(d.id)).slice(0, 500);
+    if (!defs.some((d) => d.id === h.k)) return false;
+    if (audio.some((f) => !f.key.startsWith('cpack:') || !defs.some((d) => f.key === `cpack:${d.id}.${d.fileExtension || 'ogg'}`))) return false;
+    meta = customPacks.find((m) => m.folder === gid);
+    if (meta && meta.json == null) return false; // 同じ名前の data.json の無いフォルダがある
+    let d;
+    if (meta) { try { d = parseLenientJSON(meta.json); } catch (_) { return false; } }
+    else d = { id: gid, name: String(h.game.name || gid).slice(0, 100), series: typeof h.game.series === 'string' ? h.game.series : 'other', objects: [] };
+    if (!meta && typeof h.game.group === 'string') d.group = h.game.group;
+    if (!meta && h.game.noDisplay) d.noDisplay = true;
+    if (!Array.isArray(d.objects)) d.objects = [];
+    const star = (v) => (typeof v === 'string' ? v.split('*').join(String(d.id || gid)) : v);
+    const have = new Set(d.objects.map((o) => star(o?.id)));
+    const add = defs.filter((x) => !have.has(x.id));
+    if (!add.length) return false;
+    d.objects.push(...add);
+    if (!meta) { meta = { folder: gid, json: '', files: [], icon: pngIcon, addedAt: Date.now() }; customPacks.push(meta); }
+    meta.json = JSON.stringify(d, null, 2);
+    for (const f of audio) {
+      writes.push([f.key, f.bytes]);
+      const rel = f.key.startsWith(`cpack:${gid}/`) ? f.key.slice(gid.length + 7) : null;
+      if (rel && !meta.files.includes(rel)) meta.files.push(rel);
+    }
+  } else return false;
+  writes.push(['customPacks', customPacks]);
+  try { await store.putMany(writes); } catch (e) { storeFailed('customPacks', e); }
+  buildCustomPacks();
+  await refreshCustomInRemix();
+  if (currentTab === 'custom' && !$('search').value) renderGrid();
+  return true;
+}
+
+// 管理者：許可待ちの効果音の見本
+function roomSetSndPreview(x, bytes) {
+  if (room.prev.get(rk(x))?.snd) return;
+  const pk = decodeSndPack(bytes);
+  room.prev.set(rk(x), pk && pk.head.k === x.k && pk.files.some((f) => f.key !== 'icon.png') ? { snd: pk, name: sndPackName(pk) } : { failed: true });
+  renderImgOk();
+}
+
+// 管理者：見本の音を鳴らす（音が何個かあれば、順に）。もう一度押すと止める
+let roomSndOut = null; // { key, out }
+function roomSndStop(key) {
+  if (!roomSndOut || (key && roomSndOut.key !== key)) return;
+  try { roomSndOut.out.disconnect(); } catch (_) { /* 済み */ }
+  clearTimeout(roomSndOut.timer);
+  roomSndOut = null;
+  renderImgOk();
+}
+async function roomSndPlay(x) {
+  const key = rk(x);
+  if (roomSndOut?.key === key) { roomSndStop(); return; }
+  roomSndStop();
+  const p = room.prev.get(key);
+  if (!p?.snd) return;
+  engine.unlock();
+  previewer.stop();
+  const ctx = engine.context;
+  const out = ctx.createGain();
+  out.connect(engine.master);
+  const me = { key, out, timer: 0 };
+  roomSndOut = me;
+  renderImgOk();
+  let at = ctx.currentTime + 0.05;
+  for (const f of p.snd.files) {
+    if (f.key === 'icon.png') continue;
+    let buf = null;
+    try { buf = await engine.decodeSfx(f.bytes.slice().buffer); } catch (_) { /* 読めない音 */ }
+    if (roomSndOut !== me) return;
+    if (!buf) continue;
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.connect(out);
+    at = Math.max(at, ctx.currentTime + 0.02);
+    src.start(at);
+    at += buf.duration + 0.3;
+  }
+  me.timer = setTimeout(() => { if (roomSndOut === me) roomSndStop(); }, Math.max(0, (at - ctx.currentTime) * 1000));
+}
+
+function sndOkRow(x, mk) {
+  const p = room.prev.get(rk(x));
+  const row = mk('div', 'img-ok-row snd');
+  const pic = mk('div', 'img-ok-pic');
+  if (p?.snd) {
+    const pb = mk('button', 'btn', roomSndOut?.key === rk(x) ? t('止める') : t('聞く'));
+    pb.type = 'button';
+    pb.addEventListener('click', () => roomSndPlay(x));
+    pic.append(pb);
+  } else pic.textContent = p?.failed ? t('聞けませんでした') : t('読み込み中…');
+  const info = mk('div', 'img-ok-info');
+  info.append(mk('b', '', t('{name}の効果音', { name: x.nick || t('名前なし') })), mk('span', '', `${p?.name ? `${p.name} ／ ` : ''}${Math.max(1, Math.round(x.size / 1024))} KB`));
+  const btns = mk('div', 'img-ok-btns');
+  const no = mk('button', 'btn', t('拒否'));
+  no.type = 'button';
+  no.addEventListener('click', () => roomImgAnswer([x], false));
+  const ok = mk('button', 'btn primary', t('許可'));
+  ok.type = 'button';
+  ok.disabled = !p?.snd; // 聞けない効果音は許可しない
+  ok.addEventListener('click', () => roomImgAnswer([x], true));
+  btns.append(no, ok);
+  row.append(pic, info, btns);
+  return row;
+}
+
 // ほかの人に送ってよい画像：許可された画像はだれにでも、許可待ちは管理者にだけ（見て決めてもらうため）
 function roomGetImage(c, from) {
   if (!room.active) return null;
   const bytes = room.imgByC.get(c);
   if (!bytes) return null;
-  const xs = room.imgs.filter((x) => x.c === c);
+  const xs = [...room.imgs, ...room.snds].filter((x) => x.c === c);
   if (xs.some((x) => x.ok)) return bytes;
   const host = room.members.find((m) => m.host);
   return xs.length && host && host.id === from ? bytes : null;
@@ -8880,15 +9222,18 @@ function roomGetImage(c, from) {
 // （確認のウィンドウは自分では開かない。管理者の操作の「画像を確認」か、上の帯の「見る」で開く）
 function roomImgReview() {
   const pend = roomImgPending();
-  const keys = new Set(pend.map((x) => x.k));
-  for (const [k, p] of [...room.prev]) if (!keys.has(k)) { if (p.url) URL.revokeObjectURL(p.url); room.prev.delete(k); }
+  const keys = new Set(pend.map(rk));
+  for (const [k, p] of [...room.prev]) if (!keys.has(k)) { if (p.url) URL.revokeObjectURL(p.url); if (p.snd) roomSndStop(k); room.prev.delete(k); }
   for (const k of [...room.imgAnswered]) if (!keys.has(k)) room.imgAnswered.delete(k);
   for (const k of [...room.imgBig]) if (!keys.has(k)) room.imgBig.delete(k);
   // 管理者になったとき、自分が前に載せた許可待ちがあれば許可する
   if (room.you?.host) {
     const mine = room.imgs.filter((x) => !x.ok && x.by === room.you.id).map((x) => x.k);
     if (mine.length) room.client?.imgOk(mine, true);
+    const mineS = room.snds.filter((x) => !x.ok && x.by === room.you.id).map((x) => x.k);
+    if (mineS.length) room.client?.sndOk(mineS, true);
   }
+  if (!room.you?.host) roomSndStop();
   if (!room.you?.host) $('imgOkModal').hidden = true;
   roomImgBtn();
   renderImgOk();
@@ -8899,22 +9244,26 @@ function roomImgBtn() {
   const b = $('roomImgBtn');
   if (!b) return;
   const n = roomImgOpen().length;
-  b.textContent = n ? t('画像を確認（{n} 枚）', { n }) : t('画像を確認');
+  b.textContent = n ? t('画像・効果音を確認（{n}）', { n }) : t('画像・効果音を確認');
   b.className = n ? 'btn primary' : 'btn';
 }
 // 確認のウィンドウに出す許可待ち（許可・拒否を押したものは出さない）
-function roomImgOpen() { return roomImgPending().filter((x) => !room.imgAnswered.has(x.k)); }
+function roomImgOpen() { return roomImgPending().filter((x) => !room.imgAnswered.has(rk(x))); }
 function openImgOk() {
   if (!room.you?.host) return;
   $('imgOkModal').hidden = false;
   renderImgOk();
   renderKnocks();
 }
-function roomImgAnswer(ks, ok) {
-  ks = ks.filter((k) => !room.imgAnswered.has(k));
-  if (!ks.length) return;
-  for (const k of ks) room.imgAnswered.add(k);
-  room.client?.imgOk(ks, ok);
+// xs：許可待ちの画像・効果音（room.imgs・room.snds の中身）
+function roomImgAnswer(xs, ok) {
+  xs = xs.filter((x) => !room.imgAnswered.has(rk(x)));
+  if (!xs.length) return;
+  for (const x of xs) { room.imgAnswered.add(rk(x)); if (x.snd) roomSndStop(rk(x)); }
+  const ki = xs.filter((x) => !x.snd).map((x) => x.k);
+  const ks = xs.filter((x) => x.snd).map((x) => x.k);
+  if (ki.length) room.client?.imgOk(ki, ok);
+  if (ks.length) room.client?.sndOk(ks, ok);
   if (!roomImgOpen().length) $('imgOkModal').hidden = true;
   roomImgBtn();
   renderImgOk();
@@ -8926,8 +9275,9 @@ function renderImgOk() {
   const box = $('imgOkList');
   box.textContent = '';
   const mk = (tag, cls, text) => { const x = document.createElement(tag); if (cls) x.className = cls; if (text != null) x.textContent = text; return x; };
-  if (!list.length) box.append(mk('p', 'note', t('確認を待っている画像はありません')));
+  if (!list.length) box.append(mk('p', 'note', t('確認を待っている画像・効果音はありません')));
   for (const x of list) {
+    if (x.snd) { box.append(sndOkRow(x, mk)); continue; }
     const p = room.prev.get(x.k);
     const row = mk('div', 'img-ok-row' + (room.imgBig.has(x.k) ? ' big' : ''));
     const pic = mk('div', 'img-ok-pic');
@@ -8944,21 +9294,23 @@ function renderImgOk() {
     const btns = mk('div', 'img-ok-btns');
     const no = mk('button', 'btn', t('拒否'));
     no.type = 'button';
-    no.addEventListener('click', () => roomImgAnswer([x.k], false));
+    no.addEventListener('click', () => roomImgAnswer([x], false));
     const ok = mk('button', 'btn primary', t('許可'));
     ok.type = 'button';
     ok.disabled = !p?.url; // 見られない画像は許可しない
-    ok.addEventListener('click', () => roomImgAnswer([x.k], true));
+    ok.addEventListener('click', () => roomImgAnswer([x], true));
     btns.append(no, ok);
     row.append(pic, info, btns);
     box.append(row);
   }
   $('imgOkAll').hidden = list.length < 2;
-  $('imgOkAllowAll').disabled = !list.some((x) => room.prev.get(x.k)?.url);
+  $('imgOkAllowAll').disabled = !list.some(roomPrevReady);
 }
-$('imgOkDenyAll').addEventListener('click', () => roomImgAnswer(roomImgOpen().map((x) => x.k), false));
-$('imgOkAllowAll').addEventListener('click', () => roomImgAnswer(roomImgOpen().filter((x) => room.prev.get(x.k)?.url).map((x) => x.k), true));
-$('imgOkClose').addEventListener('click', () => { $('imgOkModal').hidden = true; renderKnocks(); });
+// 見本が届いている（見られる・聞ける）か
+const roomPrevReady = (x) => { const p = room.prev.get(rk(x)); return !!(x.snd ? p?.snd : p?.url); };
+$('imgOkDenyAll').addEventListener('click', () => roomImgAnswer(roomImgOpen(), false));
+$('imgOkAllowAll').addEventListener('click', () => roomImgAnswer(roomImgOpen().filter(roomPrevReady), true));
+$('imgOkClose').addEventListener('click', () => { $('imgOkModal').hidden = true; roomSndStop(); renderKnocks(); });
 function roomImgReset() {
   clearTimeout(room.imgTimer);
   for (const p of room.prev.values()) if (p.url) URL.revokeObjectURL(p.url);
@@ -8973,6 +9325,12 @@ function roomImgReset() {
   room.prev.clear();
   room.imgAnswered.clear();
   room.imgBig.clear();
+  roomSndStop();
+  room.snds = [];
+  room.sndNo = new Set();
+  room.sndSent.clear();
+  room.sndMine.clear();
+  room.sndToast = false;
   $('imgOkModal').hidden = true;
 }
 
@@ -9192,9 +9550,9 @@ function renderRoomUi() {
       ncb.setAttribute('role', 'switch');
       ncb.checked = settings.roomImgNotify !== false;
       nsw.append(ncb, el('span'));
-      nr.append(el('span', null, t('許可待ちの画像を知らせる')), nsw);
+      nr.append(el('span', null, t('許可待ちの画像・効果音を知らせる')), nsw);
       ncb.addEventListener('change', () => { settings.roomImgNotify = ncb.checked; saveSettings(); renderKnocks(); });
-      body.append(ir, nr, el('p', 'note', t('オンにすると、確認を待っている画像があるとき、画面の上に知らせます。')));
+      body.append(ir, nr, el('p', 'note', t('オンにすると、確認を待っている画像・効果音があるとき、画面の上に知らせます。')));
       roomImgBtn();
     }
     // 音楽の開始位置は管理者だけ（v1.27.0）
@@ -9956,7 +10314,7 @@ if ((new URLSearchParams(location.search).get('demo') || window.RHRE_DEMO) === '
 }
 
 // 動作確認用（URL に ?debug を付けたときだけ）
-if (/[?&]debug\b/.test(location.search)) window.__rhre = { view, engine, player, get remix() { return remix; }, get judge() { return judge; }, get musicBuf() { return musicBuf; }, get videoBlob() { return videoBlob; }, get videoDiag() { return videoDiag; }, room, loadMusic: (bytes, name) => loadMusicBytes(bytes, name), askTempo: () => askTempo(null), addTexture: (hash, bytes) => addTextureImage(hash, bytes), pickTexture: (ent) => pickTexture(ent), edit: (fn) => edit(fn), undo: () => undo(), redo: () => redo(), createRoom: (pub) => createRoom(pub, true), joinRoom: (code) => joinRoom(code), leaveRoom: () => leaveRoom(), chatTr: () => ({ on: chatTrOn, q: trQueue.length, inflight: trInflight, sent: trSentAt.length, list: [...chatTr].map(([k, v]) => [k.slice(0, 30), v.s]), tries: [...trTries] }) };
+if (/[?&]debug\b/.test(location.search)) window.__rhre = { view, engine, player, get remix() { return remix; }, get judge() { return judge; }, get musicBuf() { return musicBuf; }, get videoBlob() { return videoBlob; }, get videoDiag() { return videoDiag; }, room, loadMusic: (bytes, name) => loadMusicBytes(bytes, name), askTempo: () => askTempo(null), addTexture: (hash, bytes) => addTextureImage(hash, bytes), pickTexture: (ent) => pickTexture(ent), edit: (fn) => edit(fn), undo: () => undo(), redo: () => redo(), createRoom: (pub) => createRoom(pub, true), joinRoom: (code) => joinRoom(code), leaveRoom: () => leaveRoom(), addCustomFiles: (files) => addCustomSoundFiles(files), importCustom: (entries, fb) => importCustomEntries(entries, fb), placeAt: (o, beat, track) => placeAt(o, beat, track), get customSounds() { return customSounds; }, get customPacks() { return customPacks; }, store, chatTr: () => ({ on: chatTrOn, q: trQueue.length, inflight: trInflight, sent: trSentAt.length, list: [...chatTr].map(([k, v]) => [k.slice(0, 30), v.s]), tries: [...trTries] }) };
 
 applySettings();
 setStatus(t('読み込み中…')); // index.html の最初の文字は日本語なので、画面の言語で出し直す

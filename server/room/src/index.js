@@ -52,6 +52,9 @@
 //    合言葉の部屋と、管理者の画像は、すぐ許可（ok: true）。部屋の画像は 100 個まで（いっぱいのときは、使われていないものを外す）。
 //    許可待ちの画像を載せた人が抜けたら、その許可待ちは外す（つなぎ直したら、アプリがまた載せる）。
 //    変わるたびに、全員に imgs（list・no）を送る。入ってきた人にも送る
+//  部屋のカスタム効果音（v1.54.0）：置いたカスタム効果音のブロックの音を、画像と同じく端末どうしで直接送る。ここには目印だけ置く。
+//    snd（list：{ k：ブロックの datamodel, c：中身の目印, size }）・sndok（ks・ok）・snds（list・no）。決まりは画像と同じ（数と大きさは SND_*）。
+//    roomInfo の snd が true なら、このサーバーは効果音を扱える（前のサーバーでは、アプリは効果音を載せない）
 //  イベント（meta.event。作るときに &event=1。入る側は &ev=1 を付けたアプリだけ）：同じ曲・同じ土台から、参加者が 1 人ずつ自分の作品を作り、
 //    最後に主催者（部屋の持ち主の端末だけ。いない間もほかの人に引き継がない）が 1 つずつみんなに流して評価する。必ず公開・許可なしで入れる部屋。
 //    段階（phase）：wait（始まる前。主催者の土台を見るだけ。曲は先に届く）→ make（作る。end まで）→ judge（聴いて評価）→ end（結果）
@@ -150,6 +153,9 @@ const IMG_PEND_MAX = 30; // 1 人の許可待ちの数
 const IMG_SIZE_MAX = 5_000_000; // 1 枚の大きさ（バイト）
 const IMG_NO_KEEP = 200; // 拒否した画像（中身の目印）を覚えておく数
 const IMG_RATE = 10; // 10 秒に送れる img の数
+const SND_MAX = 100; // 部屋のカスタム効果音の数（許可待ちも入れて）
+const SND_SIZE_MAX = 10_000_000; // 1 つの大きさ（バイト。音と、その名前などをまとめたもの）
+const SND_KEY_RE = /^[^\u0000-\u001f\u007f]{1,200}$/; // ブロックの datamodel（カスタムは日本語の名前もある）
 const DISPLAY_KEY = 'rhreWebDisplay'; // ゲームの表示のブロックの中身（js/gamedisplay.js と同じ）
 // 部屋を作った人だけができること。ほかの人は「お願い」を送り、許可されたら 2 分間だけできる
 const ASK_KINDS = ['open', 'sample', 'new', 'song', 'tracks', 'flip'];
@@ -405,7 +411,7 @@ export class Room extends DurableObject {
   waiters(except) { return this.sockets(except).filter((m) => m.a.waiting); }
 
   info(a) { return { id: a.id, nick: a.nick, color: a.color, ul: a.ul || '', host: !!a.host, has: a.has || '', sel: (!a.ev && this.sels.get(a.id)) || [], pb: (!a.ev && this.pbs.get(a.id)) || null }; }
-  roomInfo(meta) { return { public: !!meta.public, num: meta.num || 0, locked: !!meta.locked, title: meta.title || '', free: !!(meta.public && meta.free), lockStart: !!meta.lockStart, noAskTracks: !!meta.noAskTracks }; }
+  roomInfo(meta) { return { public: !!meta.public, num: meta.num || 0, locked: !!meta.locked, title: meta.title || '', free: !!(meta.public && meta.free), lockStart: !!meta.lockStart, noAskTracks: !!meta.noAskTracks, snd: true }; }
   send(ws, obj) { try { ws.send(JSON.stringify(obj)); } catch (_) { /* 閉じかけ */ } }
   broadcast(obj, except) {
     const s = JSON.stringify(obj);
@@ -538,6 +544,15 @@ export class Room extends DurableObject {
         this.broadcast(this.imgView(im));
       } else this.send(ws, this.imgView(im));
     }
+    const sn = await this.st.get('snds');
+    if (sn?.list?.length || sn?.no?.length) {
+      const ids = new Set([a.id, ...others.map((m) => m.a.id)]);
+      if (sn.list.some((x) => !x.ok && !ids.has(x.by))) {
+        sn.list = sn.list.filter((x) => x.ok || ids.has(x.by));
+        await this.st.put('snds', sn);
+        this.broadcast(this.sndView(sn));
+      } else this.send(ws, this.sndView(sn));
+    }
     this.sendMembers();
     if (a.host) this.sendHostThings(ws, meta, owner && others.length > 0);
     if (!meta.seeding) await this.updateLobby(meta);
@@ -581,6 +596,18 @@ export class Room extends DurableObject {
     return { list: Array.isArray(im?.list) ? im.list : [], no: Array.isArray(im?.no) ? im.no : [] };
   }
   imgView(im) { return { t: 'imgs', list: (im.list || []).map(({ k, c, size, by, nick, ok }) => ({ k, c, size, by, nick, ok: !!ok })), no: im.no || [] }; }
+  // 部屋のカスタム効果音（v1.54.0）。snds：{ list: [{ k, c, size, by, nick, ok, at }], no: [中身の目印] }
+  async getSnds() {
+    const sn = await this.st.get('snds');
+    return { list: Array.isArray(sn?.list) ? sn.list : [], no: Array.isArray(sn?.no) ? sn.no : [] };
+  }
+  sndView(sn) { return { t: 'snds', list: (sn.list || []).map(({ k, c, size, by, nick, ok }) => ({ k, c, size, by, nick, ok: !!ok })), no: sn.no || [] }; }
+  // 今のブロックの datamodel
+  async usedModels() {
+    const used = new Set();
+    for (const [, e] of await this.st.list({ prefix: 'e:' })) if (typeof e?.datamodel === 'string') used.add(e.datamodel);
+    return used;
+  }
   // 今のブロックが使っている画像の名前
   async usedTex() {
     const used = new Set();
@@ -792,7 +819,7 @@ export class Room extends DurableObject {
 
     // イベントでは、お願い・画像・巻き戻し・管理者を渡す・締める以外の部屋の設定は使わない。土台の入れ替えは始まる前だけ
     if (meta.event) {
-      if (['ask', 'grant', 'host', 'img', 'imgok', 'free', 'lockstart', 'noasktracks'].includes(m.t)) return;
+      if (['ask', 'grant', 'host', 'img', 'imgok', 'snd', 'sndok', 'free', 'lockstart', 'noasktracks'].includes(m.t)) return;
       if (['replace', 'snaps', 'rollback'].includes(m.t) && meta.event.phase !== 'wait') return;
       if (['play', 'stop'].includes(m.t) && meta.event.phase === 'make') return;
     }
@@ -917,6 +944,40 @@ export class Room extends DurableObject {
         this.broadcast(this.imgView(im));
       }
       if (full) this.send(ws, { t: 'imgfull' });
+      return;
+    }
+    if (m.t === 'snd') {
+      // 部屋のカスタム効果音を載せる（音そのものは送らない。v1.54.0。決まりは画像と同じ）
+      if (meta.seeding || !Array.isArray(m.list)) return;
+      const now = Date.now();
+      const times = (a.sndAt || []).filter((x) => now - x < 10_000);
+      if (times.length >= IMG_RATE) return;
+      times.push(now);
+      a.sndAt = times;
+      ws.serializeAttachment(a);
+      const sn = await this.getSnds();
+      const free = !meta.public || !!a.host;
+      let pend = sn.list.filter((x) => !x.ok && x.by === a.id).length;
+      let used = null, changed = false, full = false;
+      for (const x of m.list.slice(0, 50)) {
+        if (!x || typeof x.k !== 'string' || !SND_KEY_RE.test(x.k) || !HASH_RE.test(x.c || '') || !(x.size > 0 && x.size <= SND_SIZE_MAX)) continue;
+        if (sn.list.some((y) => y.k === x.k) || sn.no.includes(x.c)) continue;
+        const ok = free || sn.list.some((y) => y.c === x.c && y.ok);
+        if (!ok && pend >= IMG_PEND_MAX) { full = true; break; }
+        if (sn.list.length >= SND_MAX) {
+          used = used || await this.usedModels();
+          sn.list = sn.list.filter((y) => used.has(y.k));
+          if (sn.list.length >= SND_MAX) { full = true; break; }
+        }
+        sn.list.push({ k: x.k, c: x.c, size: Math.floor(x.size), by: a.id, nick: a.nick, ok, at: now });
+        if (!ok) pend++;
+        changed = true;
+      }
+      if (changed) {
+        await this.st.put('snds', sn);
+        this.broadcast(this.sndView(sn));
+      }
+      if (full) this.send(ws, { t: 'sndfull' });
       return;
     }
     if (m.t === 'sig') {
@@ -1055,6 +1116,28 @@ export class Room extends DurableObject {
       if (changed) {
         await this.st.put('imgs', im);
         this.broadcast(this.imgView(im));
+      }
+      return;
+    }
+    if (m.t === 'sndok') {
+      // 許可待ちのカスタム効果音を許可する・拒否する（v1.54.0）
+      const ks = Array.isArray(m.ks) ? m.ks.filter((k) => typeof k === 'string').slice(0, SND_MAX) : [];
+      const sn = await this.getSnds();
+      let changed = false;
+      for (const k of ks) {
+        const x = sn.list.find((y) => y.k === k && !y.ok);
+        if (!x) continue;
+        if (m.ok) {
+          for (const y of sn.list) if (y.c === x.c) y.ok = true;
+        } else {
+          sn.list = sn.list.filter((y) => y.c !== x.c);
+          sn.no = [...sn.no.filter((c) => c !== x.c), x.c].slice(-IMG_NO_KEEP);
+        }
+        changed = true;
+      }
+      if (changed) {
+        await this.st.put('snds', sn);
+        this.broadcast(this.sndView(sn));
       }
       return;
     }
@@ -1237,6 +1320,12 @@ export class Room extends DurableObject {
       im.list = im.list.filter((x) => x.ok || x.by !== a.id);
       await this.st.put('imgs', im);
       this.broadcast(this.imgView(im), ws);
+    }
+    const sn = await this.st.get('snds');
+    if (sn?.list?.some((x) => !x.ok && x.by === a.id)) {
+      sn.list = sn.list.filter((x) => x.ok || x.by !== a.id);
+      await this.st.put('snds', sn);
+      this.broadcast(this.sndView(sn), ws);
     }
     this.sendMembers(ws);
     if (meta?.event) this.evSoon(meta);

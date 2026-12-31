@@ -4,6 +4,37 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.54.0', date: '2027-01-01',
+    ja: [
+      "みんなで編集で、置いたカスタム効果音のブロックの音も、部屋の人に届くようになりました（画像と同じく、端末どうしで直接送ります）。届いた効果音は、受け取った人の「カスタム」のタブにも入るので、部屋を抜けても使えます。",
+      "公開の部屋で管理者でない人が置いたカスタム効果音は、管理者が「画像・効果音を確認」で聞いて「許可」するまで、ほかの人には届きません。友だちだけの部屋では、すぐ届きます。",
+    ],
+    en: [
+      "In co-editing rooms, the sounds of custom sound blocks you place now reach the others too (sent directly between devices, like images). Sounds you receive are also added to your \"Custom\" tab, so you can still use them after you leave the room.",
+      "In a public room, custom sounds placed by someone other than the host reach others only after the host listens to them in \"Check images and sounds\" and presses \"Allow\". In friends-only rooms, they arrive right away.",
+    ],
+    "zh-Hant": [
+      "在共同編輯的房間裡，你放的自訂音效方塊的聲音，現在也會傳給房間裡的人（和圖片一樣，在裝置之間直接傳送）。收到的音效也會加到對方的「自訂」分頁，離開房間後也能使用。",
+      "在公開房間裡，不是房主的人放的自訂音效，要等房主在「確認圖片與音效」試聽並按下「允許」後，才會傳給其他人。只有朋友的房間會馬上傳到。",
+    ],
+    ko: [
+      "함께 편집하는 방에서 놓은 커스텀 효과음 블록의 소리도 방 사람들에게 전해지게 했어요(이미지처럼 기기끼리 직접 보내요). 받은 효과음은 받은 사람의 \"커스텀\" 탭에도 들어가서 방을 나가도 쓸 수 있어요.",
+      "공개 방에서 방장이 아닌 사람이 놓은 커스텀 효과음은 방장이 \"이미지·효과음 확인\"에서 듣고 \"허락\"할 때까지 다른 사람에게 전해지지 않아요. 친구끼리만 쓰는 방에서는 바로 전해져요.",
+    ],
+    es: [
+      "En las salas de edición conjunta, los sonidos de los bloques de sonidos personalizados que pongas ahora también llegan a los demás (se envían directamente entre dispositivos, como las imágenes). Los sonidos que recibas también se añaden a tu pestaña \"Personalizado\", así que puedes seguir usándolos al salir de la sala.",
+      "En una sala pública, los sonidos personalizados que pone alguien que no es el anfitrión solo llegan a los demás cuando el anfitrión los escucha en \"Revisar imágenes y sonidos\" y pulsa \"Permitir\". En las salas solo para amigos llegan enseguida.",
+    ],
+    fr: [
+      "Dans les salons d'édition à plusieurs, les sons des blocs de sons personnalisés que vous placez arrivent maintenant aussi chez les autres (envoyés directement entre appareils, comme les images). Les sons reçus sont aussi ajoutés à votre onglet « Perso », vous pouvez donc les utiliser après avoir quitté le salon.",
+      "Dans un salon public, les sons personnalisés placés par quelqu'un d'autre que l'hôte n'arrivent chez les autres qu'une fois que l'hôte les a écoutés dans « Vérifier les images et les sons » et a appuyé sur « Autoriser ». Dans les salons entre amis, ils arrivent tout de suite.",
+    ],
+    de: [
+      "In Räumen zum gemeinsamen Bearbeiten kommen jetzt auch die Klänge der eigenen Sound-Blöcke, die du platzierst, bei den anderen an (direkt zwischen den Geräten, wie Bilder). Empfangene Sounds werden auch im Tab „Eigene“ hinzugefügt, du kannst sie also nach dem Verlassen des Raums weiter nutzen.",
+      "In einem öffentlichen Raum kommen eigene Sounds, die jemand anderes als der Gastgeber platziert, erst bei den anderen an, wenn der Gastgeber sie unter „Bilder und Sounds prüfen“ angehört und auf „Erlauben“ gedrückt hat. In Räumen nur für Freunde kommen sie sofort an.",
+    ],
+  },
+  {
     v: '1.53.0', date: '2026-12-31',
     ja: [
       "音程を数字で入れられるようにしました。編集バーの音程の数字を押すと、その下に数字のキーボードが出て、0.5 や -2.25 のような小数（微分音）も打てます（0.01 きざみ。パソコンはキーボードの数字でも打てます）。− ＋・W S・ホイールは、今までどおり 1 つずつ変わります（小数はそのまま）。",

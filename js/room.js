@@ -5,6 +5,7 @@
 //            chat(item) ／ chatlog(list) ／ chatslow() ／ pb(msg)（ほかの人の再生バー）／ tr(msg)（チャットの翻訳。v1.43.0）
 //            ev(ev)（イベントの様子）／ evres(m)（評価の発表）
 //            imgs(list, no)（部屋の画像の一覧と、拒否された画像。v1.30.0）／ imgfull()（部屋の画像がいっぱい）
+//            snds(list, no)・sndfull()（部屋のカスタム効果音。v1.54.0）
 
 // 合言葉に使う文字（見分けにくい I・O・0・1 は使わない。サーバーと同じ）
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -134,6 +135,8 @@ export class RoomClient {
       case 'g': this.h.g?.(m.g || null); break;
       case 'imgs': this.h.imgs?.(Array.isArray(m.list) ? m.list : [], Array.isArray(m.no) ? m.no : []); break;
       case 'imgfull': this.h.imgfull?.(); break;
+      case 'snds': this.h.snds?.(Array.isArray(m.list) ? m.list : [], Array.isArray(m.no) ? m.no : []); break;
+      case 'sndfull': this.h.sndfull?.(); break;
       case 'ev': this.h.ev?.(m.ev || null); break;
       case 'evres': this.h.evres?.(m); break;
       case 'time': {
@@ -221,6 +224,9 @@ export class RoomClient {
   // 部屋の画像を載せる（{ k, c, size } の並び。画像そのものは送らない）／ 許可待ちの画像を許可する・拒否する（管理者）
   img(list) { for (let i = 0; i < list.length; i += 50) this.send({ t: 'img', list: list.slice(i, i + 50) }); }
   imgOk(ks, ok) { this.send({ t: 'imgok', ks, ok: !!ok }); }
+  // 部屋のカスタム効果音（v1.54.0。画像と同じ形）
+  snd(list) { for (let i = 0; i < list.length; i += 50) this.send({ t: 'snd', list: list.slice(i, i + 50) }); }
+  sndOk(ks, ok) { this.send({ t: 'sndok', ks, ok: !!ok }); }
 
   // イベント（主催者だけ）：始める・時間をのばす・今すぐ締め切る・作品を見る・評価へ進む（終わる）・みんなに流す・評価を付ける・閉じる
   evStart(min) { this.send({ t: 'evstart', min }); }

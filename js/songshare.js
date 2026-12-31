@@ -28,7 +28,7 @@ const ACK_WINDOW = 256 * 1024;
 const ACK_TIMEOUT = 15000; // 届いた知らせがこれだけ来なければ、あきらめる
 const MAX_UPLOADS = 2; // 同時に送る相手の数（受け取った人も送れるので、部屋を作った人の通信量が軽くなる）
 const MAX_IMG_UPLOADS = 3; // 画像を同時に送る相手の数（曲とは別に数える）
-const IMG_MAX = 5_000_000; // 受け取る画像 1 枚の大きさ（部屋のサーバーと同じ）
+const IMG_MAX = 10_000_000; // 受け取る 1 つの大きさ（画像は 5MB まで・カスタム効果音は 10MB まで。部屋のサーバーと同じ。v1.54.0 で効果音も同じ道で送る）
 
 // 曲の目印（SHA-256 の頭 16 バイト）
 export async function songHash(bytes) {

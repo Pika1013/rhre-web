@@ -26,20 +26,28 @@ const EN = {
   // 画像のブロックの絵の大きさ（v1.31.0）
   "絵の大きさ": "Picture size",
   // 部屋の画像（v1.30.0）
-  "画像を確認": "Check images",
-  "画像を確認（{n} 枚）": "Check images ({n})",
-  "許可待ちの画像を知らせる": "Tell me when images are waiting",
-  "オンにすると、確認を待っている画像があるとき、画面の上に知らせます。": "When on, a bar at the top of the screen tells you when images are waiting for you to check them.",
-  "確認を待っている画像はありません": "No images are waiting to be checked.",
+  "画像・効果音を確認": "Check images and sounds",
+  "画像・効果音を確認（{n}）": "Check images and sounds ({n})",
+  "許可待ちの画像・効果音を知らせる": "Tell me when images or sounds are waiting",
+  "オンにすると、確認を待っている画像・効果音があるとき、画面の上に知らせます。": "When on, a bar at the top of the screen tells you when images or sounds are waiting for you to check them.",
+  "確認を待っている画像・効果音はありません": "No images or sounds are waiting to be checked.",
   "画像は、管理者が許可すると、部屋の人にも見えます": "Others in the room will see your image once the host allows it",
   "管理者が画像を許可しました。部屋の人にも見えます": "The host allowed your image. Others in the room can see it now",
   "管理者が画像を許可しませんでした。ほかの人には見えません": "The host didn't allow your image. Others can't see it",
   "画像が多すぎるので、部屋の人に届かない画像があります": "There are too many images, so some won't reach the others in the room",
-  "画像の許可を待っています（{n} 枚）": "{n} image(s) waiting for your permission",
+  "画像・効果音の許可を待っています（{n}）": "{n} image(s) or sound(s) waiting for your permission",
   "見る": "View",
   "タップで大きく": "Tap to enlarge",
   "見られませんでした": "Couldn't load",
   "{name}の画像": "Image from {name}",
+  "カスタム効果音は、管理者が許可すると、部屋の人にも聞こえます": "Others in the room will hear your custom sound once the host allows it",
+  "管理者がカスタム効果音を許可しました。部屋の人にも聞こえます": "The host allowed your custom sound. Others in the room can hear it now",
+  "管理者がカスタム効果音を許可しませんでした。ほかの人には聞こえません": "The host didn't allow your custom sound. Others can't hear it",
+  "カスタム効果音が多すぎるので、部屋の人に届かない効果音があります": "There are too many custom sounds, so some won't reach the others in the room",
+  "部屋のカスタム効果音を受け取りました。この端末の「カスタム」のタブにも入れたので、部屋を抜けても使えます": "Got custom sounds from the room. They were also added to the \"Custom\" tab on this device, so you can still use them after you leave the room",
+  "聞く": "Listen",
+  "聞けませんでした": "Couldn't load the sound",
+  "{name}の効果音": "Sound from {name}",
   "拒否": "Deny",
   "許可": "Allow",
   // タップで拍を合わせる（v1.29.0）
@@ -662,11 +670,11 @@ const EN = {
 export const LANGS = [
   { code: 'ja', name: '日本語' },
   { code: 'en', name: 'English' },
-  { code: 'zh-Hant', name: '繁體中文', v: 72 },
-  { code: 'ko', name: '한국어', v: 72 },
-  { code: 'es', name: 'Español', v: 72 },
-  { code: 'fr', name: 'Français', v: 72 },
-  { code: 'de', name: 'Deutsch', v: 72 },
+  { code: 'zh-Hant', name: '繁體中文', v: 73 },
+  { code: 'ko', name: '한국어', v: 73 },
+  { code: 'es', name: 'Español', v: 73 },
+  { code: 'fr', name: 'Français', v: 73 },
+  { code: 'de', name: 'Deutsch', v: 73 },
 ];
 const CODES = LANGS.map((l) => l.code);
 export const validLang = (l) => (CODES.includes(l) ? l : null);
@@ -877,8 +885,8 @@ const STATIC_EN = {
   "前のリミックス": "Previous remixes",
   "新規作成・開く・サンプルを開くなどで入れ替わる前のリミックスを、新しい 3 つまで端末に取ってあります。開くと、今のリミックスもここに取っておきます。": "Remixes from before they were replaced by New, Open, Open sample and so on are kept on this device (the newest 3). When you open one, your current remix is kept here too.",
   // 部屋の画像の確認（v1.30.0）
-  "画像の確認": "Check images",
-  "部屋の人が置いた画像です。許可すると、部屋の全員に見えます。拒否すると、置いた人の画面にだけ出ます。": "These are images placed by people in the room. If you allow one, everyone in the room can see it. If you deny it, it only shows on the screen of the person who placed it.",
+  "画像・効果音の確認": "Check images and sounds",
+  "部屋の人が置いた画像と効果音です。許可すると、部屋の全員に届きます。拒否すると、置いた人のところにだけ残ります。": "These are images and sounds placed by people in the room. If you allow one, it reaches everyone in the room. If you deny it, it stays only with the person who placed it.",
   "すべて拒否": "Deny all",
   "すべて許可": "Allow all",
   // テンポの変更をまとめて変える（v1.28.0）
