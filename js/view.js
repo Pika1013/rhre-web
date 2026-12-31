@@ -5,6 +5,8 @@ export let FONT = '"M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Hiragino S
 // 画面の言語に合わせて変える（中国語は台湾の字体に。index.html の --font と同じもの）
 export function setCanvasFont(f) { if (f) FONT = f; }
 
+// マウスやトラックパッドを使える（右の端の上下のつまみを出す。v1.51.0）
+const FINE_POINTER = typeof matchMedia === 'function' ? matchMedia('(any-pointer: fine)') : null;
 export const C = {
   bg: '#242424',
   gridRGB: '156,199,238',
@@ -215,14 +217,36 @@ export class EditorView {
     const rulerH = tight ? 18 : 22;
     const tempoH = compact ? 24 : 38;
     const avail = this.H - infoH - rulerH - tempoH - 6;
-    const rowH = clamp(avail / tc, 18, 64);
+    // 動画（fitTracks）は、トラックが多くても全部が入るように細くする（18 段までは今までと同じ）
+    const rowH = this.fitTracks ? Math.min(64, avail / tc) : clamp(avail / tc, 18, 64);
     const contentH = infoH + rulerH + rowH * tc + tempoH + 6;
     const maxScrollY = Math.max(0, contentH - this.H);
     if (this.stickBottom !== false) this.scrollY = maxScrollY;
     this.scrollY = clamp(this.scrollY || 0, 0, maxScrollY);
     const top = -this.scrollY;
     const tracksTop = top + infoH + rulerH;
-    return { infoH, rulerH, tempoH, rowH, top, maxScrollY, tracksTop, tracksBottom: tracksTop + rowH * tc, tc };
+    const tracksBottom = tracksTop + rowH * tc;
+    // トラックのうち画面に見えている所（多くて上下に動かしているとき、拍子の数字やプレイモードのボタンはこの真ん中に）
+    const visTop = Math.max(tracksTop, 0);
+    const visBottom = Math.max(visTop, Math.min(tracksBottom, this.H));
+    return { infoH, rulerH, tempoH, rowH, top, maxScrollY, tracksTop, tracksBottom, visTop, visBottom, tc };
+  }
+
+  // 上下の位置を変える（いちばん下に着いたら、またトラックの数などが変わっても下にくっつく）
+  setScrollY(y, L = this.layout()) {
+    this.scrollY = clamp(y, 0, L.maxScrollY);
+    this.stickBottom = this.scrollY >= L.maxScrollY - 1;
+  }
+
+  // 右の端の上下のつまみ（v1.51.0）：マウスなどを使えて、トラックが画面に入りきらないときだけ。
+  // ふだんの編集画面だけ（プレゼンテーション・プレイモード・動画では出さない）。上は « » のボタンを避ける
+  vbarGeom(L) {
+    if (!(L.maxScrollY > 0) || this.fixed || this.h.iconsOnly?.() || this.h.lockY?.() || !FINE_POINTER?.matches) return null;
+    const top = 44, bottom = this.H - 4, len = bottom - top;
+    if (len < 40) return null;
+    const th = Math.max(24, (len * this.H) / (this.H + L.maxScrollY));
+    const y = top + (clamp(this.scrollY, 0, L.maxScrollY) / L.maxScrollY) * (len - th);
+    return { x: this.W - 10, w: 7, top, bottom, len, th, y, hit: this.W - 16 };
   }
 
   x(beat) { return (beat - this.scrollBeat) * this.ppb; }
@@ -297,6 +321,20 @@ export class EditorView {
       this.lastUser = performance.now();
       if (this.pointers.size === 1) {
         const L = this.remix ? this.layout() : null;
+        // 右の端の上下のつまみ（v1.51.0。パソコンでトラックが画面に入りきらないとき）：マウスでつかんで上下に動かす。
+        // つまみの外を押したら、そこへつまみの真ん中を持ってくる
+        const vb = L && e.pointerType === 'mouse' && e.button === 0 ? this.vbarGeom(L) : null;
+        if (vb && e.offsetX >= vb.hit) {
+          let grab = e.offsetY - vb.y;
+          if (grab < 0 || grab > vb.th) {
+            grab = vb.th / 2;
+            this.setScrollY(((e.offsetY - grab - vb.top) / Math.max(1, vb.len - vb.th)) * L.maxScrollY, L);
+          }
+          const now = performance.now();
+          this.drag = { mode: 'vbar', grab, x0: e.offsetX, y0: e.offsetY, s0: this.scrollBeat, t0: now, moved: true, vx: 0, lx: e.offsetX, lt: now };
+          this.dirty = true;
+          return;
+        }
         // マウスの右・中ボタン（RHRE fresh のパソコン版と同じ。Editor.touchDown）：
         //  右クリック（何もない所）＝再生開始の旗を、押している間マウスの位置へ（目盛りに合わせる）
         //  中クリック・Ctrl＋右クリック（何もない所）＝音楽開始の旗（Shift を押している間は目盛りに合わせない）
@@ -426,6 +464,12 @@ export class EditorView {
       if (!d.moved && Math.hypot(dx, dy) > 7) d.moved = true;
       if (!d.moved) return;
       const L = this.layout();
+      if (d.mode === 'vbar') {
+        const vb = this.vbarGeom(L);
+        if (vb) this.setScrollY(((e.offsetY - d.grab - vb.top) / Math.max(1, vb.len - vb.th)) * L.maxScrollY, L);
+        this.dirty = true;
+        return;
+      }
       if (d.mode === 'mflag') {
         // 右・中ボタンで旗を動かしている：マウスの位置へ（音楽開始は Shift を押している間、目盛りに合わせない）
         const b = this.beatAt(e.offsetX);
@@ -558,6 +602,18 @@ export class EditorView {
       const horiz = Math.abs(e.deltaX) > Math.abs(e.deltaY);
       const ctrl = e.ctrlKey || e.metaKey;
       if (!horiz && ctrl && !e.shiftKey) { this.zoomBy(Math.exp(-e.deltaY * 0.01), e.offsetX); return; }
+      // Shift＋ホイールと、右の端のつまみの上のホイール（v1.51.0）：トラックが画面に入りきらないときは上下に動く
+      // （入りきるときの Shift＋ホイールは、今までどおり左右）
+      const LW = this.remix ? this.layout() : null;
+      if (LW && LW.maxScrollY > 0 && !this.h.lockY?.()) {
+        const vb = this.vbarGeom(LW);
+        if ((e.shiftKey && !ctrl) || (vb && e.offsetX >= vb.hit)) {
+          const dv = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+          this.setScrollY(this.scrollY + dv * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1), LW);
+          this.dirty = true;
+          return;
+        }
+      }
       if (!horiz && !e.shiftKey && this.selection.size && this.h.onWheelPitch) {
         const now = performance.now();
         const dy = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1);
@@ -646,8 +702,8 @@ export class EditorView {
 
   // 拍子の数字の大きさと縦の位置
   timeSigGeom(L) {
-    const size = Math.min((L.tracksBottom - L.tracksTop) * 0.56, 150);
-    const mid = (L.tracksTop + L.tracksBottom) / 2;
+    const size = Math.min((L.visBottom - L.visTop) * 0.56, 150);
+    const mid = (L.visTop + L.visBottom) / 2;
     return { size, top: mid - size * 0.42, bottom: mid + size * 0.46 };
   }
 
@@ -771,14 +827,13 @@ export class EditorView {
     // 拍子（大きな数字）
     g.textAlign = 'left';
     g.textBaseline = 'middle';
-    const tsSize = Math.min((L.tracksBottom - L.tracksTop) * 0.56, 150);
-    g.font = `800 ${tsSize}px ${FONT}`;
-    g.fillStyle = C.timeSig;
     const tg = this.timeSigGeom(L);
+    g.font = `800 ${tg.size}px ${FONT}`;
+    g.fillStyle = C.timeSig;
     const te = this.tsEditing;
     for (const ts of R.timeSignatures) {
       const x = this.x(ts.beat) + 2;
-      if (x > W || x < -tsSize) continue;
+      if (x > W || x < -tg.size) continue;
       const editing = te && Math.abs(te.beat - ts.beat) < 1e-6 ? te.part : '';
       if (editing !== 'top') g.fillText(String(ts.perMeasure), x, tg.top);
       if (editing !== 'bottom') g.fillText(String(ts.unit), x, tg.bottom);
@@ -915,6 +970,11 @@ export class EditorView {
     }
 
     if (this.shake) g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+
+    // トラックが 11 以上のとき（ふだんの編集画面だけ）：左に何段目か、上の目盛りが隠れたら上に拍の数字（どちらも小さく）
+    if (L.tc >= 11 && !this.fixed && !this.h.iconsOnly?.() && !this.playMode) this.drawTrackGuides(g, L, b0, b1, step);
+    const vb = this.vbarGeom(L);
+    if (vb) this.drawVBar(g, vb);
 
     // 今のゲーム（RHRE fresh の GameDisplayStage）：プレゼンテーションの再生中・一時停止中だけ、左上の「終了」の右に
     // 「ゲームの表示」ブロックがあれば、その間はブロックのとおり（js/gamedisplay.js）
@@ -1125,6 +1185,56 @@ export class EditorView {
     return this._plan;
   }
 
+  // 何段目か（下から 1・2・3…）と、上の目盛りが画面の外に出たときの小さな拍の数字（v1.51.0）
+  drawTrackGuides(g, L, b0, b1, step) {
+    const R = this.remix;
+    g.save();
+    const ruler = L.tracksTop < L.rulerH; // 上の目盛り（拍の数字）が隠れている
+    const stripH = 14;
+    if (ruler) {
+      g.globalAlpha = 0.78;
+      g.fillStyle = C.bg;
+      g.fillRect(0, L.visTop, this.W, stripH);
+      g.globalAlpha = 1;
+      g.font = `700 10px ${FONT}`;
+      g.textAlign = 'center';
+      g.textBaseline = 'top';
+      g.fillStyle = C.beatNum;
+      for (let b = Math.floor(b0); b <= b1; b++) {
+        if (b % step !== 0) continue;
+        g.globalAlpha = Math.abs(R.measureAt(b).beatInMeasure) < 1e-6 ? 1 : 0.5;
+        g.fillText(String(b), Math.round(this.x(b)) + 0.5, L.visTop + 2);
+      }
+      g.globalAlpha = 1;
+    }
+    g.font = `700 ${clamp(L.rowH * 0.5, 9, 11)}px ${FONT}`;
+    g.textAlign = 'left';
+    g.textBaseline = 'middle';
+    g.lineJoin = 'round';
+    g.lineWidth = 3;
+    g.strokeStyle = C.bg;
+    g.fillStyle = C.beatNum;
+    const lo = clamp(this.trackAt(L.visBottom - 1, L), 0, L.tc - 1), hi = clamp(this.trackAt(L.visTop + 1, L), 0, L.tc - 1);
+    for (let t = lo; t <= hi; t++) {
+      const y = this.trackY(t, 1, L) + L.rowH / 2;
+      if (ruler && y < L.visTop + stripH) continue; // 拍の数字の帯に重なる段は出さない
+      g.strokeText(String(t + 1), 3, y);
+      g.fillText(String(t + 1), 3, y);
+    }
+    g.restore();
+  }
+
+  drawVBar(g, vb) {
+    g.save();
+    const r = vb.w / 2;
+    const rr = (y, h) => { g.beginPath(); if (g.roundRect) g.roundRect(vb.x, y, vb.w, h, r); else g.rect(vb.x, y, vb.w, h); g.fill(); };
+    g.fillStyle = `rgba(${C.gridRGB},0.16)`;
+    rr(vb.top, vb.len);
+    g.fillStyle = `rgba(${C.gridRGB},${this.drag?.mode === 'vbar' ? 0.95 : 0.7})`;
+    rr(vb.y, vb.th);
+    g.restore();
+  }
+
   // トラックの後ろのアイコン（RHRE fresh の renderGameBoundaryBg と同じ）：ゲームが続く所ごとに、
   // トラック全部の高さの正方形のアイコンを 25% の濃さで左から並べる（最後の 1 つは区間の終わりで切る）
   drawGameBoundaries(g, L, b0, b1) {
@@ -1270,8 +1380,8 @@ export class EditorView {
       .filter((e) => e.type === 'playalongEntity' && e.beat + e.width >= b0 - 2 && e.beat <= b1 + 2)
       .sort((a, b) => a.beat - b.beat || a.track - b.track);
     if (!ents.length) return;
-    const H = L.tracksBottom - L.tracksTop;
-    const cy = (L.tracksTop + L.tracksBottom) / 2;
+    const H = L.visBottom - L.visTop;
+    const cy = (L.visTop + L.visBottom) / 2;
     const r0 = clamp(Math.min(H * 0.2, this.ppb * 0.42), 10, 72);
     const release = (m) => m === 'RELEASE' || m === 'RELEASE_AND_HOLD';
     // いつもは全部トラックの真ん中に（重なってもいい）。
@@ -1615,7 +1725,8 @@ export class EditorView {
     g.lineWidth = sel ? 3 : 2;
     g.strokeRect(x + 1, y + 1, w - 2, h - 2);
 
-    if (w < 14) return;
+    // 段がとても細いとき（動画でトラックが多いとき）は、アイコンと名前を描かない
+    if (w < 14 || L.rowH < 12) return;
     g.save();
     g.beginPath(); g.rect(x + 2, y + 2, w - 4, h - 4); g.clip();
     const iconSize = Math.min(L.rowH - 8, 30);

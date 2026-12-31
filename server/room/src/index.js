@@ -33,7 +33,7 @@
 //  届く： seed（部屋を作った人が最初のリミックスを送る。多いときは何回かに分ける）／ ops（変更）／ sel（選んでいるブロック）／ nick（名前）／ chat
 //        song（部屋の曲の名前・大きさ・目印。曲そのものは送らない）／ have（その曲を持っている）／ sig（端末どうしを直接つなぐための紹介。相手に渡すだけ）
 //        time（時計合わせ）／ ask（部屋を作った人だけができることのお願い）／ replace（部屋のリミックスを丸ごと入れ替える。部屋を作った人か、許可された人）
-//        部屋を作った人だけ：admit・deny（入れる・ことわる）／ free（許可なしで入れる）／ grant（お願いへの返事）／ kick（外す）／ lock（締める）／ play・stop（みんなで再生）／ info（一覧に出すゲーム）／ title（部屋の名前）
+//        部屋を作った人だけ：admit・deny（入れる・ことわる）／ free（許可なしで入れる）／ grant（お願いへの返事）／ kick（外す）／ lock（締める）／ noasktracks（トラックの数のお願いを受けない）／ play・stop（みんなで再生）／ info（一覧に出すゲーム）／ title（部屋の名前）
 //  送る： hello（あなたの番号と色・部屋の様子・部屋の曲の情報）／ waiting（返事待ち）／ knock（入りたい人。部屋を作った人へ）／ room（部屋の様子）
 //        ask（お願い。部屋を作った人へ）／ grant（お願いへの返事。お願いした人へ）／ remix（だれかがリミックスを入れ替えた。このあと state が届く）
 //        state（部屋のリミックス。ents は { uid, e } の並び。何回かに分ける）／ seeded ／ ops ／ sel ／ members（いる人）／ song ／ sig ／ time ／ play ／ stop ／ err（入れない理由）
@@ -405,7 +405,7 @@ export class Room extends DurableObject {
   waiters(except) { return this.sockets(except).filter((m) => m.a.waiting); }
 
   info(a) { return { id: a.id, nick: a.nick, color: a.color, ul: a.ul || '', host: !!a.host, has: a.has || '', sel: (!a.ev && this.sels.get(a.id)) || [], pb: (!a.ev && this.pbs.get(a.id)) || null }; }
-  roomInfo(meta) { return { public: !!meta.public, num: meta.num || 0, locked: !!meta.locked, title: meta.title || '', free: !!(meta.public && meta.free), lockStart: !!meta.lockStart }; }
+  roomInfo(meta) { return { public: !!meta.public, num: meta.num || 0, locked: !!meta.locked, title: meta.title || '', free: !!(meta.public && meta.free), lockStart: !!meta.lockStart, noAskTracks: !!meta.noAskTracks }; }
   send(ws, obj) { try { ws.send(JSON.stringify(obj)); } catch (_) { /* 閉じかけ */ } }
   broadcast(obj, except) {
     const s = JSON.stringify(obj);
@@ -792,13 +792,15 @@ export class Room extends DurableObject {
 
     // イベントでは、お願い・画像・巻き戻し・管理者を渡す・締める以外の部屋の設定は使わない。土台の入れ替えは始まる前だけ
     if (meta.event) {
-      if (['ask', 'grant', 'host', 'img', 'imgok', 'free', 'lockstart'].includes(m.t)) return;
+      if (['ask', 'grant', 'host', 'img', 'imgok', 'free', 'lockstart', 'noasktracks'].includes(m.t)) return;
       if (['replace', 'snaps', 'rollback'].includes(m.t) && meta.event.phase !== 'wait') return;
       if (['play', 'stop'].includes(m.t) && meta.event.phase === 'make') return;
     }
     if (m.t === 'ask') {
       // 部屋を作った人だけができることを、ほかの人がしたいとき：部屋を作った人にお願いを渡す
       if (a.host || !ASK_KINDS.includes(m.kind)) return;
+      // 管理者が「トラックの数のお願いを受けない」にしているとき（v1.51.0）：管理者には渡さず、すぐことわる（前のバージョンのアプリ向け）
+      if (m.kind === 'tracks' && meta.noAskTracks) { this.send(ws, { t: 'grant', kind: 'tracks', ok: false }); return; }
       const h = this.host();
       if (h) this.send(h.ws, { t: 'ask', id: a.id, nick: a.nick, kind: m.kind });
       return;
@@ -1136,6 +1138,13 @@ export class Room extends DurableObject {
     if (m.t === 'lockstart') {
       // 音楽の開始位置は管理者だけ（v1.27.0）
       meta.lockStart = !!m.on;
+      await this.st.put('meta', meta);
+      this.broadcast({ t: 'room', room: this.roomInfo(meta) });
+      return;
+    }
+    if (m.t === 'noasktracks') {
+      // トラックの数のお願いを受けない（v1.51.0）：ほかの人は、トラックの数を管理者に頼めない
+      meta.noAskTracks = !!m.on;
       await this.st.put('meta', meta);
       this.broadcast({ t: 'room', room: this.roomInfo(meta) });
       return;

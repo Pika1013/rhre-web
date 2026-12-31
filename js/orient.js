@@ -151,7 +151,7 @@
   const labelOf = (el) => {
     const head = el.closest('.modal')?.querySelector('h2')?.textContent.trim() || '';
     const name = el.labels?.[0]?.textContent.trim() || el.getAttribute('aria-label') || '';
-    if (!head || !name || name.includes(head)) return name || head; // 「トラックの数（5〜10）」は見出しを付けない
+    if (!head || !name || name.includes(head)) return name || head; // 「トラックの数（5〜100）」は見出しを付けない
     return head.includes(name) ? head : `${head} · ${name}`;
   };
   function finish() {

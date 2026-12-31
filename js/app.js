@@ -2,16 +2,16 @@ import { loadRemix, loadRemixJSON, emptyRemixJSON, cleanName, isMulti, DEFAULT_D
 import { analyzeTempo, tempoPlan, placeExactPlan, placeFromPosition, planStart } from './tempo.js?v=6';
 import { AudioEngine, Player, Previewer, renderWav, renderMix, mixEndSec, detectOnset, rhreMusicLeadIn, stretchedBuffer } from './audio.js?v=33';
 import { customRegistry, gameFromJSON, parseLenientJSON } from './db.js?v=13';
-import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=113';
-import { EditorView, fmtTime, LABELS, applyTheme, FONT, setCanvasFont, loadIcon, TEX_SIZE_KEY, texSizeOf } from './view.js?v=55';
+import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=116';
+import { EditorView, fmtTime, LABELS, applyTheme, FONT, setCanvasFont, loadIcon, TEX_SIZE_KEY, texSizeOf } from './view.js?v=57';
 import { makeZip, readZip } from './zip.js?v=6';
 import { PLAYALONG_GAME_ID, PlayalongJudge, WINDOW } from './playalong.js?v=4';
-import { openCalibration } from './calib.js?v=29';
-import { openTapBeats, alignLabel } from './tapbeats.js?v=27';
-import { canRenderFast, canRecord, renderVideoFast, recordVideoRealtime, makeVideoPreview } from './video.js?v=13';
-import { CHANGELOG } from './changelog.js?v=120';
+import { openCalibration } from './calib.js?v=32';
+import { openTapBeats, alignLabel } from './tapbeats.js?v=30';
+import { canRenderFast, canRecord, renderVideoFast, recordVideoRealtime, makeVideoPreview } from './video.js?v=14';
+import { CHANGELOG } from './changelog.js?v=123';
 import { GAME_NAMES_JA } from './gamenames.js?v=2';
-import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=16';
+import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=17';
 import { SongShare, songHash, canShareSongs } from './songshare.js?v=9';
 import { extractMp4Audio } from './mp4audio.js?v=1';
 import { guessLang, slantInto } from './translate.js?v=4';
@@ -20,7 +20,7 @@ import { DISPLAY_GAME_ID, DISPLAY_TYPE, DISPLAY_KEY, displayOf } from './gamedis
 // みんなで編集のリンク（?room=合言葉）で開いたときの合言葉。iPhone の「ホーム画面に追加」の案内にも出す
 const LINK_ROOM = (() => { const c = cleanRoomCode(new URLSearchParams(location.search).get('room')); return isRoomCode(c) ? c : ''; })();
 
-const VERSION = '1.50.0';
+const VERSION = '1.51.0';
 const t2 = t; // ループの変数名 t と重ならないように
 const CUSTOM_GAME_ID = 'custom_web';
 // チャットを別のウィンドウに出している間（chatPip）は、そのウィンドウの中の要素も探す
@@ -3631,6 +3631,7 @@ const EDIT_KEYS = [
   [['Mod+@ドラッグ'], 'ドラッグで選ぶとき、範囲の中の選び方を反転する'],
   [['Alt+@ドラッグ'], '選んだブロックのコピーを動かす（もとは残る）'],
   [['@ホイール'], '選んでいるブロックの音程（Tab で音量）を変える。何も選んでいないときと Shift を押しているときは左右に動く（Shift+{mod} で速く）'],
+  [['Shift+@ホイール'], 'トラックが画面に入りきらないときは、左右の代わりに上下に動く（右の端のつまみの上では、Shift を押さなくても上下）'],
   [['Mod+@ホイール'], '拡大・縮小'],
 ];
 const hasKeyboard = () => !isTouch || matchMedia('(any-pointer: fine)').matches || matchMedia('(any-hover: hover)').matches;
@@ -4681,7 +4682,7 @@ function openTracks() {
 }
 $('tracksOk').addEventListener('click', () => {
   const n = parseInt($('tracksInput').value, 10);
-  if (!(n >= 5 && n <= 10)) { toast(t('トラックの数は 5〜10 です'), 2500); return; }
+  if (!(n >= 5 && n <= 100)) { toast(t('トラックの数は 5〜100 です'), 2500); return; }
   if (n === remix.trackCount) { $('tracksModal').hidden = true; return; }
   if (remix.tracksNeeded() > n) { toast(t('はみ出すブロックがあるので、トラックを減らせません'), 3000); return; }
   // edit を通す（みんなで編集の部屋にも届く。v1.26.2 より前は部屋に届いていなかった）
@@ -7103,7 +7104,7 @@ const room = {
   shareAsked: false,
   uiAt: 0,
   // 第 3 段階：公開の部屋・入りたい人・みんなで再生
-  info: { public: false, num: 0, locked: false, title: '', free: false, lockStart: false },
+  info: { public: false, num: 0, locked: false, title: '', free: false, lockStart: false, noAskTracks: false },
   asks: [], // 部屋を作った人だけができることのお願い（部屋を作った人の画面に出す）[{ id, nick, kind, at }]
   grants: {}, // 許可されたこと（種類 → 期限）
   pendingRun: null, // 許可されたら続ける操作 { kind, go, gesture }
@@ -7318,6 +7319,8 @@ function roomNeedHost(kind, run, { gesture = false } = {}) {
     else run();
   };
   if (room.you?.host) { go(); return; }
+  // 管理者が「トラックの数のお願いを受けない」にしているとき（v1.51.0）：頼むこともできない
+  if (kind === 'tracks' && room.info.noAskTracks) { toast(t('トラックの数は変えられません（管理者の設定）'), 3500, 'info'); return; }
   // 許可されていれば 1 回だけできる
   if ((room.grants[kind] || 0) > Date.now()) { delete room.grants[kind]; go(); return; }
   confirmBox(t('管理者の許可が要ります'), t('「{action}」は、管理者だけができます。管理者に許可をお願いしますか？', { action: t(ASK_LABEL[kind]) }), t('お願いする'), () => {
@@ -7668,10 +7671,15 @@ const roomHandlers = {
   room(info) {
     const before = room.info.title || '';
     const lockBefore = !!room.info.lockStart;
+    const noAskBefore = !!room.info.noAskTracks;
     room.info = roomInfoOf(info);
     if (room.active && !room.ev && room.info.lockStart !== lockBefore) {
       if (room.you?.host) toast(room.info.lockStart ? t('音楽の開始位置を、管理者だけが動かせるようにしました') : t('音楽の開始位置を、だれでも動かせるようにしました'), 2500, 'info');
       else toast(room.info.lockStart ? t('管理者が、音楽の開始位置を動かせないようにしました') : t('音楽の開始位置を、また動かせるようになりました'), 3500, 'info');
+    }
+    if (room.active && !room.ev && room.info.noAskTracks !== noAskBefore) {
+      if (room.you?.host) toast(room.info.noAskTracks ? t('トラックの数のお願いを受けないようにしました') : t('トラックの数のお願いを受けるようにしました'), 2500, 'info');
+      else toast(room.info.noAskTracks ? t('管理者が、トラックの数を頼めないようにしました') : t('トラックの数を、また管理者に頼めるようになりました'), 3500, 'info');
     }
     // 部屋の名前が変わったら知らせる（変えた本人には「変えました」）
     if (room.active && room.info.title !== before) {
@@ -8424,9 +8432,11 @@ async function ensureSongHash(mf) {
   return mf.hash;
 }
 
-// 部屋の情報（公開・番号・締める・名前・許可なしで入れる・音楽の開始位置は管理者だけ）
+// 部屋の情報（公開・番号・締める・名前・許可なしで入れる・音楽の開始位置は管理者だけ・トラックの数のお願いを受けない）
 function roomInfoOf(info) {
-  return { public: !!info.public, num: info.num || 0, locked: !!info.locked, title: info.title || '', free: !!info.free, lockStart: !!info.lockStart };
+  return { public: !!info.public, num: info.num || 0, locked: !!info.locked, title: info.title || '', free: !!info.free, lockStart: !!info.lockStart, noAskTracks: !!info.noAskTracks,
+    // 部屋のサーバーが「トラックの数のお願いを受けない」を知っているか（前のサーバーでは、スイッチを出さない）
+    noAskKnown: info.noAskTracks !== undefined };
 }
 // 管理者が「音楽の開始位置は管理者だけ」にしていて、自分は管理者ではない（v1.27.0）
 const roomStartLocked = () => !!(room.active && room.info.lockStart && !room.you?.host);
@@ -9106,6 +9116,19 @@ function renderRoomUi() {
       lr.append(el('span', null, t('音楽の開始位置は管理者だけ')), sw);
       cb.addEventListener('change', () => room.client?.lockStart(cb.checked));
       body.append(lr, el('p', 'note', t('オンにすると、ほかの人は音楽の開始位置（赤い旗）を動かせません。テンポの自動検出でも動きません。')));
+    }
+    // トラックの数のお願いを受けない（v1.51.0）。部屋のサーバーが新しくなるまでは出さない
+    if (room.info.noAskKnown) {
+      const lr = el('label', 'room-free');
+      const sw = el('span', 'switch');
+      const cb = el('input');
+      cb.type = 'checkbox';
+      cb.setAttribute('role', 'switch');
+      cb.checked = !!room.info.noAskTracks;
+      sw.append(cb, el('span'));
+      lr.append(el('span', null, t('トラックの数のお願いを受けない')), sw);
+      cb.addEventListener('change', () => room.client?.noAskTracks(cb.checked));
+      body.append(lr, el('p', 'note', t('オンにすると、ほかの人はトラックの数を変えるお願いもできません（メニューの「トラックの数」を押すと「変えられません」と出ます）。')));
     }
     // 部屋の巻き戻し（v1.27.0）：部屋のサーバーが数分ごとに取っておいた中身に、全員の分戻す
     const rbRow = el('div', 'row');

@@ -199,6 +199,7 @@ export class RoomClient {
   lock(on) { this.send({ t: 'lock', on: !!on }); }
   free(on) { this.send({ t: 'free', on: !!on }); } // 公開の部屋：許可なしで入れる
   lockStart(on) { this.send({ t: 'lockstart', on: !!on }); } // 音楽の開始位置は管理者だけ（v1.27.0）
+  noAskTracks(on) { this.send({ t: 'noasktracks', on: !!on }); } // トラックの数のお願いを受けない（v1.51.0）
   info(icons) { this.send({ t: 'info', icons }); }
   title(title) { this.send({ t: 'title', title }); }
   grant(id, kind, ok) { this.send({ t: 'grant', id, kind, ok: !!ok }); }

@@ -1762,7 +1762,7 @@
 <div class="modal" id="tracksModal" hidden>
   <div class="card">
     <h2>トラックの数</h2>
-    <div class="field"><label for="tracksInput">トラックの数（5〜10）</label><input id="tracksInput" type="number" inputmode="numeric" min="5" max="10" step="1"></div>
+    <div class="field"><label for="tracksInput">トラックの数（5〜100）</label><input id="tracksInput" type="number" inputmode="numeric" min="5" max="100" step="1"></div>
     <div class="row"><button class="btn primary" id="tracksOk">決定</button><button class="btn" id="tracksCancel">やめる</button></div>
   </div>
 </div>
@@ -2095,6 +2095,7 @@
     <ul>
       <li>1本指で左右にドラッグ：スクロール ／ 2本指でつまむ：拡大・縮小</li>
       <li>トラックの左右の端のボタン：« » で速く移動（押し続けると流れ続ける）、|◀ で 0 拍目に戻る（再生位置も 0 拍目に）</li>
+      <li>トラックが画面に入りきらないとき：指で上下にドラッグ。パソコンは、右の端のつまみをドラッグするか、Shift を押しながらホイール。トラックが 11 以上のときは、左に何段目かを、上の目盛りが隠れたらトラックの上に拍の数字を、小さく出します</li>
       <li>上の目盛りをタップ：再生開始位置（緑の旗）を移動</li>
       <li>赤い旗（音楽開始）と緑の旗（再生開始）は、横にドラッグして動かせます</li>
       <li>Snap：置く・動かす間隔（1〜1/32）を選ぶ。横線の下は 3 連符の 1/6・1/12・1/24</li>
@@ -2154,7 +2155,7 @@
       <li>管理者（はじめは部屋を作った人）は、部屋の名前を付ける（一覧にも出ます）、「みんなで再生」（全員の端末で同時に再生）、人を外す、締める（新しい人を入れない）ができます。外した人は「外した人」の一覧から「戻す」で、また入れるようになります。「音楽の開始位置は管理者だけ」をオンにすると、ほかの人は音楽の開始位置（赤い旗）を動かせません（テンポの自動検出でも動きません）</li>
       <li>「部屋にいる人」の「管理者にする」で、ほかの人に管理者を渡せます。管理者が抜けると、いちばん前からいる人が管理者になり、部屋を作った人（渡したときは渡された人）が戻ってくると、その人が管理者に戻ります</li>
       <li>「部屋を巻き戻す」：部屋の中身は、編集があると 3 分ごとに部屋のサーバーに取っておかれます（新しい 5 個まで）。管理者は、その中から選んで、部屋の中身を全員の分戻せます。戻す前の中身も取っておくので、またあとで戻せます</li>
-      <li>開く・サンプル・新規作成（部屋のリミックスが全員の分入れ替わります）、部屋の曲を決める、トラックの数・上下反転は、管理者だけができます。ほかの人が押すと、管理者に許可をお願いできます</li>
+      <li>開く・サンプル・新規作成（部屋のリミックスが全員の分入れ替わります）、部屋の曲を決める、トラックの数・上下反転は、管理者だけができます。ほかの人が押すと、管理者に許可をお願いできます（管理者が「トラックの数のお願いを受けない」をオンにしているときは、トラックの数はお願いもできません）</li>
       <li>チャット：部屋に入っている間、編集画面の右下に出ます。部屋の人どうしで短いメッセージを送り合えます（120 文字まで、10 秒に 5 回まで）。「チャット」を押すと畳んだり開いたりできます。上の端のつまみを上下にドラッグすると、高さを変えられます（ダブルタップで元に戻ります）。部屋にいる人にだけ見え、部屋がなくなると消えます。パソコンの Chrome・Edge・Brave など（Chromium を使ったブラウザ）では、「常識の範囲内で！」の右のボタンで、チャットを別の小さなウィンドウに出せます（ほかのウィンドウより上に出ます。閉じると元の場所に戻ります）。管理者には、そのウィンドウの上にも許可を待っているもの（入りたい人・お願い・画像）が出て、届くと音が鳴ります（画像は元の画面の「見る」で確かめます）</li>
       <li>チャットの翻訳：ほかの言語の人が部屋にいるときは、チャットの「チャット」の横に「日本語に翻訳」が出ます（画面の言語で変わります）。押すと、ほかの言語のメッセージを画面の言語に訳して、斜めの文字で出します。「原文を表示」を押すと元の文に戻ります。ほかの言語の人ばかりの部屋に入ったときは、はじめから訳します。訳すのは部屋のサーバー（Cloudflare）の AI で、チャットの文をほかの会社には送りません。1 日に訳せる数には上限があります。機械翻訳なので、まちがえることがあります</li>
       <li>全員が抜けると 2 分で、だれも何もしない時間が 2 時間続くと、部屋はなくなります</li>
@@ -2175,6 +2176,7 @@
     <ul>
       <li>Drag left/right with one finger to scroll. Pinch with two fingers to zoom.</li>
       <li>Buttons at the left and right edges of the tracks: « » move quickly (hold to keep scrolling), |◀ goes back to beat 0 (the playback position too).</li>
+      <li>When the tracks don't fit on the screen: drag up or down with a finger. On a computer, drag the bar at the right edge, or turn the wheel while holding Shift. With 11 or more tracks, the track numbers show small on the left, and when the beat ruler at the top is hidden, small beat numbers show above the tracks.</li>
       <li>Tap the beat ruler at the top to move the playback start (green flag).</li>
       <li>Drag the red flag (music start) and the green flag (playback start) sideways to move them.</li>
       <li>Snap: choose the step for placing and moving (1 to 1/32). Below the line are the triplet steps 1/6, 1/12 and 1/24.</li>
@@ -2236,7 +2238,7 @@
       <li>"Rewind the room": while people edit, the room is saved on the room server every 3 minutes (the newest 5 are kept). The host can pick one and take the room back to it for everyone. What it was before is saved too, so you can go back again later.</li>
       <li>Chat: while you are in a room, it appears at the bottom right of the editor. People in the room can send each other short messages (up to 120 characters, 5 every 10 seconds). Tap "Chat" to fold or open it. Drag the grip on its top edge up or down to change its height (double-tap to reset). Only people in the room see them, and they disappear with the room. In Chrome, Edge, Brave and other Chromium-based browsers on a computer, the button to the right of "Use common sense!" opens the chat in a small separate window (it stays on top of other windows; close it to put the chat back). If you are the host, things waiting for your OK (people who want to join, requests, images) also show at the top of that window, with a chime when one arrives (check images with "View" on the main screen).</li>
       <li>Chat translation: when someone in the room uses another language, "Translate to English" appears next to "Chat" (it follows your display language). Press it to translate messages in other languages into your language, shown in italics. Press "Show original" to go back to the original text. If you join a room where everyone uses another language, it translates from the start. It's translated by AI on the room server (Cloudflare), and chat messages are not sent to any other company. There's a daily limit on translations. It's machine translation, so it can make mistakes</li>
-      <li>Open, open sample and new (these replace the room's remix for everyone), choosing the room's song, the number of tracks and flipping tracks can only be done by the host. If someone else tries, they can ask the host for permission.</li>
+      <li>Open, open sample and new (these replace the room's remix for everyone), choosing the room's song, the number of tracks and flipping tracks can only be done by the host. If someone else tries, they can ask the host for permission (when the host turns on "Don't take requests for the number of tracks", nobody can even ask to change the number of tracks).</li>
       <li>A room disappears 2 minutes after everyone leaves, or after 2 hours with no activity.</li>
       <li>Chat and everything else in &quot;Edit together&quot; are at your own risk between users. The author doesn't see chat messages and can't take responsibility for trouble between users. Don't write anything that identifies you, such as your name, address or contact details. If someone causes trouble, leave the room or have the host remove them.</li>
     </ul>
@@ -2261,7 +2263,7 @@
 <input type="file" id="customInput" accept="audio/*,.mp3,.ogg,.wav,.m4a,.aac,.flac" multiple hidden>
 <input type="file" id="customZipInput" accept=".zip,application/zip" multiple hidden>
 <input type="file" id="customDirInput" webkitdirectory hidden>
-<script type="module" src="js/app.js?v=234"></script>
+<script type="module" src="js/app.js?v=238"></script>
 <!-- アクセス数（GoatCounter：Cookie なし・個人を特定する情報は集めない）。
      更新したときの ?u=… などで別のページに分かれないように、ページ名は場所だけにする -->
 <script>window.goatcounter = { path: function () { return location.pathname || '/'; } };</script>

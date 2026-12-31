@@ -4,6 +4,65 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.51.0', date: '2026-12-31',
+    ja: [
+      "トラックの数を 5〜100 にしました（前は 5〜10）。メニューの「トラックの数」で変えられます。トラックが画面に入りきらないときは、上下に動かして見られます。",
+      "パソコンでは、トラックが画面に入りきらないとき、右の端につまみが出ます。つまみをドラッグするか、Shift を押しながらホイールを回すと、上下に動きます（入りきるときの Shift＋ホイールは、今までどおり左右に動きます）。",
+      "トラックが 11 以上のときは、左に何段目かの数字を小さく出します。上下に動かして上の拍の数字が隠れたときは、トラックの上に拍の数字を小さく出します。",
+      "トラックが多くて上下に動かしているときも、拍子の大きな数字とプレイモードのボタンは、見えているトラックの真ん中に出るようにしました。",
+      "動画の書き出しでは、トラックが多くても全部が動画に入るように、段を細くします。",
+      "みんなで編集の部屋で、管理者の操作に「トラックの数のお願いを受けない」を足しました。オンにすると、ほかの人はトラックの数を変えるお願いもできなくなります。メニューの「トラックの数」を押すと「トラックの数は変えられません」と出ます。",
+    ],
+    en: [
+      "You can now set the number of tracks from 5 to 100 (before, 5 to 10). Change it with \"Number of tracks\" in the menu. When the tracks don't fit on the screen, drag up or down to see them.",
+      "On a computer, when the tracks don't fit on the screen, a bar appears at the right edge. Drag it, or turn the wheel while holding Shift, to move up and down (when the tracks fit, Shift + wheel still moves left and right).",
+      "With 11 or more tracks, small track numbers show on the left. When you move down and the beat numbers at the top are hidden, small beat numbers show above the tracks.",
+      "When there are many tracks and you have moved up or down, the big time signature numbers and the play mode buttons now appear in the middle of the tracks you can see.",
+      "In exported videos, the rows get thinner when there are many tracks, so all of them fit in the video.",
+      "In Edit together rooms, the host's options now include \"Don't take requests for the number of tracks\". When it's on, others can't even ask to change the number of tracks. Pressing \"Number of tracks\" in the menu tells them it can't be changed.",
+    ],
+    "zh-Hant": [
+      "音軌數現在可以設為 5 到 100（以前是 5 到 10）。可在選單的「音軌數」更改。音軌放不進畫面時，可以上下拖動來看。",
+      "在電腦上，音軌放不進畫面時，右邊會出現捲軸。拖動捲軸，或按住 Shift 轉動滾輪，就能上下移動（音軌放得進畫面時，Shift＋滾輪和以前一樣左右移動）。",
+      "音軌有 11 個以上時，左邊會以小字顯示第幾列。上下移動而上面的拍數被擋住時，會在音軌上方以小字顯示拍數。",
+      "音軌很多而上下移動時，拍號的大數字和遊玩模式的按鈕，也會顯示在看得到的音軌的正中間。",
+      "匯出影片時，音軌很多也會把每一列變細，讓全部音軌都放進影片。",
+      "在「一起編輯」的房間，房主的操作新增了「不接受音軌數的請求」。開啟後，其他人連變更音軌數的請求都無法提出。按選單的「音軌數」時，會顯示無法變更音軌數。",
+    ],
+    ko: [
+      "트랙 수를 5~100으로 했어요(전에는 5~10). 메뉴의 「트랙 수」에서 바꿀 수 있어요. 트랙이 화면에 다 들어가지 않을 때는 위아래로 움직여서 볼 수 있어요.",
+      "컴퓨터에서는 트랙이 화면에 다 들어가지 않을 때 오른쪽 끝에 막대가 나와요. 막대를 드래그하거나 Shift를 누른 채 휠을 돌리면 위아래로 움직여요(다 들어갈 때의 Shift+휠은 지금처럼 좌우로 움직여요).",
+      "트랙이 11개 이상일 때는 왼쪽에 몇 번째 줄인지 작게 표시해요. 위아래로 움직여서 위쪽의 박자 숫자가 가려지면, 트랙 위에 박자 숫자를 작게 표시해요.",
+      "트랙이 많아서 위아래로 움직였을 때도, 박자표의 큰 숫자와 플레이 모드의 버튼이 보이는 트랙의 한가운데에 나오게 했어요.",
+      "동영상 내보내기에서는 트랙이 많아도 모두 동영상에 들어가도록 줄을 가늘게 해요.",
+      "함께 편집 방에서 방장의 조작에 「트랙 수 요청 받지 않기」를 추가했어요. 켜면 다른 사람은 트랙 수 변경을 요청할 수도 없어요. 메뉴의 「트랙 수」를 누르면 트랙 수를 바꿀 수 없다고 나와요.",
+    ],
+    es: [
+      "Ahora puedes poner de 5 a 100 pistas (antes, de 5 a 10). Cámbialo con «Número de pistas» en el menú. Si las pistas no caben en la pantalla, arrastra hacia arriba o abajo para verlas.",
+      "En la computadora, cuando las pistas no caben en la pantalla, aparece una barra en el borde derecho. Arrástrala, o gira la rueda con Shift pulsado, para moverte arriba y abajo (si las pistas caben, Shift + rueda sigue moviendo a izquierda y derecha).",
+      "Con 11 pistas o más, se muestran números pequeños de pista a la izquierda. Si bajas y los números de los tiempos de arriba quedan ocultos, se muestran números de tiempos pequeños encima de las pistas.",
+      "Cuando hay muchas pistas y te has movido hacia arriba o abajo, los números grandes del compás y los botones del modo de juego ahora aparecen en el centro de las pistas que se ven.",
+      "Al exportar vídeo, las filas se hacen más finas cuando hay muchas pistas, para que todas quepan en el vídeo.",
+      "En las salas de Editar juntos, las opciones del anfitrión ahora incluyen «No aceptar peticiones del número de pistas». Si está activado, los demás ni siquiera pueden pedir que se cambie el número de pistas. Al pulsar «Número de pistas» en el menú, se les dice que no se puede cambiar.",
+    ],
+    fr: [
+      "Vous pouvez maintenant choisir de 5 à 100 pistes (avant, de 5 à 10). Changez-le avec « Nombre de pistes » dans le menu. Quand les pistes ne tiennent pas à l'écran, faites glisser vers le haut ou le bas pour les voir.",
+      "Sur ordinateur, quand les pistes ne tiennent pas à l'écran, une barre apparaît au bord droit. Faites-la glisser, ou tournez la molette en maintenant Shift, pour vous déplacer vers le haut et le bas (quand les pistes tiennent, Shift + molette déplace toujours à gauche et à droite).",
+      "Avec 11 pistes ou plus, de petits numéros de piste s'affichent à gauche. Quand vous descendez et que les numéros des temps en haut sont cachés, de petits numéros de temps s'affichent au-dessus des pistes.",
+      "Quand il y a beaucoup de pistes et que vous vous êtes déplacé vers le haut ou le bas, les grands chiffres de la mesure et les boutons du mode jeu apparaissent maintenant au milieu des pistes visibles.",
+      "Dans les vidéos exportées, les rangées deviennent plus fines quand il y a beaucoup de pistes, pour qu'elles tiennent toutes dans la vidéo.",
+      "Dans les salles Éditer ensemble, les options de l'hôte comprennent maintenant « Refuser les demandes pour le nombre de pistes ». Si c'est activé, les autres ne peuvent même pas demander à changer le nombre de pistes. En appuyant sur « Nombre de pistes » dans le menu, on leur indique que ce n'est pas possible.",
+    ],
+    de: [
+      "Die Anzahl der Spuren kann jetzt 5 bis 100 sein (vorher 5 bis 10). Ändere sie im Menü unter „Anzahl der Spuren“. Wenn die Spuren nicht auf den Bildschirm passen, zieh nach oben oder unten, um sie zu sehen.",
+      "Am Computer erscheint am rechten Rand eine Leiste, wenn die Spuren nicht auf den Bildschirm passen. Zieh sie oder dreh das Mausrad mit gedrückter Shift-Taste, um nach oben und unten zu gehen (wenn die Spuren passen, bewegt Shift + Mausrad weiterhin nach links und rechts).",
+      "Bei 11 oder mehr Spuren stehen links kleine Spurnummern. Wenn du nach unten gehst und die Schlagzahlen oben verdeckt sind, stehen kleine Schlagzahlen über den Spuren.",
+      "Wenn es viele Spuren gibt und du nach oben oder unten gegangen bist, erscheinen die großen Taktart-Zahlen und die Tasten im Spielmodus jetzt in der Mitte der sichtbaren Spuren.",
+      "Beim Exportieren von Videos werden die Reihen bei vielen Spuren schmaler, damit alle ins Video passen.",
+      "In Räumen zum gemeinsamen Bearbeiten gibt es für den Gastgeber jetzt „Keine Anfragen zur Anzahl der Spuren annehmen“. Wenn das an ist, können andere nicht einmal darum bitten, die Anzahl der Spuren zu ändern. „Anzahl der Spuren“ im Menü zeigt ihnen dann, dass sie nicht geändert werden kann.",
+    ],
+  },
+  {
     v: '1.50.0', date: '2026-12-31',
     ja: [
       "同じブラウザで RHRE Web を 2 つ以上のタブで開いているとき、タブどうしで自動保存を上書きしないようにしました（前は、あとから保存したタブのリミックスで上書きされていました）。閉じたタブのリミックスは、次に開いたときに続きから開きます。ほかにも閉じたタブがあれば、その分はメニューの「前のリミックス」に入ります。",

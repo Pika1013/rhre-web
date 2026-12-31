@@ -693,7 +693,7 @@ export class Remix {
     this.musicVolumes = this.musicVolumes.filter((x) => Math.abs(x.beat - beat) >= 1e-6);
   }
 
-  // トラック数（RHRE fresh は 5〜10）。減らすときは、はみ出すブロックがあればできない
+  // トラック数（RHRE fresh は 5〜10。RHRE Web は v1.51.0 から 5〜100）。減らすときは、はみ出すブロックがあればできない
   setTrackCount(n) {
     // はみ出すブロックがあるときは、何も変えずに false（前は終わりのブロックの高さだけ先に変わっていた）
     if (this.entities.some((e) => e.type !== 'endEntity' && e.track + e.height > n)) return false;

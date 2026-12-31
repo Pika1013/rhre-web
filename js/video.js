@@ -41,6 +41,7 @@ function makeStage(deps, main, w, h, fromSec, opts = {}) {
   v.ppb = clamp(W / clamp(opts.beats || main.visibleBeats, 4, 64), 6, 600);
   v.scrollBeat = main.remix.tempo.s2b(fromSec) - (W * 0.3) / v.ppb;
   v.noFlags = true; // 動画には、赤と緑の旗は出さない
+  v.fitTracks = true; // トラックが多くても、全部が動画に入るように（上下には動かせないので）
   v.playheadInfo = opts.info !== false; // 再生位置の線の上に、テンポ・拍・時間
   v.showLabels = !!opts.labels; // ブロックの名前（はじめは出さない。プレゼンテーションと同じ）
   // 背景の画像は、縮めた絵の取り置きが今の画面とぶつからないように別の入れ物にする
