@@ -247,6 +247,7 @@ export default {
     "Shake": "Temblor",
     "Pitch bend": "Pitch bend",
     "Loading sound effects. Playback will continue once they're loaded.": "Cargando efectos de sonido. La reproducción seguirá cuando estén listos.",
+    "Remixes from closed tabs were kept in \"Previous remixes\" in the menu.": "Los remixes de las pestañas cerradas se guardaron en «Remixes anteriores» del menú.",
     "<no texture>": "<sin imagen>",
     // 部屋を作った人だけができること・お願い（v1.16.0）
     "Open a file (replaces the room's remix)": "Abrir un archivo (reemplaza el remix de la sala)",

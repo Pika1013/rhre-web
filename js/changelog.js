@@ -4,6 +4,37 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.50.0', date: '2026-12-31',
+    ja: [
+      "同じブラウザで RHRE Web を 2 つ以上のタブで開いているとき、タブどうしで自動保存を上書きしないようにしました（前は、あとから保存したタブのリミックスで上書きされていました）。閉じたタブのリミックスは、次に開いたときに続きから開きます。ほかにも閉じたタブがあれば、その分はメニューの「前のリミックス」に入ります。",
+      ".rhref に保存していない変更があるときは、タブを閉じる・読み込み直す前に、ブラウザが確かめるようにしました（パソコンのブラウザなど。iPhone の Safari では出ません）。",
+    ],
+    en: [
+      "When RHRE Web is open in two or more tabs of the same browser, the tabs no longer overwrite each other's autosave (before, the tab that saved last replaced the other's remix). A closed tab's remix opens where you left off the next time you open RHRE Web. If more tabs were closed, their remixes go to \"Previous remixes\" in the menu.",
+      "If you have changes not saved to a .rhref file, the browser now asks before you close or reload the tab (in computer browsers and so on; Safari on iPhone doesn't show it).",
+    ],
+    "zh-Hant": [
+      "在同一個瀏覽器以 2 個以上的分頁開啟 RHRE Web 時，分頁之間不會再互相覆寫自動儲存（以前會被較晚儲存的分頁的混音覆寫）。關閉的分頁的混音，會在下次開啟時從中斷處繼續。如果還有其他關閉的分頁，它們的混音會放進選單的「之前的混音」。",
+      "有尚未存成 .rhref 的變更時，關閉或重新載入分頁前，瀏覽器會先確認（電腦的瀏覽器等。iPhone 的 Safari 不會顯示）。",
+    ],
+    ko: [
+      "같은 브라우저에서 RHRE Web을 탭 2개 이상으로 열었을 때, 탭끼리 자동 저장을 덮어쓰지 않게 했어요(전에는 나중에 저장한 탭의 리믹스로 덮어써졌어요). 닫은 탭의 리믹스는 다음에 열 때 이어서 열려요. 닫은 탭이 더 있으면, 그 리믹스는 메뉴의 「이전 리믹스」에 들어가요.",
+      ".rhref로 저장하지 않은 변경이 있으면, 탭을 닫거나 새로고침하기 전에 브라우저가 확인하게 했어요(컴퓨터 브라우저 등. iPhone의 Safari에서는 나오지 않아요).",
+    ],
+    es: [
+      "Cuando RHRE Web está abierto en dos o más pestañas del mismo navegador, las pestañas ya no sobrescriben el guardado automático de las otras (antes, la pestaña que guardaba al último reemplazaba el remix de la otra). El remix de una pestaña cerrada se abre donde lo dejaste la próxima vez que abras RHRE Web. Si se cerraron más pestañas, sus remixes van a «Remixes anteriores» en el menú.",
+      "Si tienes cambios sin guardar en un archivo .rhref, el navegador ahora pregunta antes de cerrar o recargar la pestaña (en navegadores de computadora, etc.; Safari en iPhone no lo muestra).",
+    ],
+    fr: [
+      "Quand RHRE Web est ouvert dans deux onglets ou plus du même navigateur, les onglets n'écrasent plus la sauvegarde automatique des autres (avant, l'onglet qui sauvegardait en dernier remplaçait le remix de l'autre). Le remix d'un onglet fermé s'ouvre là où vous l'aviez laissé la prochaine fois que vous ouvrez RHRE Web. Si d'autres onglets ont été fermés, leurs remix vont dans « Remix précédents » du menu.",
+      "Si vous avez des changements non enregistrés dans un fichier .rhref, le navigateur demande maintenant avant de fermer ou de recharger l'onglet (dans les navigateurs d'ordinateur, etc. ; Safari sur iPhone ne l'affiche pas).",
+    ],
+    de: [
+      "Wenn RHRE Web in zwei oder mehr Tabs desselben Browsers geöffnet ist, überschreiben sich die Tabs nicht mehr gegenseitig die automatische Speicherung (vorher ersetzte der zuletzt speichernde Tab den Remix des anderen). Der Remix eines geschlossenen Tabs öffnet sich beim nächsten Öffnen von RHRE Web dort, wo du aufgehört hast. Wurden weitere Tabs geschlossen, landen ihre Remixe im Menü unter „Frühere Remixe“.",
+      "Wenn es Änderungen gibt, die nicht in einer .rhref-Datei gespeichert sind, fragt der Browser jetzt, bevor du den Tab schließt oder neu lädst (in Computer-Browsern usw.; Safari auf dem iPhone zeigt das nicht).",
+    ],
+  },
+  {
     v: '1.49.0', date: '2026-12-31',
     ja: [
       "サンプルを 2 つにしました。サンプルを開くたびに、どちらかがランダムに開きます。",

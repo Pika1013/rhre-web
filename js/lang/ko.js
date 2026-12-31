@@ -247,6 +247,7 @@ export default {
     "Shake": "화면 흔들림",
     "Pitch bend": "피치 벤드",
     "Loading sound effects. Playback will continue once they're loaded.": "효과음을 불러오는 중이에요. 다 불러오면 이어서 재생해요.",
+    "Remixes from closed tabs were kept in \"Previous remixes\" in the menu.": "닫은 탭의 리믹스를 메뉴의 「이전 리믹스」에 보관했어요.",
     "<no texture>": "<이미지 없음>",
     // 部屋を作った人だけができること・お願い（v1.16.0）
     "Open a file (replaces the room's remix)": "파일 열기(방의 리믹스가 바뀌어요)",

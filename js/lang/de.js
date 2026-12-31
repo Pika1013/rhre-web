@@ -247,6 +247,7 @@ export default {
     "Shake": "Wackeln",
     "Pitch bend": "Pitch-Bend",
     "Loading sound effects. Playback will continue once they're loaded.": "Soundeffekte werden geladen. Die Wiedergabe geht weiter, sobald sie geladen sind.",
+    "Remixes from closed tabs were kept in \"Previous remixes\" in the menu.": "Remixe aus geschlossenen Tabs wurden im Menü unter „Frühere Remixe“ aufbewahrt.",
     "<no texture>": "<kein Bild>",
     // 部屋を作った人だけができること・お願い（v1.16.0）
     "Open a file (replaces the room's remix)": "Datei öffnen (ersetzt den Remix des Raums)",

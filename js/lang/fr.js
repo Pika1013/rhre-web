@@ -247,6 +247,7 @@ export default {
     "Shake": "Tremblement",
     "Pitch bend": "Pitch bend",
     "Loading sound effects. Playback will continue once they're loaded.": "Chargement des effets sonores. La lecture reprendra dès qu'ils seront chargés.",
+    "Remixes from closed tabs were kept in \"Previous remixes\" in the menu.": "Les remix des onglets fermés ont été gardés dans « Remix précédents » du menu.",
     "<no texture>": "<aucune image>",
     // 部屋を作った人だけができること・お願い（v1.16.0）
     "Open a file (replaces the room's remix)": "Ouvrir un fichier (remplace le remix du salon)",
