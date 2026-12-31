@@ -232,6 +232,12 @@ export class EditorView {
     return { infoH, rulerH, tempoH, rowH, top, maxScrollY, tracksTop, tracksBottom, visTop, visBottom, tc };
   }
 
+  // トラックが 11 以上で、上の目盛りが隠れたときにトラックの上に出す、小さな拍の数字の帯か（v1.51.0。押すと再生位置。v1.52.2）
+  guideStripAt(y, L) {
+    if (!this.remix || L.tc < 11 || this.fixed || this.h.iconsOnly?.() || this.playMode || L.tracksTop >= L.rulerH) return false;
+    return y >= L.visTop && y <= L.visTop + 16;
+  }
+
   // 範囲選択の枠の始まりの、今の画面の上の位置（始まりはトラックの上に固定。v1.52.1）
   boxY0(box) { return box.c0 - this.scrollY; }
 
@@ -377,7 +383,7 @@ export class EditorView {
         else if (inTempoRow && ((this.h.isMultiSelect?.() && !(mark?.kind === 'tempo' && this.isTempoSelected(mark.from)))
           || (e.pointerType === 'mouse' && !mark))) mode = 'box';
         else if (mark && e.pointerType === 'mouse') mode = 'marker';
-        else if (L && e.offsetY >= L.tracksTop && e.offsetY <= L.tracksBottom) {
+        else if (L && e.offsetY >= L.tracksTop && e.offsetY <= L.tracksBottom && !this.guideStripAt(e.offsetY, L)) {
           edge = this.edgeAt(e.offsetX, e.offsetY, L);
           if (edge) mode = 'resize';
           else {
@@ -397,7 +403,7 @@ export class EditorView {
           // マウスで Alt を押しながら動かすと、コピーを動かす（もとは残す）
           copy: isMouse && mode === 'move' && e.altKey,
         };
-        if (mode === 'box') this.box = { b0: this.beatAt(e.offsetX), c0: e.offsetY + this.scrollY, b1: this.beatAt(e.offsetX), y1: e.offsetY };
+        if (mode === 'box') this.box = { b0: this.beatAt(e.offsetX), c0: e.offsetY + this.scrollY, b1: this.beatAt(e.offsetX), x1: e.offsetX, y1: e.offsetY };
         this.markerDrag = mode === 'marker' ? { ...mark, beat: mark.from, valid: true } : null;
         // 指で空き地を長押し → 範囲選択を始める
         clearTimeout(this.longTimer);
@@ -414,20 +420,24 @@ export class EditorView {
           }, 420);
         }
         if (mode === 'scroll' && e.pointerType !== 'mouse' && L && !this.armed && this.h.canEdit?.()
-          && ((e.offsetY >= L.tracksTop && e.offsetY <= L.tracksBottom && !this.hitTest(e.offsetX, e.offsetY, L)) || (inTempoRow && !mark))) {
+          && ((e.offsetY >= L.tracksTop && e.offsetY <= L.tracksBottom && !this.guideStripAt(e.offsetY, L) && !this.hitTest(e.offsetX, e.offsetY, L)) || (inTempoRow && !mark))) {
           const d = this.drag;
           this.longTimer = setTimeout(() => {
             if (this.drag !== d || d.moved || this.pointers.size !== 1) return;
             d.mode = 'box';
             d.moved = true;
             d.x0 = d.lx;
-            this.box = { b0: this.beatAt(d.x0), c0: d.y0 + this.scrollY, b1: this.beatAt(d.x0), y1: d.y0 };
+            this.box = { b0: this.beatAt(d.x0), c0: d.y0 + this.scrollY, b1: this.beatAt(d.x0), x1: d.x0, y1: d.y0 };
             this.h.onBoxStart?.();
             try { navigator.vibrate?.(12); } catch (_) { /* 未対応 */ }
             this.dirty = true;
           }, 420);
         }
         this.pinch = null;
+        this.boxPan = null;
+      } else if (this.pointers.size === 2 && e.pointerType !== 'mouse' && this.drag?.mode === 'box' && this.box) {
+        // 範囲選択の途中に、もう 1 本の指で触れた：その指で全体を動かす（左右・上下。枠の始まりはトラックの上に残る。v1.52.2）
+        this.boxPan = { id: e.pointerId, x0: e.offsetX, y0: e.offsetY, s0: this.scrollBeat, sy0: this.scrollY };
       } else if (this.pointers.size === 2) {
         const [a, b] = [...this.pointers.values()];
         const mid = (a.x + b.x) / 2;
@@ -453,6 +463,20 @@ export class EditorView {
       }
       p.x = e.offsetX; p.y = e.offsetY;
       this.lastUser = performance.now();
+      if (this.boxPan && e.pointerId === this.boxPan.id) {
+        const bp = this.boxPan;
+        this.scrollBeat = bp.s0 - (e.offsetX - bp.x0) / this.ppb;
+        const L2 = this.layout();
+        if (!this.h.lockY?.() && L2.maxScrollY > 0) {
+          this.stickBottom = false;
+          this.scrollY = clamp(bp.sy0 - (e.offsetY - bp.y0), 0, L2.maxScrollY);
+          if (this.scrollY >= L2.maxScrollY - 1) this.stickBottom = true;
+        }
+        // 枠の終わりは、範囲選択の指のある所のまま
+        if (this.box && this.box.x1 != null) this.box.b1 = this.beatAt(this.box.x1);
+        this.dirty = true;
+        return;
+      }
       if (this.pinch && this.pointers.size >= 2) {
         const [a, b] = [...this.pointers.values()];
         const d = Math.hypot(a.x - b.x, a.y - b.y) || 1;
@@ -499,7 +523,7 @@ export class EditorView {
         }
         this.edgeScroll(e.offsetX);
       } else if (d.mode === 'box') {
-        if (this.box) { this.box.b1 = this.beatAt(e.offsetX); this.box.y1 = e.offsetY; }
+        if (this.box) { this.box.b1 = this.beatAt(e.offsetX); this.box.x1 = e.offsetX; this.box.y1 = e.offsetY; }
         this.edgeScroll(e.offsetX);
       } else if (d.mode === 'move') {
         // つかんだブロックの行き先を、目盛りにぴったり合わせる（1/32 で置いたものを 1/8 で動かしても 1/8 の位置へ）
@@ -535,7 +559,8 @@ export class EditorView {
         const t = performance.now();
         const dt = Math.max(1, t - d.lt);
         d.vx = 0.8 * ((e.offsetX - d.lx) / dt) + 0.2 * d.vx;
-        d.lx = e.offsetX; d.lt = t;
+        d.vy = 0.8 * ((e.offsetY - (d.ly ?? d.y0)) / dt) + 0.2 * (d.vy || 0);
+        d.lx = e.offsetX; d.ly = e.offsetY; d.lt = t;
       }
       this.dirty = true;
     });
@@ -543,6 +568,17 @@ export class EditorView {
       if (!this.pointers.has(e.pointerId)) return;
       this.pointers.delete(e.pointerId);
       this.lastUser = performance.now();
+      if (this.boxPan) {
+        const bp = this.boxPan;
+        this.boxPan = null;
+        // 動かしていた指を離した：範囲選択はそのまま続く
+        if (e.pointerId === bp.id) { this.dirty = true; return; }
+        // 範囲選択の指を離した：選び終えて、残った指はそのまま全体を動かす
+        queueMicrotask(() => {
+          const r = this.pointers.get(bp.id);
+          if (r && !this.drag && !this.pinch) this.drag = { mode: 'scroll', x0: r.x, y0: r.y, s0: this.scrollBeat, t0: 0, moved: true, vx: 0, lx: r.x, lt: performance.now() };
+        });
+      }
       if (this.pinch) {
         this.pinch = null;
         const rest = [...this.pointers.values()][0];
@@ -588,7 +624,11 @@ export class EditorView {
         if (d.copy) this.h.onCopyMove?.(ms.dBeat, ms.dTrack); else this.h.onMove?.(ms.dBeat, ms.dTrack);
       }
       else if (d.mode === 'resize' && rs && (rs.beat !== rs.ent.beat || rs.width !== rs.ent.width)) this.h.onResize?.(rs.ent, rs.beat, rs.width);
-      else if (d.mode === 'scroll' && Math.abs(d.vx) > 0.15 && performance.now() - d.lt < 80) this.momentum = { v: d.vx, t: performance.now() };
+      else if (d.mode === 'scroll' && performance.now() - d.lt < 80) {
+        // 離したあと、少し滑って止まる（左右。上下もトラックが画面に入りきらないとき。v1.52.2）
+        const vy = !this.h.lockY?.() && this.layout().maxScrollY > 0 ? (d.vy || 0) : 0;
+        if (Math.hypot(d.vx, vy) > 0.15) this.momentum = { v: d.vx, vy, t: performance.now() };
+      }
     };
     cv.addEventListener('pointerup', up);
     cv.addEventListener('pointercancel', up);
@@ -599,7 +639,21 @@ export class EditorView {
     // ホイール：RHRE fresh と同じく、ブロックを選んでいるときの縦のホイールは音程（上で +1）。Shift か横のホイールは左右に動かす
     // （Shift＋Ctrl で 5 倍）。何も選んでいないときの縦のホイールも左右に動かす。Ctrl（Mac は ⌘）だけのホイールと、
     // トラックパッドのつまむ動きは、RHRE Web の拡大・縮小のまま。音程は 1 回のホイールで 1 つ（続けて回すと 100 ごとに 1 つ）
-    let wheelAcc = 0, wheelAt = 0;
+    let wheelAcc = 0, wheelAt = 0, padUntil = 0;
+    // トラックパッド（2 本の指で滑らせる）か（v1.52.2）。Chromium・Safari では、トラックパッドの wheelDeltaY は deltaY のちょうど -3 倍
+    // （マウスのホイールは Windows で 100 と -120、Mac で 4.000244… と -12 など、ちょうどにならない）。Shift なしの横の動きもトラックパッド。
+    // 続けて届く分（指を離したあとの惰性も）は、少しの間トラックパッドのままにする
+    const isPad = (e) => {
+      const now = performance.now();
+      let pad = false;
+      if (e.deltaMode === 0) {
+        if (e.deltaX && !e.shiftKey) pad = true;
+        else if (e.wheelDeltaY) pad = e.wheelDeltaY === -3 * e.deltaY;
+        else if (!('wheelDeltaY' in e)) pad = true; // wheelDelta の無いブラウザ：マウスは行（deltaMode 1）で届く
+      }
+      if (pad) padUntil = now + 250;
+      return pad || now < padUntil;
+    };
     cv.addEventListener('wheel', (e) => {
       e.preventDefault();
       this.lastUser = performance.now();
@@ -614,6 +668,13 @@ export class EditorView {
         if ((e.shiftKey && !ctrl) || (vb && e.offsetX >= vb.hit)) {
           const dv = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
           this.setScrollY(this.scrollY + dv * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1), LW);
+          this.dirty = true;
+          return;
+        }
+        // トラックパッドで滑らせたとき：上下はトラックの上下、左右は左右（v1.52.2）
+        if (!ctrl && isPad(e)) {
+          this.scrollBeat += e.deltaX / this.ppb;
+          this.setScrollY(this.scrollY + e.deltaY, LW);
           this.dirty = true;
           return;
         }
@@ -664,8 +725,8 @@ export class EditorView {
   tap(x, y, additive) {
     if (!this.remix) return;
     const L = this.layout();
-    if (y < L.tracksTop) {
-      // 上の目盛り部分のタップ → 再生開始位置（デスクトップ版の右クリック）
+    if (y < L.tracksTop || this.guideStripAt(y, L)) {
+      // 上の目盛り部分（トラックが多いときの小さな拍の数字の帯も）のタップ → 再生開始位置（デスクトップ版の右クリック）
       this.h.onSetPlaybackStart?.(this.snapRound(this.beatAt(x)));
       return;
     }
@@ -750,9 +811,16 @@ export class EditorView {
     const dt = now - m.t;
     m.t = now;
     this.scrollBeat -= (m.v * dt) / this.ppb;
-    m.v *= Math.pow(0.994, dt);
+    if (m.vy) {
+      const L = this.layout();
+      this.setScrollY(this.scrollY - m.vy * dt, L);
+      if ((m.vy > 0 && this.scrollY <= 0) || (m.vy < 0 && this.scrollY >= L.maxScrollY)) m.vy = 0; // 端に着いた
+    }
+    const k = Math.pow(0.994, dt);
+    m.v *= k;
+    m.vy = (m.vy || 0) * k;
     this.lastUser = now;
-    if (Math.abs(m.v) < 0.02) this.momentum = null;
+    if (Math.abs(m.v) < 0.02 && Math.abs(m.vy) < 0.02) this.momentum = null;
     this.dirty = true;
     return true;
   }

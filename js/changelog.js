@@ -4,6 +4,51 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.52.2', date: '2026-12-31',
+    ja: [
+      "スマホ・タブレットで、範囲選択の枠をなぞっている間に、もう 1 本の指で画面を動かすと、トラック全体が上下・左右に動くようにしました（前は拡大・縮小になっていました）。枠の始まりは始めたトラックに残ります。",
+      "トラックが多いとき、上に小さく出る拍の数字を押すと、再生位置がそこに動くようにしました。",
+      "パソコンで、トラックパッドを 2 本の指で上下に滑らせると、トラックが上下に動くようにしました（トラックが画面に入りきらないとき。前は左右に動いていました）。",
+      "スマホ・タブレットで、指で上下に動かして離したときも、左右と同じように少し滑ってから止まるようにしました。",
+    ],
+    en: [
+      "On phones and tablets, while you drag a range selection, moving the screen with another finger now moves the whole view up, down and sideways (it used to zoom). The start of the box stays on the track where you began.",
+      "With many tracks, tapping the small beat numbers at the top now moves the playback position there.",
+      "On a computer, sliding two fingers up or down on a trackpad now moves the tracks up or down (when the tracks don't fit on the screen; it used to move sideways).",
+      "On phones and tablets, when you flick up or down and let go, the view now glides a little before stopping, just like left and right.",
+    ],
+    "zh-Hant": [
+      "在手機・平板上，拖曳範圍選取框時，用另一根手指移動畫面，就會讓整個音軌往上下・左右移動（以前會放大・縮小）。框的起點會留在開始的音軌上。",
+      "音軌很多時，點一下上方的小拍子數字，播放位置就會移到那裡。",
+      "在電腦上，用觸控板兩指上下滑動，音軌就會上下移動（音軌放不進畫面時。以前會左右移動）。",
+      "在手機・平板上，用手指上下移動後放開時，也會和左右一樣稍微滑一下再停下。",
+    ],
+    ko: [
+      "스마트폰·태블릿에서 범위 선택 틀을 그리는 동안 다른 손가락으로 화면을 움직이면, 트랙 전체가 위아래·좌우로 움직이게 했어요(전에는 확대·축소가 됐어요). 틀의 시작은 처음 누른 트랙에 남아요.",
+      "트랙이 많을 때 위에 작게 나오는 박자 숫자를 누르면 재생 위치가 그곳으로 움직이게 했어요.",
+      "컴퓨터에서 트랙패드를 두 손가락으로 위아래로 밀면 트랙이 위아래로 움직이게 했어요(트랙이 화면에 다 들어가지 않을 때. 전에는 좌우로 움직였어요).",
+      "스마트폰·태블릿에서 손가락으로 위아래로 움직이고 놓았을 때도, 좌우처럼 조금 미끄러진 뒤 멈추게 했어요.",
+    ],
+    es: [
+      "En teléfonos y tabletas, mientras arrastras una selección de rango, mover la pantalla con otro dedo ahora desplaza toda la vista arriba, abajo y a los lados (antes hacía zoom). El inicio del recuadro se queda en la pista donde empezaste.",
+      "Con muchas pistas, tocar los pequeños números de tiempo de arriba ahora mueve la posición de reproducción ahí.",
+      "En la computadora, deslizar dos dedos arriba o abajo en el trackpad ahora mueve las pistas arriba o abajo (cuando las pistas no caben en la pantalla; antes se movía a los lados).",
+      "En teléfonos y tabletas, al deslizar arriba o abajo y soltar, la vista ahora se desliza un poco antes de parar, igual que a los lados.",
+    ],
+    fr: [
+      "Sur téléphone et tablette, pendant que vous tracez une sélection, déplacer l'écran avec un autre doigt déplace maintenant toute la vue vers le haut, le bas et les côtés (avant, cela zoomait). Le début du cadre reste sur la piste où vous avez commencé.",
+      "Avec beaucoup de pistes, toucher les petits numéros de temps en haut déplace maintenant la position de lecture à cet endroit.",
+      "Sur ordinateur, faire glisser deux doigts vers le haut ou le bas sur le pavé tactile déplace maintenant les pistes vers le haut ou le bas (quand les pistes ne tiennent pas à l'écran ; avant, cela déplaçait sur les côtés).",
+      "Sur téléphone et tablette, quand vous lancez la vue vers le haut ou le bas et relâchez, elle glisse maintenant un peu avant de s'arrêter, comme sur les côtés.",
+    ],
+    de: [
+      "Auf Handys und Tablets bewegt ein zweiter Finger beim Ziehen einer Bereichsauswahl jetzt die ganze Ansicht nach oben, unten und zur Seite (vorher wurde gezoomt). Der Anfang des Rahmens bleibt auf der Spur, wo du begonnen hast.",
+      "Bei vielen Spuren setzt ein Tippen auf die kleinen Schlagzahlen oben jetzt die Wiedergabeposition dorthin.",
+      "Am Computer bewegt ein Wischen mit zwei Fingern auf dem Trackpad nach oben oder unten jetzt die Spuren nach oben oder unten (wenn die Spuren nicht auf den Bildschirm passen; vorher ging es zur Seite).",
+      "Auf Handys und Tablets gleitet die Ansicht nach einem Wischen nach oben oder unten jetzt kurz weiter, bevor sie stoppt – wie nach links und rechts.",
+    ],
+  },
+  {
     v: '1.52.1', date: '2026-12-31',
     ja: [
       "範囲選択の枠を出したまま上・下に動いたとき、枠が画面に止まったままだったのを直しました。枠の始まりは、始めたトラックの位置に残り、動いたぶん枠が広がります。",
