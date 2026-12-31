@@ -3,13 +3,13 @@ import { analyzeTempo, tempoPlan, placeExactPlan, placeFromPosition, planStart }
 import { AudioEngine, Player, Previewer, renderWav, renderMix, mixEndSec, detectOnset, rhreMusicLeadIn, stretchedBuffer } from './audio.js?v=33';
 import { customRegistry, gameFromJSON, parseLenientJSON } from './db.js?v=13';
 import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=117';
-import { EditorView, fmtTime, LABELS, applyTheme, FONT, setCanvasFont, loadIcon, TEX_SIZE_KEY, texSizeOf } from './view.js?v=57';
+import { EditorView, fmtTime, LABELS, applyTheme, FONT, setCanvasFont, loadIcon, TEX_SIZE_KEY, texSizeOf } from './view.js?v=58';
 import { makeZip, readZip } from './zip.js?v=6';
 import { PLAYALONG_GAME_ID, PlayalongJudge, WINDOW } from './playalong.js?v=4';
 import { openCalibration } from './calib.js?v=33';
 import { openTapBeats, alignLabel } from './tapbeats.js?v=31';
 import { canRenderFast, canRecord, renderVideoFast, recordVideoRealtime, makeVideoPreview } from './video.js?v=14';
-import { CHANGELOG } from './changelog.js?v=124';
+import { CHANGELOG } from './changelog.js?v=125';
 import { GAME_NAMES_JA } from './gamenames.js?v=2';
 import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=17';
 import { SongShare, songHash, canShareSongs } from './songshare.js?v=9';
@@ -20,7 +20,7 @@ import { DISPLAY_GAME_ID, DISPLAY_TYPE, DISPLAY_KEY, displayOf } from './gamedis
 // みんなで編集のリンク（?room=合言葉）で開いたときの合言葉。iPhone の「ホーム画面に追加」の案内にも出す
 const LINK_ROOM = (() => { const c = cleanRoomCode(new URLSearchParams(location.search).get('room')); return isRoomCode(c) ? c : ''; })();
 
-const VERSION = '1.52.0';
+const VERSION = '1.52.1';
 const t2 = t; // ループの変数名 t と重ならないように
 const CUSTOM_GAME_ID = 'custom_web';
 // チャットを別のウィンドウに出している間（chatPip）は、そのウィンドウの中の要素も探す

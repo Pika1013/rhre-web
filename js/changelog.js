@@ -4,6 +4,30 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.52.1', date: '2026-12-31',
+    ja: [
+      "範囲選択の枠を出したまま上・下に動いたとき、枠が画面に止まったままだったのを直しました。枠の始まりは、始めたトラックの位置に残り、動いたぶん枠が広がります。",
+    ],
+    en: [
+      "Fixed the selection box staying put on the screen when you move up or down while dragging it. The start of the box now stays on the track where you began, and the box grows as you move.",
+    ],
+    "zh-Hant": [
+      "修正了拉出範圍選取框時往上・往下移動，框會停在畫面上不動的問題。現在框的起點會留在開始的音軌位置，移動多少框就跟著擴大。",
+    ],
+    ko: [
+      "범위 선택 틀을 끄는 동안 위·아래로 움직이면 틀이 화면에 멈춰 있던 문제를 고쳤어요. 이제 틀의 시작은 처음 누른 트랙 위치에 남고, 움직인 만큼 틀이 넓어져요.",
+    ],
+    es: [
+      "Se corrigió que el recuadro de selección se quedara fijo en la pantalla al moverse arriba o abajo mientras se arrastra. Ahora el inicio del recuadro se queda en la pista donde empezaste y el recuadro crece al moverte.",
+    ],
+    fr: [
+      "Correction du cadre de sélection qui restait figé à l'écran quand on se déplaçait vers le haut ou le bas en le traçant. Le début du cadre reste maintenant sur la piste où vous avez commencé, et le cadre s'agrandit quand vous vous déplacez.",
+    ],
+    de: [
+      "Behoben: Der Auswahlrahmen blieb beim Ziehen am Bildschirm stehen, wenn man nach oben oder unten bewegt hat. Der Anfang des Rahmens bleibt jetzt auf der Spur, wo du begonnen hast, und der Rahmen wächst mit der Bewegung.",
+    ],
+  },
+  {
     v: '1.52.0', date: '2026-12-31',
     ja: [
       "パソコンで、何も選んでいないときは、W・S キーを押している間、上・下に動くようにしました（トラックが画面に入りきらないとき）。ブロックを選んでいるときは、今までどおり音程を変えます。",

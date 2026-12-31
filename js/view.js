@@ -232,6 +232,9 @@ export class EditorView {
     return { infoH, rulerH, tempoH, rowH, top, maxScrollY, tracksTop, tracksBottom, visTop, visBottom, tc };
   }
 
+  // 範囲選択の枠の始まりの、今の画面の上の位置（始まりはトラックの上に固定。v1.52.1）
+  boxY0(box) { return box.c0 - this.scrollY; }
+
   // 上下の位置を変える（いちばん下に着いたら、またトラックの数などが変わっても下にくっつく）
   setScrollY(y, L = this.layout()) {
     this.scrollY = clamp(y, 0, L.maxScrollY);
@@ -394,7 +397,7 @@ export class EditorView {
           // マウスで Alt を押しながら動かすと、コピーを動かす（もとは残す）
           copy: isMouse && mode === 'move' && e.altKey,
         };
-        if (mode === 'box') this.box = { b0: this.beatAt(e.offsetX), y0: e.offsetY, b1: this.beatAt(e.offsetX), y1: e.offsetY };
+        if (mode === 'box') this.box = { b0: this.beatAt(e.offsetX), c0: e.offsetY + this.scrollY, b1: this.beatAt(e.offsetX), y1: e.offsetY };
         this.markerDrag = mode === 'marker' ? { ...mark, beat: mark.from, valid: true } : null;
         // 指で空き地を長押し → 範囲選択を始める
         clearTimeout(this.longTimer);
@@ -418,7 +421,7 @@ export class EditorView {
             d.mode = 'box';
             d.moved = true;
             d.x0 = d.lx;
-            this.box = { b0: this.beatAt(d.x0), y0: d.y0, b1: this.beatAt(d.x0), y1: d.y0 };
+            this.box = { b0: this.beatAt(d.x0), c0: d.y0 + this.scrollY, b1: this.beatAt(d.x0), y1: d.y0 };
             this.h.onBoxStart?.();
             try { navigator.vibrate?.(12); } catch (_) { /* 未対応 */ }
             this.dirty = true;
@@ -559,11 +562,12 @@ export class EditorView {
       if (!d || e.type === 'pointercancel') return;
       if (d.mode === 'box' && box && (d.moved || Math.abs(box.b1 - box.b0) * this.ppb > 6)) {
         const L = this.layout();
+        const y0 = this.boxY0(box);
         const lo = Math.min(box.b0, box.b1), hi = Math.max(box.b0, box.b1);
-        const t0 = this.trackAt(Math.max(box.y0, box.y1), L);
-        const t1 = this.trackAt(Math.min(box.y0, box.y1), L);
+        const t0 = this.trackAt(Math.max(y0, box.y1), L);
+        const t1 = this.trackAt(Math.min(y0, box.y1), L);
         const hits = this.remix.entities.filter((en) => en.beat < hi && en.beat + Math.max(en.width, 1e-3) > lo && en.track <= t1 && en.track + en.height - 1 >= t0);
-        const yTop = Math.min(box.y0, box.y1), yBot = Math.max(box.y0, box.y1);
+        const yTop = Math.min(y0, box.y1), yBot = Math.max(y0, box.y1);
         const tempoRow = yBot > L.tracksBottom && yTop <= L.tracksBottom + L.tempoH + 6;
         const tempos = tempoRow ? this.remix.tempoTrackers.filter((tk) => tk.beat >= lo - 1e-6 && tk.beat <= hi + 1e-6).map((tk) => tk.beat) : [];
         this.h.onBoxSelect?.(hits, d.shift, { mouse: d.mouse, invert: d.invert, tempos });
@@ -1592,12 +1596,13 @@ export class EditorView {
     if (this.box) {
       const b = this.box;
       const x0 = this.x(b.b0), x1 = this.x(b.b1);
+      const by0 = this.boxY0(b);
       g.fillStyle = 'rgba(25,240,255,0.12)';
       g.strokeStyle = C.select;
       g.lineWidth = 1.5;
       g.setLineDash([5, 4]);
-      g.fillRect(Math.min(x0, x1), Math.min(b.y0, b.y1), Math.abs(x1 - x0), Math.abs(b.y1 - b.y0));
-      g.strokeRect(Math.min(x0, x1) + 0.5, Math.min(b.y0, b.y1) + 0.5, Math.abs(x1 - x0), Math.abs(b.y1 - b.y0));
+      g.fillRect(Math.min(x0, x1), Math.min(by0, b.y1), Math.abs(x1 - x0), Math.abs(b.y1 - by0));
+      g.strokeRect(Math.min(x0, x1) + 0.5, Math.min(by0, b.y1) + 0.5, Math.abs(x1 - x0), Math.abs(b.y1 - by0));
       g.setLineDash([]);
     }
     if (this.drop) {
