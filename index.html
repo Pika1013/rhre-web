@@ -457,6 +457,19 @@
   #ctxbar .tb.danger { background: var(--danger); }
   #ctxbar .val { min-width: 44px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 14px; flex: none; }
   #ctxbar .val small { display: none; }
+  /* 押すと数字で入れられる音程の数字（v1.53.0） */
+  #ctxbar button.val { background: none; border: 0; padding: 2px 2px; margin: 0; border-radius: 6px; color: inherit; font-family: inherit; }
+  #ctxbar button.val:hover:not(:disabled) { background: rgba(255,255,255,0.08); }
+  #ctxbar button.val:disabled { cursor: default; }
+  /* 音程の数字のキーボード（v1.53.0） */
+  .popover.semipad { grid-template-columns: repeat(3, 56px); }
+  .semipad-disp { grid-column: 1 / -1; height: 34px; line-height: 34px; padding: 0 8px; border-radius: 5px; background: #161616; text-align: right;
+    font-weight: 800; font-size: 20px; font-variant-numeric: tabular-nums; overflow: hidden; white-space: nowrap; }
+  .semipad-disp.fresh { color: #19f0ff; }
+  .popover.semipad button svg { width: 22px; height: 22px; vertical-align: middle; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .popover.semipad .semipad-ok { grid-column: span 2; background: #2a9d2a; color: #fff; }
+  :root[data-theme="light"] .semipad-disp { background: #eef1f4; }
+  :root[data-theme="light"] .semipad-disp.fresh { color: #0a7f99; }
   #ctxbar .grp { display: inline-flex; align-items: center; gap: 6px; flex: none; padding-right: 8px; margin-right: 2px; border-right: 1px solid #2b6f86; }
   #ctxbar .grp:last-child { border-right: 0; }
   #ctxbar .ctx-scroll > .grp:last-child { border-right: 1px solid #2b6f86; }
@@ -1523,6 +1536,7 @@
 
 <div class="popover" id="snapMenu" hidden role="menu" aria-label="スナップ"></div>
 <div class="popover list" id="moreMenu" hidden role="menu"></div>
+<div class="popover semipad" id="semiPad" hidden role="dialog"></div>
 
 <div id="rotateHint" role="alert">
   <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="22" y="8" width="20" height="36" rx="4"/><path d="M14 50a22 22 0 0 0 36 0M44 50h6v-6"/></svg>
@@ -2114,7 +2128,7 @@
       <li>保存したパターンの並べ方：一覧の上の「名前順」「新しい順」「古い順」で選べます（v1.22.2 より前に保存したものは、作った日時が分からないので、いちばん古い扱いです）</li>
       <li>動かす：選んだブロックをドラッグ（重なる所には置けません）</li>
       <li>長さを変える：伸ばせるブロックは、選ぶと両端に白いつまみが出ます</li>
-      <li>削除・複製・音程・音量：選ぶと上のツールバーが青い編集バーに変わります（✕ で戻る）</li>
+      <li>削除・複製・音程・音量：選ぶと上のツールバーが青い編集バーに変わります（✕ で戻る）。音程の数字を押すと、その下に数字のキーボードが出て、数字で入れられます（0.5 や -2.25 のような小数＝微分音も）</li>
       <li>テンポ・拍子・音楽の音量：トラックの下（♩=…の段）をタップ。上の切り替えで種類を選びます。テンポは「変化にかける拍数」で徐々に変えたり、スウィングも付けられます。印は長押しでつかんで動かせ、拍子の大きな数字はタップで直接入力できます</li>
       <li>テンポの変更をまとめて変える：範囲選択の枠を ♩=… の段までなぞると、その範囲のテンポの変更も選べます（段の空いている所を長押ししてなぞっても選べます。パソコンはそのままドラッグ）。「複数選択」中に印をタップすると、1 つずつ選ぶ・外すができます（パソコンは Shift＋クリック）。編集バーの「テンポ N 個」で、テンポ（2 倍・半分・数を入れる）やスウィングをまとめて変えたり、まとめて削除したりできます。選んだテンポの変更は、編集バーの削除・複製、「…」のコピー・貼り付けでもブロックと同じように扱えます。選んだ印や選んだブロックをドラッグすると、いっしょに動きます（最初のテンポは消したり動かしたりできません）</li>
       <li>字幕・画像・画面揺れ・プレイアロング：「特殊」タブから置きます。字幕と画像は、選ぶと「文字を編集」「画像を選ぶ」が出ます。画像はトラックの上に出ます。拡大・縮小しても大きさは変わらず、ブロックの長さの所で切れます。「絵の大きさ」の − ＋ で 10% から 100% まで変えられます（100% はトラックの段ぜんぶの高さ）。絵の下の端はブロックの下にそろえます。Song Title・Song Artist は、再生中に左右から帯で出ます。画面揺れは、音程を上げるほど強く揺れます</li>
@@ -2195,7 +2209,7 @@
       <li>Sorting stored patterns: choose "By name", "Newest" or "Oldest" above the list (patterns stored before v1.22.2 have no creation date, so they count as the oldest).</li>
       <li>Move: drag a selected block (it can't overlap another block).</li>
       <li>Resize: blocks that can stretch show white handles at both ends when selected.</li>
-      <li>Delete, duplicate, pitch, volume: selecting a block turns the top bar into the blue edit bar (✕ to go back).</li>
+      <li>Delete, duplicate, pitch, volume: selecting a block turns the top bar into the blue edit bar (✕ to go back). Tap the pitch number to open a number pad below it and type the pitch (decimals like 0.5 or -2.25 for microtones work too).</li>
       <li>Tempo, time signature, music volume: tap the row under the tracks (♩=…) and choose the kind at the top. Tempo can change gradually ("beats to change over") and can have swing. Long-press a marker to drag it, and tap the big time signature numbers to type them.</li>
       <li>Edit tempo changes together: drag a range selection down into the ♩=… row to also select the tempo changes in that range (or long-press an empty spot in the row and slide; on a computer, just drag). While "Multi-select" is on, tap a marker to select or deselect it (Shift+click on a computer). The "Tempo (N)" button in the edit bar changes their tempo (double, half or a number you enter) or swing, or deletes them together. Selected tempo changes also work with Delete and Duplicate in the edit bar and Copy and Paste in "…", just like blocks. Dragging a selected marker or the selected blocks moves them together (the first tempo can't be deleted or moved).</li>
       <li>Subtitles, images, screen shake, Playalong: place them from the "Special" tab. Selecting a subtitle or image shows "Edit text" or "Choose image". Images are drawn over the tracks, keep their size when you zoom, and are cut off where the block ends. Use − / + next to "Picture size" to set 10% to 100% (100% is the height of all the tracks). The bottom of the picture lines up with the bottom of the block. Song Title and Song Artist slide in as banners from the left and right during playback. Screen shake gets stronger as you raise its pitch.</li>
@@ -2263,7 +2277,7 @@
 <input type="file" id="customInput" accept="audio/*,.mp3,.ogg,.wav,.m4a,.aac,.flac" multiple hidden>
 <input type="file" id="customZipInput" accept=".zip,application/zip" multiple hidden>
 <input type="file" id="customDirInput" webkitdirectory hidden>
-<script type="module" src="js/app.js?v=242"></script>
+<script type="module" src="js/app.js?v=244"></script>
 <!-- アクセス数（GoatCounter：Cookie なし・個人を特定する情報は集めない）。
      更新したときの ?u=… などで別のページに分かれないように、ページ名は場所だけにする -->
 <script>window.goatcounter = { path: function () { return location.pathname || '/'; } };</script>

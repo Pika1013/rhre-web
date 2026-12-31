@@ -298,7 +298,9 @@ class Model {
       case 'pitchDependent': {
         const opts = this.options(o);
         if (!opts.length) break;
-        const inRange = (r) => !(r.lo === -Infinity && r.hi === Infinity) && r.hi >= r.lo && semi >= r.lo && semi <= r.hi;
+        // 音を選ぶのは、いちばん近い整数の音程で（微分音のとき。選んだ音には小数のまま音程をかける）
+        const rs = Math.round(semi);
+        const inRange = (r) => !(r.lo === -Infinity && r.hi === Infinity) && r.hi >= r.lo && rs >= r.lo && rs <= r.hi;
         const c = opts.find((op) => inRange(op.range)) || opts[0];
         child(c, x, y, w);
         break;
@@ -457,7 +459,11 @@ export async function openRemixFile(arrayBuffer) {
   return { remix, music, extraFiles };
 }
 
-const KNOWN_KEYS = new Set(['type', 'beat', 'track', 'width', 'height', 'datamodel', 'semitone', 'volume', 'stopAtEnd', 'isCustom', 'subtitle', '_uid']);
+const KNOWN_KEYS = new Set(['type', 'beat', 'track', 'width', 'height', 'datamodel', 'semitone', 'rhreWebSemitone', 'volume', 'stopAtEnd', 'isCustom', 'subtitle', '_uid']);
+// 微分音（v1.53.0）：音程は 0.01 きざみの小数も持てる。.rhref の semitone は RHRE fresh が整数で読むので、いちばん近い整数にし、
+// 小数のときだけ RHRE Web 用の rhreWebSemitone に本当の値を書く（読むときは、semitone がその値に近い整数のままのときだけ使う。
+// ほかのアプリで音程を変えたときは、semitone のほうを使う）
+export const roundSemi = (v) => Math.round(v * 100) / 100;
 // ブロックごとの番号（みんなで編集で、どのブロックかを見分ける。.rhref には保存しない）
 export const newUid = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => (b % 36).toString(36)).join('');
 // みんなで編集で送り合う、ブロック以外の値（再生開始の緑の旗は、それぞれの好きな所にするので入れない）
@@ -467,6 +473,13 @@ export const subtitleKind = (ent) => (ent.o?.subtitleType === 'songTitle' || ent
 const SOUNDLESS_SPECIAL = new Set(['endEntity', 'subtitleEntity', 'shakeEntity', 'textureEntity', 'tapeMeasure', 'playalongEntity', 'musicDistortEntity', 'pitchBenderEntity', DISPLAY_TYPE]);
 // ゲームの表示（RHRE Web だけ）は、RHRE fresh が読まない rhreWebGameDisplays に分けて保存する（RHRE fresh で開いても MISSING ENTITY にならない）
 const isDisplayJSON = (e) => typeof e?.datamodel === 'string' && e.datamodel.startsWith(`${DISPLAY_GAME_ID}_`);
+
+function semiFromJSON(e) {
+  const s = Number(e.semitone || 0);
+  const x = Number(e.rhreWebSemitone);
+  if (e.rhreWebSemitone != null && Number.isFinite(x) && Math.round(x) === Math.round(s)) return roundSemi(x);
+  return Number.isFinite(s) ? roundSemi(s) : 0;
+}
 
 export class Remix {
   constructor(raw, db) {
@@ -510,7 +523,7 @@ export class Remix {
       track: Number(e.track || 0) | 0,
       width: Number(e.width || 0),
       height: Math.max(1, Number(e.height || 1) | 0),
-      semitone: Number(e.semitone || 0) | 0,
+      semitone: semiFromJSON(e),
       volume: e.volume != null ? Number(e.volume) : 100,
       stopAtEnd: !!e.stopAtEnd,
       isCustom: !!e.isCustom,
@@ -522,9 +535,10 @@ export class Remix {
 
   entToJSON(ent) {
     const out = { type: 'model', ...ent.extra, beat: ent.beat, track: ent.track, width: ent.width, height: ent.height, datamodel: ent.id };
-    if (!ent.o || !SOUNDLESS_SPECIAL.has(ent.o.type)) { out.semitone = ent.semitone; out.volume = ent.volume; }
+    const putSemi = () => { const r = Math.round(ent.semitone); out.semitone = r; if (ent.semitone !== r) out.rhreWebSemitone = ent.semitone; };
+    if (!ent.o || !SOUNDLESS_SPECIAL.has(ent.o.type)) { putSemi(); out.volume = ent.volume; }
     // 画面揺れ（揺れの強さ）とピッチベンドは音程だけ持つ（RHRE fresh の ShakeEntity・PitchBenderEntity は IRepitchable）
-    else if (ent.o.type === 'shakeEntity' || ent.o.type === 'pitchBenderEntity') out.semitone = ent.semitone;
+    else if (ent.o.type === 'shakeEntity' || ent.o.type === 'pitchBenderEntity') putSemi();
     if (ent.stopAtEnd) out.stopAtEnd = true;
     if (ent.isCustom) out.isCustom = true;
     if (ent.subtitle != null) out.subtitle = ent.subtitle;

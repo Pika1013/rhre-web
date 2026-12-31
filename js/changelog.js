@@ -4,6 +4,37 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.53.0', date: '2026-12-31',
+    ja: [
+      "音程を数字で入れられるようにしました。編集バーの音程の数字を押すと、その下に数字のキーボードが出て、0.5 や -2.25 のような小数（微分音）も打てます（0.01 きざみ。パソコンはキーボードの数字でも打てます）。− ＋・W S・ホイールは、今までどおり 1 つずつ変わります（小数はそのまま）。",
+      "微分音のブロックは、.rhref に保存すると RHRE fresh ではいちばん近い整数の音程になります（RHRE Web で開けば小数のまま）。",
+    ],
+    en: [
+      "You can now type the pitch as a number. Tap the pitch number in the edit bar to open a number pad below it, and enter decimals like 0.5 or -2.25 (microtones, in steps of 0.01; on a computer, the number keys work too). − / +, W / S and the wheel still change it by 1 (the decimal part stays).",
+      "When you save microtonal blocks to a .rhref, RHRE fresh uses the nearest whole-number pitch (RHRE Web keeps the decimal).",
+    ],
+    "zh-Hant": [
+      "現在可以用數字輸入音高。點一下編輯列的音高數字，下方會出現數字鍵盤，也能輸入 0.5 或 -2.25 這樣的小數（微分音，以 0.01 為單位。電腦也可以用鍵盤的數字鍵）。− ＋・W S・滾輪和以前一樣一次改變 1（小數部分不變）。",
+      "微分音的方塊存成 .rhref 後，在 RHRE fresh 會變成最接近的整數音高（用 RHRE Web 開啟則保持小數）。",
+    ],
+    ko: [
+      "음정을 숫자로 입력할 수 있게 했어요. 편집 바의 음정 숫자를 누르면 그 아래에 숫자 키패드가 나와서, 0.5나 -2.25 같은 소수(미분음)도 입력할 수 있어요(0.01 단위. 컴퓨터는 키보드의 숫자로도 입력할 수 있어요). − ＋·W S·휠은 지금처럼 1씩 바뀌어요(소수 부분은 그대로).",
+      "미분음 블록을 .rhref로 저장하면 RHRE fresh에서는 가장 가까운 정수 음정이 돼요(RHRE Web에서 열면 소수 그대로).",
+    ],
+    es: [
+      "Ahora puedes escribir el tono como número. Toca el número del tono en la barra de edición para abrir un teclado numérico debajo y poner decimales como 0.5 o -2.25 (microtonos, en pasos de 0.01; en la computadora también sirven las teclas numéricas). − / +, W / S y la rueda siguen cambiándolo de 1 en 1 (la parte decimal se mantiene).",
+      "Al guardar bloques microtonales en un .rhref, RHRE fresh usa el tono entero más cercano (RHRE Web mantiene el decimal).",
+    ],
+    fr: [
+      "Vous pouvez maintenant saisir la hauteur en chiffres. Touchez le nombre de la hauteur dans la barre d'édition pour ouvrir un pavé numérique juste en dessous et entrer des décimales comme 0.5 ou -2.25 (micro-intervalles, par pas de 0.01 ; sur ordinateur, les touches numériques marchent aussi). − / +, W / S et la molette changent toujours de 1 (la partie décimale reste).",
+      "Quand vous enregistrez des blocs en micro-intervalles dans un .rhref, RHRE fresh utilise la hauteur entière la plus proche (RHRE Web garde la décimale).",
+    ],
+    de: [
+      "Die Tonhöhe lässt sich jetzt als Zahl eingeben. Tippe auf die Tonhöhenzahl in der Bearbeitungsleiste, um darunter ein Ziffernfeld zu öffnen, und gib Dezimalzahlen wie 0.5 oder -2.25 ein (Mikrotöne, in Schritten von 0.01; am Computer gehen auch die Zifferntasten). − / +, W / S und das Mausrad ändern sie weiterhin um 1 (der Dezimalteil bleibt).",
+      "Speicherst du mikrotonale Blöcke in eine .rhref, nutzt RHRE fresh die nächste ganzzahlige Tonhöhe (RHRE Web behält die Dezimalzahl).",
+    ],
+  },
+  {
     v: '1.52.2', date: '2026-12-31',
     ja: [
       "スマホ・タブレットで、範囲選択の枠をなぞっている間に、もう 1 本の指で画面を動かすと、トラック全体が上下・左右に動くようにしました（前は拡大・縮小になっていました）。枠の始まりは始めたトラックに残ります。",

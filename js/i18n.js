@@ -361,6 +361,9 @@ const EN = {
   'データベースを読み込み中…': 'Loading the database…', 'ミニゲームの定義を読み込み中 {d}/{n}（{g}）': 'Loading minigame data {d}/{n} ({g})',
   // 特殊
   'トラックの数は 5〜100 です': 'Tracks: 5 to 100', 'はみ出すブロックがあるので、トラックを減らせません': "Can't remove tracks: some blocks would be cut off",
+  "音程を数字で入れる": "Type the pitch as a number",
+  "音程は -36〜36 の数で入れてください": "Enter a pitch from -36 to 36",
+  "1 文字消す": "Delete one character",
   // みんなで編集
   // 部屋を作った人だけができること・お願い（v1.16.0）
   'ファイルを開く（部屋のリミックスが入れ替わります）': "Open a file (replaces the room's remix)",
@@ -659,11 +662,11 @@ const EN = {
 export const LANGS = [
   { code: 'ja', name: '日本語' },
   { code: 'en', name: 'English' },
-  { code: 'zh-Hant', name: '繁體中文', v: 70 },
-  { code: 'ko', name: '한국어', v: 70 },
-  { code: 'es', name: 'Español', v: 70 },
-  { code: 'fr', name: 'Français', v: 70 },
-  { code: 'de', name: 'Deutsch', v: 70 },
+  { code: 'zh-Hant', name: '繁體中文', v: 72 },
+  { code: 'ko', name: '한국어', v: 72 },
+  { code: 'es', name: 'Español', v: 72 },
+  { code: 'fr', name: 'Français', v: 72 },
+  { code: 'de', name: 'Deutsch', v: 72 },
 ];
 const CODES = LANGS.map((l) => l.code);
 export const validLang = (l) => (CODES.includes(l) ? l : null);

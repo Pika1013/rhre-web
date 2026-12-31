@@ -1,15 +1,15 @@
-import { loadRemix, loadRemixJSON, emptyRemixJSON, cleanName, isMulti, DEFAULT_DB_COMMIT, TempoMap, subtitleKind } from './remix.js?v=30';
+import { loadRemix, loadRemixJSON, emptyRemixJSON, cleanName, isMulti, DEFAULT_DB_COMMIT, TempoMap, subtitleKind, roundSemi } from './remix.js?v=31';
 import { analyzeTempo, tempoPlan, placeExactPlan, placeFromPosition, planStart } from './tempo.js?v=6';
 import { AudioEngine, Player, Previewer, renderWav, renderMix, mixEndSec, detectOnset, rhreMusicLeadIn, stretchedBuffer } from './audio.js?v=33';
 import { customRegistry, gameFromJSON, parseLenientJSON } from './db.js?v=13';
-import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=117';
+import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=119';
 import { EditorView, fmtTime, LABELS, applyTheme, FONT, setCanvasFont, loadIcon, TEX_SIZE_KEY, texSizeOf } from './view.js?v=60';
 import { makeZip, readZip } from './zip.js?v=6';
 import { PLAYALONG_GAME_ID, PlayalongJudge, WINDOW } from './playalong.js?v=4';
-import { openCalibration } from './calib.js?v=33';
-import { openTapBeats, alignLabel } from './tapbeats.js?v=31';
+import { openCalibration } from './calib.js?v=35';
+import { openTapBeats, alignLabel } from './tapbeats.js?v=33';
 import { canRenderFast, canRecord, renderVideoFast, recordVideoRealtime, makeVideoPreview } from './video.js?v=14';
-import { CHANGELOG } from './changelog.js?v=127';
+import { CHANGELOG } from './changelog.js?v=129';
 import { GAME_NAMES_JA } from './gamenames.js?v=2';
 import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=17';
 import { SongShare, songHash, canShareSongs } from './songshare.js?v=9';
@@ -20,7 +20,7 @@ import { DISPLAY_GAME_ID, DISPLAY_TYPE, DISPLAY_KEY, displayOf } from './gamedis
 // みんなで編集のリンク（?room=合言葉）で開いたときの合言葉。iPhone の「ホーム画面に追加」の案内にも出す
 const LINK_ROOM = (() => { const c = cleanRoomCode(new URLSearchParams(location.search).get('room')); return isRoomCode(c) ? c : ''; })();
 
-const VERSION = '1.52.2';
+const VERSION = '1.53.0';
 const t2 = t; // ループの変数名 t と重ならないように
 const CUSTOM_GAME_ID = 'custom_web';
 // チャットを別のウィンドウに出している間（chatPip）は、そのウィンドウの中の要素も探す
@@ -1401,9 +1401,82 @@ function changeSemitone(d) {
   const targets = [...view.selection].filter((e) => remix.canRepitch(e));
   if (!targets.length) { toast(t('選んだブロックは音程を変えられません'), 2200, 'info'); return; }
   // 画面揺れは RHRE fresh と同じく ±24 まで（ほかは ±36）
-  edit(() => { for (const e of targets) e.semitone = e.type === 'shakeEntity' ? clamp(e.semitone + d, -24, 24) : clamp(e.semitone + d, -36, 36); });
+  edit(() => { for (const e of targets) e.semitone = e.type === 'shakeEntity' ? clamp(e.semitone + d, -24, 24) : roundSemi(clamp(e.semitone + d, -36, 36)); });
   previewSelection();
 }
+
+// 音程を数字で入れる（v1.53.0。0.01 きざみの小数＝微分音も）。画面揺れは強さ（%）なので入れない。
+// 編集バーの音程の数字を押すと、その下に数字のキーボード（アプリの中のもの）を出す。パソコンはキーボードの数字でも打てる
+const semiTypeTargets = () => [...view.selection].filter((e) => remix.canRepitch(e) && e.type !== 'shakeEntity');
+let semiPad = null; // { text, fresh }（fresh：まだ打っていない。最初に打った数字で置き換える）
+const SEMI_KEYS = ['7', '8', '9', '4', '5', '6', '1', '2', '3', 'sign', '0', '.'];
+function renderSemiPad() {
+  const p = $('semiPad');
+  const disp = p.querySelector('.semipad-disp');
+  disp.textContent = semiPad.text || ' ';
+  disp.classList.toggle('fresh', semiPad.fresh && !!semiPad.text);
+}
+function openSemiPad(anchor) {
+  const targets = semiTypeTargets();
+  if (!targets.length || !anchor) return;
+  const v = targets[0].semitone;
+  semiPad = { text: targets.every((e) => e.semitone === v) ? String(v) : '', fresh: true };
+  const p = $('semiPad');
+  p.innerHTML = `<div class="semipad-disp"></div>`
+    + SEMI_KEYS.map((k) => `<button type="button" data-k="${k}">${k === 'sign' ? '+/−' : k}</button>`).join('')
+    + `<button type="button" data-k="bs" aria-label="${esc(t('1 文字消す'))}">${ICON.backspace}</button>`
+    + `<button type="button" class="semipad-ok" data-k="ok">${esc(t('決定'))}</button>`;
+  p.setAttribute('aria-label', t('音程を数字で入れる'));
+  renderSemiPad();
+  p.hidden = false;
+  const r = anchor.getBoundingClientRect();
+  const w = p.offsetWidth, h = p.offsetHeight;
+  p.style.left = `${Math.max(6, Math.min(window.innerWidth - w - 6, r.left + r.width / 2 - w / 2))}px`;
+  p.style.top = `${Math.max(6, Math.min(window.innerHeight - h - 6, r.bottom + 6))}px`;
+}
+function closeSemiPad() { semiPad = null; const p = $('semiPad'); if (p) p.hidden = true; }
+function semiPadKey(k) {
+  if (!semiPad) return;
+  let s = semiPad.fresh ? '' : semiPad.text;
+  if (k === 'ok') { commitSemiPad(); return; }
+  if (k === 'bs') s = (semiPad.fresh ? semiPad.text : s).slice(0, -1);
+  else if (k === 'sign') { const base = semiPad.fresh ? semiPad.text : s; s = base.startsWith('-') ? base.slice(1) : `-${base}`; }
+  else if (k === '.') { if (!s.includes('.')) s = (s === '' || s === '-' ? s + '0' : s) + '.'; }
+  else if (/^[0-9]$/.test(k)) {
+    const dec = s.split('.')[1];
+    if (dec != null && dec.length >= 2) return; // 0.01 きざみまで
+    s = s === '0' ? k : s === '-0' ? `-${k}` : s + k;
+  }
+  semiPad.text = s;
+  semiPad.fresh = false;
+  renderSemiPad();
+}
+function commitSemiPad() {
+  const raw = semiPad?.text ?? '';
+  const v = /^-?(\d+\.?\d*|\.\d+)$/.test(raw) ? Number(raw) : NaN;
+  if (!Number.isFinite(v) || v < -36 || v > 36) { toast(t('音程は -36〜36 の数で入れてください'), 2500); return; }
+  closeSemiPad();
+  const targets = semiTypeTargets();
+  if (!targets.length) return;
+  const s = roundSemi(v);
+  if (targets.every((e) => e.semitone === s)) return;
+  edit(() => { for (const e of targets) e.semitone = s; });
+  previewSelection();
+}
+$('semiPad').addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (b) semiPadKey(b.dataset.k); });
+document.addEventListener('pointerdown', (e) => { if (semiPad && !e.target.closest('#semiPad, [data-c="semiType"]')) closeSemiPad(); });
+// 出している間のキーボード：数字・小数点・マイナス・1 文字消す・Enter で決定・Esc でやめる（ほかのキーは編集に使わない）
+window.addEventListener('keydown', (e) => {
+  if (!semiPad || e.ctrlKey || e.metaKey || e.altKey) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  if (e.isComposing) return;
+  if (/^[0-9.]$/.test(e.key)) semiPadKey(e.key);
+  else if (e.key === '-' || e.key === '+') semiPadKey('sign');
+  else if (e.key === 'Backspace' || e.key === 'Delete') semiPadKey('bs');
+  else if (e.key === 'Enter') semiPadKey('ok');
+  else if (e.key === 'Escape') closeSemiPad();
+}, true);
 
 // 画像のブロックの絵の大きさ（v1.31.0）：トラックの段ぜんぶの高さに対する %。100 のときは書かない（前と同じファイルのまま）
 function changeTexSize(d) {
@@ -1440,6 +1513,7 @@ const ICON = {
   trash: '<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>',
   copy: '<svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>',
   minus: '<svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>',
+  backspace: '<svg viewBox="0 0 24 24"><path d="M9 5h11v14H9l-6-7z"/><path d="M12 9l5 6M17 9l-5 6"/></svg>',
   plus: '<svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg>',
   close: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   more: '<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6" fill="#fff"/><circle cx="12" cy="12" r="1.6" fill="#fff"/><circle cx="19" cy="12" r="1.6" fill="#fff"/></svg>',
@@ -1501,7 +1575,11 @@ function updateCtxbar() {
   if ((!sel.length && !tsel) || sel.some((e) => remix.canRepitch(e))) {
     // 画面揺れは、音程ではなく揺れの強さを % で（RHRE fresh の ShakeEntity.getTextForSemitone）
     const semi = !one ? '…' : one.type === 'shakeEntity' ? `${Math.round(2 ** (one.semitone / 12) * 100)}%` : one.semitone > 0 ? `+${one.semitone}` : `${one.semitone}`;
-    html += grp(`<span class="hint">${esc(t('音程'))}</span>${btn('semi-', ICON.minus, '音程')}<span class="val"><small>${esc(t('音程'))}</small>${semi}</span>${btn('semi+', ICON.plus, '音程')}`);
+    // 音程の数字は、押すと数字で入れられる（v1.53.0。画面揺れだけのときは強さの % なので、押せない）
+    const semiVal = sel.some((e) => remix.canRepitch(e) && e.type !== 'shakeEntity')
+      ? `<button class="val semival" data-c="semiType" title="${esc(t('音程を数字で入れる'))}" aria-label="${esc(t('音程を数字で入れる'))}"${dis}><small>${esc(t('音程'))}</small>${semi}</button>`
+      : `<span class="val"><small>${esc(t('音程'))}</small>${semi}</span>`;
+    html += grp(`<span class="hint">${esc(t('音程'))}</span>${btn('semi-', ICON.minus, '音程')}${semiVal}${btn('semi+', ICON.plus, '音程')}`);
   }
   if ((!sel.length && !tsel) || sel.some((e) => remix.hasVolume(e))) {
     const vol = one ? `${one.volume}%` : '…';
@@ -1552,6 +1630,7 @@ $('ctxbar').addEventListener('click', (e) => {
     case 'dup': duplicateSelection(); break;
     case 'semi-': changeSemitone(-1); break;
     case 'semi+': changeSemitone(1); break;
+    case 'semiType': { const b = e.target.closest('[data-c]'); if (semiPad) closeSemiPad(); else openSemiPad(b); break; }
     case 'vol-': changeVolume(-10); break;
     case 'vol+': changeVolume(10); break;
     case 'tex-': changeTexSize(-10); break;
