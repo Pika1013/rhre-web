@@ -965,6 +965,8 @@ export default {
     "Listen": "試聽",
     "Couldn't load the sound": "無法載入音效",
     "Sound from {name}": "{name} 的音效",
+    "Remove {n}": "移除 {n}",
+    "Removed \"{name}\" from the list": "已從清單移除「{name}」",
     "\"{name}\" is too big to send to the room (folders up to {n}MB)": "「{name}」太大了，無法傳給房間裡的人（資料夾最多 {n}MB）",
     "Folder from {name}": "{name} 的資料夾",
     "{n} sounds": "{n} 個音效",

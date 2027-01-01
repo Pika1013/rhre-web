@@ -4,6 +4,44 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.56.0', date: '2027-01-02',
+    ja: [
+      "「カスタム」のタブの効果音の一覧で、効果音を 1 つずつ消せるようになりました（名前の右の ×）。1 つずつ入れた音と、data.json の無いフォルダの音で使えます。置いてある音を消すときだけ、先に確かめます。みんなで編集の部屋の中では、この端末の一覧から隠すだけなので、部屋のリミックスでは今までどおり鳴ります。",
+      "みんなで編集で、部屋でリミックスのファイルを開いたとき、入っているカスタム効果音が部屋の人に届かなかったのを直しました。",
+      "みんなで編集で、カスタム効果音が全部届いているかを 2 分ごとに確かめ、足りない音があれば受け取り直すようにしました。",
+    ],
+    en: [
+      "In the Custom tab, you can now remove sounds from the list one at a time (the × to the right of the name). This works for sounds added one by one and for folders without data.json. You're only asked first when the sound is placed in the remix. Inside a co-editing room, it only hides the sound from the list on your device, so it still plays in the room's remix.",
+      "Fixed: in co-editing rooms, when a remix file was opened in the room, its custom sounds didn't reach the others.",
+      "In co-editing rooms, the app now checks every 2 minutes that all custom sounds have arrived, and gets any missing ones again.",
+    ],
+    "zh-Hant": [
+      "在「自訂」分頁的音效清單中，現在可以一個一個刪除音效（名稱右邊的 ×）。一個一個加入的聲音，以及沒有 data.json 的資料夾的聲音都能用。只有要刪除已放置的聲音時，才會先確認。在共同編輯的房間裡，只會從這台裝置的清單中隱藏，所以房間的混音裡照樣會響。",
+      "修正了在共同編輯的房間裡打開混音檔案時，檔案裡的自訂音效沒有傳給房間裡的人的問題。",
+      "在共同編輯的房間裡，現在每 2 分鐘會確認自訂音效是否全部收到，缺少的聲音會重新接收。",
+    ],
+    ko: [
+      "\"커스텀\" 탭의 효과음 목록에서 효과음을 하나씩 지울 수 있게 했어요(이름 오른쪽의 ×). 하나씩 넣은 소리와 data.json이 없는 폴더의 소리에서 쓸 수 있어요. 놓여 있는 소리를 지울 때만 먼저 확인해요. 함께 편집하는 방 안에서는 이 기기의 목록에서 숨기기만 하니까, 방의 리믹스에서는 지금처럼 소리가 나요.",
+      "함께 편집하는 방에서 리믹스 파일을 열었을 때, 그 안의 커스텀 효과음이 방 사람들에게 전해지지 않던 문제를 고쳤어요.",
+      "함께 편집하는 방에서 2분마다 커스텀 효과음이 전부 도착했는지 확인하고, 빠진 소리가 있으면 다시 받게 했어요.",
+    ],
+    es: [
+      "En la pestaña Personalizado, ahora puedes quitar sonidos de la lista uno por uno (la × a la derecha del nombre). Funciona con los sonidos añadidos uno a uno y con las carpetas sin data.json. Solo se pregunta antes cuando el sonido está puesto en el remix. Dentro de una sala de edición conjunta, solo se oculta de la lista en tu dispositivo, así que sigue sonando en el remix de la sala.",
+      "Corregido: en las salas de edición conjunta, al abrir un archivo de remix en la sala, sus sonidos personalizados no llegaban a los demás.",
+      "En las salas de edición conjunta, ahora se comprueba cada 2 minutos que hayan llegado todos los sonidos personalizados, y los que falten se vuelven a recibir.",
+    ],
+    fr: [
+      "Dans l'onglet Perso, vous pouvez maintenant retirer les sons de la liste un par un (le × à droite du nom). Cela marche pour les sons ajoutés un par un et pour les dossiers sans data.json. On vous demande d'abord seulement quand le son est placé dans le remix. Dans un salon d'édition à plusieurs, le son est seulement masqué de la liste sur votre appareil ; il continue donc de jouer dans le remix du salon.",
+      "Corrigé : dans les salons d'édition à plusieurs, quand un fichier de remix était ouvert dans le salon, ses sons personnalisés n'arrivaient pas aux autres.",
+      "Dans les salons d'édition à plusieurs, l'appli vérifie maintenant toutes les 2 minutes que tous les sons personnalisés sont arrivés, et récupère à nouveau ceux qui manquent.",
+    ],
+    de: [
+      "Im Tab „Eigene“ kannst du Sounds jetzt einzeln aus der Liste entfernen (das × rechts neben dem Namen). Das geht bei einzeln hinzugefügten Sounds und bei Ordnern ohne data.json. Nachgefragt wird nur, wenn der Sound im Remix platziert ist. In einem Raum zum gemeinsamen Bearbeiten wird der Sound nur in der Liste auf deinem Gerät ausgeblendet; im Remix des Raums spielt er also weiter.",
+      "Behoben: Wenn in einem Raum zum gemeinsamen Bearbeiten eine Remix-Datei geöffnet wurde, kamen ihre eigenen Sounds nicht bei den anderen an.",
+      "In Räumen zum gemeinsamen Bearbeiten wird jetzt alle 2 Minuten geprüft, ob alle eigenen Sounds angekommen sind; fehlende werden noch einmal geholt.",
+    ],
+  },
+  {
     v: '1.55.0', date: '2027-01-01',
     ja: [
       "みんなで編集で、フォルダごと入れたカスタム効果音は、ブロックを 1 つ置くと、そのフォルダの音が全部、部屋の人に届くようになりました（置いたパターンの分だけでなく、data.json の定義も全部）。重くならないように少しずつ順に届き、もう持っている音は受け取りません。",

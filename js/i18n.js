@@ -48,6 +48,8 @@ const EN = {
   "聞く": "Listen",
   "聞けませんでした": "Couldn't load the sound",
   "{name}の効果音": "Sound from {name}",
+  "{n} を消す": "Remove {n}",
+  "「{name}」を一覧から消しました": "Removed \"{name}\" from the list",
   "「{name}」は大きすぎるので、部屋の人に送れません（フォルダは {n}MB まで）": "\"{name}\" is too big to send to the room (folders up to {n}MB)",
   "{name}のフォルダ": "Folder from {name}",
   "効果音 {n} 個": "{n} sounds",
@@ -674,11 +676,11 @@ const EN = {
 export const LANGS = [
   { code: 'ja', name: '日本語' },
   { code: 'en', name: 'English' },
-  { code: 'zh-Hant', name: '繁體中文', v: 74 },
-  { code: 'ko', name: '한국어', v: 74 },
-  { code: 'es', name: 'Español', v: 74 },
-  { code: 'fr', name: 'Français', v: 74 },
-  { code: 'de', name: 'Deutsch', v: 74 },
+  { code: 'zh-Hant', name: '繁體中文', v: 75 },
+  { code: 'ko', name: '한국어', v: 75 },
+  { code: 'es', name: 'Español', v: 75 },
+  { code: 'fr', name: 'Français', v: 75 },
+  { code: 'de', name: 'Deutsch', v: 75 },
 ];
 const CODES = LANGS.map((l) => l.code);
 export const validLang = (l) => (CODES.includes(l) ? l : null);

@@ -2,14 +2,14 @@ import { loadRemix, loadRemixJSON, emptyRemixJSON, cleanName, isMulti, DEFAULT_D
 import { analyzeTempo, tempoPlan, placeExactPlan, placeFromPosition, planStart } from './tempo.js?v=6';
 import { AudioEngine, Player, Previewer, renderWav, renderMix, mixEndSec, detectOnset, rhreMusicLeadIn, stretchedBuffer } from './audio.js?v=33';
 import { customRegistry, gameFromJSON, parseLenientJSON } from './db.js?v=13';
-import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=121';
+import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=122';
 import { EditorView, fmtTime, LABELS, applyTheme, FONT, setCanvasFont, loadIcon, TEX_SIZE_KEY, texSizeOf } from './view.js?v=60';
 import { makeZip, readZip } from './zip.js?v=6';
 import { PLAYALONG_GAME_ID, PlayalongJudge, WINDOW } from './playalong.js?v=4';
-import { openCalibration } from './calib.js?v=37';
-import { openTapBeats, alignLabel } from './tapbeats.js?v=35';
+import { openCalibration } from './calib.js?v=38';
+import { openTapBeats, alignLabel } from './tapbeats.js?v=36';
 import { canRenderFast, canRecord, renderVideoFast, recordVideoRealtime, makeVideoPreview } from './video.js?v=14';
-import { CHANGELOG } from './changelog.js?v=131';
+import { CHANGELOG } from './changelog.js?v=132';
 import { GAME_NAMES_JA } from './gamenames.js?v=2';
 import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=18';
 import { SongShare, songHash, canShareSongs } from './songshare.js?v=11';
@@ -20,7 +20,7 @@ import { DISPLAY_GAME_ID, DISPLAY_TYPE, DISPLAY_KEY, displayOf } from './gamedis
 // みんなで編集のリンク（?room=合言葉）で開いたときの合言葉。iPhone の「ホーム画面に追加」の案内にも出す
 const LINK_ROOM = (() => { const c = cleanRoomCode(new URLSearchParams(location.search).get('room')); return isRoomCode(c) ? c : ''; })();
 
-const VERSION = '1.55.0';
+const VERSION = '1.56.0';
 const t2 = t; // ループの変数名 t と重ならないように
 const CUSTOM_GAME_ID = 'custom_web';
 // チャットを別のウィンドウに出している間（chatPip）は、そのウィンドウの中の要素も探す
@@ -1872,6 +1872,7 @@ async function openGame(gid, jumpBeat, highlightObj) {
 
 const KIND = { shakeEntity: '画面揺れ', pitchBenderEntity: 'ピッチベンド', musicDistortEntity: '特殊', pattern: 'パターン', keepTheBeat: '繰り返し', equidistant: '等間隔', randomCue: 'ランダム', multiCue: '複合', pitchDependent: '音程別', endEntity: '終わり', subtitleEntity: '字幕', textureEntity: '画像', playalongEntity: 'ボタン' };
 const PV_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg>';
+const DEL_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>';
 
 function renderListHead(game) {
   const head = $('listHead');
@@ -1951,7 +1952,8 @@ function showGameList(game, highlightObj, filter, extra) {
   const ids = new Set([game.id, ...variantsOf(game.id).map((v) => v.id)]);
   for (const b of $('gameGrid').children) b.classList?.toggle('sel', !!b.dataset?.gids && b.dataset.gids.split(' ').some((id) => ids.has(id)));
   const used = new Set(remix.entities.map((e) => e.o));
-  const objs = listObjects(game.objects.filter((o) => !o.ext), filter);
+  const hid = game.isCustom ? hiddenCustom() : null; // 部屋の中で一覧から消したカスタム効果音（v1.56.0）
+  const objs = listObjects(game.objects.filter((o) => !o.ext && !hid?.has(o.id)), filter);
   const heads = new Map(); // この項目の前に見出しを出す
   for (const set of extra || []) {
     const add = listObjects(set.objects || [], filter).filter((o) => !objs.includes(o));
@@ -2022,6 +2024,16 @@ function showGameList(game, highlightObj, filter, extra) {
       pv.innerHTML = PV_SVG;
       pv.addEventListener('click', () => preview(o));
       row.appendChild(pv);
+    }
+    // 1 つずつ入れた音・data.json の無いフォルダの音は、1 つずつ消せる（v1.56.0）
+    if (canRemoveOne(game, o)) {
+      const del = document.createElement('button');
+      del.className = 'pv del';
+      del.title = t('消す');
+      del.setAttribute('aria-label', t('{n} を消す', { n: cleanName(o.name) }));
+      del.innerHTML = DEL_SVG;
+      del.addEventListener('click', () => removeCustomSound(game, o));
+      row.appendChild(del);
     }
     list.appendChild(row);
     if (o === highlightObj) requestAnimationFrame(() => row.scrollIntoView({ block: 'nearest' }));
@@ -4593,6 +4605,7 @@ async function importCustomEntries(entries, fallback) {
     if (packIconUrls.has(folder)) { URL.revokeObjectURL(packIconUrls.get(folder)); packIconUrls.delete(folder); }
     const meta = { folder, json, files, icon, addedAt: Date.now() };
     customPacks = [...customPacks.filter((m) => m.folder !== folder), meta];
+    if (json == null) setHiddenCustom((l) => l.filter((x) => !x.startsWith(`custom_${folder}/`)));
     done.push({ folder, count: files.length, gid: null });
   }
   if (done.some((d) => !d.gid)) {
@@ -4635,6 +4648,7 @@ async function importCustomZip(file) {
 }
 
 function removeCustomGame(game) {
+  setHiddenCustom((l) => l.filter((x) => !x.startsWith(`${game.id}/`)));
   if (game.id === CUSTOM_GAME_ID) {
     customSounds = [];
     store.set('customSounds', customSounds);
@@ -4661,7 +4675,86 @@ function removeCustomGame(game) {
   toast(t('「{name}」を消しました', { name: customLabel(game) }), 2500, 'info');
 }
 
-const customLabel = (g) => (g.id === CUSTOM_GAME_ID ? `${t('カスタム効果音')}（${customSounds.length}）` : g.name);
+const customLabel = (g) => {
+  if (g.id !== CUSTOM_GAME_ID) return g.name;
+  const hid = hiddenCustom();
+  return `${t('カスタム効果音')}（${customSounds.filter((c) => !hid.has(`${CUSTOM_GAME_ID}/${c.id}`)).length}）`;
+};
+
+// ---- カスタム効果音を 1 つずつ消す（v1.56.0。本人「リスト上から一つずつ効果音を削除できるようにして。一気に全部消すんじゃなくて。
+// みんなで編集でも、リスト上から非表示にするだけ。」）
+// 部屋の外では端末から消す。部屋の中では、この端末の一覧から隠すだけ（音は残るので、部屋のリミックスでは鳴り、部屋の人にも届く）。
+// 隠したものは部屋を抜けても隠したまま（同じフォルダを入れ直すと、また出る）
+const hiddenCustom = () => new Set(settings.hiddenCustom || []);
+function setHiddenCustom(fn) {
+  const next = [...new Set(fn(settings.hiddenCustom || []))];
+  if (next.length) settings.hiddenCustom = next; else delete settings.hiddenCustom;
+  saveSettings();
+}
+const packMetaOf = (game) => (game.id === CUSTOM_GAME_ID ? null : customPacks.find((m) => m.folder === game.folder) || null);
+function canRemoveOne(game, o) {
+  if (!game.isCustom || o.type !== 'cue' || !o.url) return false;
+  if (game.id === CUSTOM_GAME_ID) return o.url.startsWith('custom:');
+  const meta = packMetaOf(game);
+  return !!meta && meta.json == null;
+}
+
+function removeCustomSound(game, o) {
+  const name = cleanName(o.name);
+  if (room.client) {
+    setHiddenCustom((l) => [...l, o.id]);
+    customListChanged(game);
+    toast(t('「{name}」を一覧から消しました', { name }), 2500, 'info');
+    return;
+  }
+  // 置いてあるときだけ確かめる（ブロックは残るが、鳴らなくなる）
+  if (remix?.entities.some((e) => e.id === o.id)) {
+    confirmBox(t('カスタム効果音を消す'), t('「{name}」をこの端末から消します。置いてあるブロックは残りますが、音は鳴らなくなります。', { name }), t('消す'), () => deleteCustomSound(game, o));
+  } else deleteCustomSound(game, o);
+}
+
+function deleteCustomSound(game, o) {
+  const name = cleanName(o.name);
+  if (game.id === CUSTOM_GAME_ID) {
+    const id = o.url.slice('custom:'.length);
+    if (!customSounds.some((c) => c.id === id)) return;
+    customSounds = customSounds.filter((c) => c.id !== id);
+    store.set('customSounds', customSounds);
+    engine.buffers.delete(o.url);
+    buildCustomGame();
+  } else {
+    const meta = packMetaOf(game);
+    const pre = `cpack:${meta?.folder}/`;
+    if (!meta || !o.url.startsWith(pre)) return;
+    const f = o.url.slice(pre.length);
+    const files = meta.files.filter((x) => x !== f);
+    // 最後の 1 つなら、フォルダごと消す
+    if (!files.some((x) => !x.includes('/') && PACK_AUDIO.test(x))) { removeCustomGame(game); return; }
+    customPacks = customPacks.map((m) => (m === meta ? { ...meta, files } : m));
+    store.set('customPacks', customPacks);
+    store.putMany([[o.url, null]]).catch((e) => console.error(e));
+    engine.buffers.delete(o.url);
+    buildCustomPacks();
+    refreshCustomInRemix();
+  }
+  setHiddenCustom((l) => l.filter((x) => x !== o.id));
+  customListChanged(game);
+  toast(t('「{name}」を消しました', { name }), 2500, 'info');
+}
+
+// 一覧と、ミニゲームの一覧（数）を描き直す。音が無くなったら、右の一覧を空に
+function customListChanged(game) {
+  const g = customGameById(game.id);
+  if (shownGame?.id === game.id) {
+    if (g) showGameList(g);
+    else {
+      shownGame = null;
+      $('listHead').textContent = t('パターン');
+      $('list').innerHTML = `<div class="empty">${esc(t('ミニゲームを選ぶと、パターンが並びます。名前を押してからトラックの空いている所をタップすると置けます。スピーカーのボタンで試聴できます。'))}</div>`;
+    }
+  }
+  renderGrid();
+}
 
 function customTile(g) {
   const b = document.createElement('button');
@@ -7451,6 +7544,8 @@ function roomReplaceRemix() {
   const ops = [{ k: 'g', v: roomG(remix.roomGlobals()) }, ...remix.entities.map((e) => ({ k: 'put', uid: e.uid, e: remix.entToJSON(e) }))];
   room.client.replace(ops);
   if (musicFile && !musicFile.fromRoom) roomShareSong(false);
+  // 開いたリミックスのカスタム効果音・画像を部屋に載せる（v1.56.0 より前は、次に編集するまで載らなかった）
+  roomImgSoon(500);
 }
 
 // ---- みんなで再生：部屋を作った人が押すと、サーバーの時計で 1.5 秒後に全員が同じ所から再生を始める
@@ -8997,9 +9092,50 @@ async function roomSyncSounds() {
   }
   if (add.length && room.active && room.client) {
     for (const x of add) room.sndSent.add(x.k);
-    room.client.snd(add);
+    // サーバーは 1 回に 50 個まで受け取る（v1.56.0 より前は、それより多いと残りが載らなかった）
+    for (let i = 0; i < add.length; i += 50) room.client.snd(add.slice(i, i + 50));
   }
 }
+
+// ---- 部屋のカスタム効果音が全部届いているかを、2 分ごとに確かめる（v1.56.0。本人「数分おきにカスタム効果音がちゃんと全て受信されているか
+// 確認するシステムを作り、抜けているところがあったら読み込み直すようにしてください。」）
+// ・載せたのに部屋の一覧に入っていない効果音（サーバーが受け取れなかった）は、載せ直す
+// ・まだ受け取れていない効果音・フォルダの目次と包みは、前につながらなかった相手にも頼み直す
+// ・入れたはずのフォルダの音が足りなければ、その包みを受け取り直す
+// ・置いてあるカスタム効果音で、音が読めていないものは、読み直す
+const ROOM_SND_CHECK_MS = 2 * 60_000;
+function roomSndCheck() {
+  if (room.ev || !room.info.snd || !room.active || !room.client || room.reconnecting || !remix) return Promise.resolve();
+  const inRoom = new Set(room.snds.map((x) => x.k));
+  for (const k of [...room.sndSent]) if (!inRoom.has(k)) room.sndSent.delete(k);
+  for (const x of room.snds) if (!room.imgByC.has(x.c)) room.imgTried.delete(x.c);
+  // 受け取った音を入れ終わってから比べる
+  const job = sndInstallChain.then(async () => {
+    if (!room.active || !remix) return;
+    for (const idx of room.sndIdx.values()) {
+      if (!idx.ok) continue;
+      const want = packWanted(idx);
+      for (const i of want) {
+        const pt = idx.head.parts[i];
+        if (!room.sndDone.has(pt.c) || room.imgFetching.has(pt.c)) continue;
+        room.sndDone.delete(pt.c);
+        if (!room.myParts.has(pt.c) && room.imgByC.delete(pt.c)) room.packKeep = Math.max(0, room.packKeep - pt.n);
+      }
+      idx.want = want;
+    }
+    const miss = [...remix.allSoundCues().keys()].filter((u) => /^(custom|cpack):/.test(u) && !engine.buffers.has(u));
+    if (miss.length) {
+      for (const u of miss) engine.failedSounds?.delete(u);
+      for (const u of miss.filter((x) => x.startsWith('custom:'))) { const c = customSounds.find((y) => `custom:${y.id}` === u); if (c) await decodeCustom(c); }
+      await engine.loadSounds(miss.filter((u) => u.startsWith('cpack:')), remix.db);
+      view.dirty = true;
+    }
+    roomImgSoon(0);
+  }).catch((e) => console.error(e));
+  sndInstallChain = job;
+  return job;
+}
+setInterval(roomSndCheck, ROOM_SND_CHECK_MS);
 
 function sndPackOf(o) {
   if (!o?.game?.isCustom) return Promise.resolve(null);
@@ -10695,7 +10831,7 @@ if ((new URLSearchParams(location.search).get('demo') || window.RHRE_DEMO) === '
 }
 
 // 動作確認用（URL に ?debug を付けたときだけ）
-if (/[?&]debug\b/.test(location.search)) window.__rhre = { view, engine, player, get remix() { return remix; }, get judge() { return judge; }, get musicBuf() { return musicBuf; }, get videoBlob() { return videoBlob; }, get videoDiag() { return videoDiag; }, room, loadMusic: (bytes, name) => loadMusicBytes(bytes, name), askTempo: () => askTempo(null), addTexture: (hash, bytes) => addTextureImage(hash, bytes), pickTexture: (ent) => pickTexture(ent), edit: (fn) => edit(fn), undo: () => undo(), redo: () => redo(), createRoom: (pub) => createRoom(pub, true), joinRoom: (code) => joinRoom(code), leaveRoom: () => leaveRoom(), addCustomFiles: (files) => addCustomSoundFiles(files), importCustom: (entries, fb) => importCustomEntries(entries, fb), placeAt: (o, beat, track) => placeAt(o, beat, track), get customSounds() { return customSounds; }, get customPacks() { return customPacks; }, store, chatTr: () => ({ on: chatTrOn, q: trQueue.length, inflight: trInflight, sent: trSentAt.length, list: [...chatTr].map(([k, v]) => [k.slice(0, 30), v.s]), tries: [...trTries] }) };
+if (/[?&]debug\b/.test(location.search)) window.__rhre = { view, engine, player, get remix() { return remix; }, get judge() { return judge; }, get musicBuf() { return musicBuf; }, get videoBlob() { return videoBlob; }, get videoDiag() { return videoDiag; }, room, loadMusic: (bytes, name) => loadMusicBytes(bytes, name), askTempo: () => askTempo(null), addTexture: (hash, bytes) => addTextureImage(hash, bytes), pickTexture: (ent) => pickTexture(ent), edit: (fn) => edit(fn), undo: () => undo(), redo: () => redo(), createRoom: (pub) => createRoom(pub, true), joinRoom: (code) => joinRoom(code), leaveRoom: () => leaveRoom(), addCustomFiles: (files) => addCustomSoundFiles(files), importCustom: (entries, fb) => importCustomEntries(entries, fb), placeAt: (o, beat, track) => placeAt(o, beat, track), buildRhref: () => buildRhref(), openBuffer: (ab, name) => openBuffer(ab, name), sndCheck: () => roomSndCheck(), rebuildPacks: () => { buildCustomPacks(); return refreshCustomInRemix(); }, get customSounds() { return customSounds; }, get customPacks() { return customPacks; }, store, chatTr: () => ({ on: chatTrOn, q: trQueue.length, inflight: trInflight, sent: trSentAt.length, list: [...chatTr].map(([k, v]) => [k.slice(0, 30), v.s]), tries: [...trTries] }) };
 
 applySettings();
 setStatus(t('読み込み中…')); // index.html の最初の文字は日本語なので、画面の言語で出し直す

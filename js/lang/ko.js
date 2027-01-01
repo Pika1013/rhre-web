@@ -965,6 +965,8 @@ export default {
     "Listen": "듣기",
     "Couldn't load the sound": "효과음을 불러올 수 없었어요",
     "Sound from {name}": "{name}의 효과음",
+    "Remove {n}": "{n} 지우기",
+    "Removed \"{name}\" from the list": "목록에서 \"{name}\"을(를) 지웠어요",
     "\"{name}\" is too big to send to the room (folders up to {n}MB)": "\"{name}\"은(는) 너무 커서 방 사람들에게 보낼 수 없어요(폴더는 {n}MB까지)",
     "Folder from {name}": "{name}의 폴더",
     "{n} sounds": "효과음 {n}개",

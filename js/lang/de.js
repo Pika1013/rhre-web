@@ -964,6 +964,8 @@ export default {
     "Listen": "Anhören",
     "Couldn't load the sound": "Sound konnte nicht geladen werden",
     "Sound from {name}": "Sound von {name}",
+    "Remove {n}": "{n} entfernen",
+    "Removed \"{name}\" from the list": "„{name}“ aus der Liste entfernt",
     "\"{name}\" is too big to send to the room (folders up to {n}MB)": "„{name}“ ist zu groß, um es an den Raum zu senden (Ordner bis {n} MB)",
     "Folder from {name}": "Ordner von {name}",
     "{n} sounds": "{n} Sounds",
