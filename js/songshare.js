@@ -40,7 +40,7 @@ export const canShareSongs = () => typeof RTCPeerConnection === 'function' && !!
 
 export class SongShare {
   // sendSig(相手の番号, 中身)：部屋のサーバーに紹介を頼む ／ getSong()：今送れる曲 { hash, bytes } か null
-  // getImage(目印, 相手の番号)：その相手に送ってよい画像（Uint8Array）か null（Promise でもよい）
+  // getImage(目印, 相手の番号, 頼み)：その相手に送ってよい画像（Uint8Array）か null（Promise でもよい）
   constructor(sendSig, getSong, getImage) {
     this.sendSig = sendSig;
     this.getSong = getSong;
@@ -135,7 +135,8 @@ export class SongShare {
       const want = new Set(hashes);
       const got = new Set();
       let cur = null; // 届いている途中の画像 { h, size, chunks, n }
-      this.recv(provider, 'img', { imgs: [...want] }, (data, end) => {
+      // pk：フォルダの目次・包み（v1.55.0）を受け取れる。前のバージョンのアプリには、送る側がそれを送らない
+      this.recv(provider, 'img', { imgs: [...want], pk: 1 }, (data, end) => {
         if (typeof data === 'string') {
           let m = null;
           try { m = JSON.parse(data); } catch (_) { return; }
@@ -205,7 +206,7 @@ export class SongShare {
     this.links.set(d.id, { id: d.id, peer: from, ice: [] });
     const items = [];
     for (const h of d.imgs.filter((x) => typeof x === 'string').slice(0, 100)) {
-      const b = await this.getImage?.(h, from);
+      const b = await this.getImage?.(h, from, d);
       if (b && b.byteLength <= IMG_MAX) items.push([h, b]);
     }
     if (!items.length) { this.links.delete(d.id); this.sendSig(from, { k: 'nosong', id: d.id }); return; }

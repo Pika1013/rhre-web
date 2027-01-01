@@ -55,6 +55,8 @@
 //  部屋のカスタム効果音（v1.54.0）：置いたカスタム効果音のブロックの音を、画像と同じく端末どうしで直接送る。ここには目印だけ置く。
 //    snd（list：{ k：ブロックの datamodel, c：中身の目印, size }）・sndok（ks・ok）・snds（list・no）。決まりは画像と同じ（数と大きさは SND_*）。
 //    roomInfo の snd が true なら、このサーバーは効果音を扱える（前のサーバーでは、アプリは効果音を載せない）
+//    v1.55.0：フォルダごと入れた音はフォルダごと。k は目次が pack:ゲームの ID、包みが pack:ゲームの ID#番号。
+//    いっぱいのときに外すのは、使われていないもの（datamodel が今のブロックに無い。フォルダは、そのゲームのブロックが 1 つも無い）
 //  イベント（meta.event。作るときに &event=1。入る側は &ev=1 を付けたアプリだけ）：同じ曲・同じ土台から、参加者が 1 人ずつ自分の作品を作り、
 //    最後に主催者（部屋の持ち主の端末だけ。いない間もほかの人に引き継がない）が 1 つずつみんなに流して評価する。必ず公開・許可なしで入れる部屋。
 //    段階（phase）：wait（始まる前。主催者の土台を見るだけ。曲は先に届く）→ make（作る。end まで）→ judge（聴いて評価）→ end（結果）
@@ -153,9 +155,18 @@ const IMG_PEND_MAX = 30; // 1 人の許可待ちの数
 const IMG_SIZE_MAX = 5_000_000; // 1 枚の大きさ（バイト）
 const IMG_NO_KEEP = 200; // 拒否した画像（中身の目印）を覚えておく数
 const IMG_RATE = 10; // 10 秒に送れる img の数
-const SND_MAX = 100; // 部屋のカスタム効果音の数（許可待ちも入れて）
+const SND_MAX = 300; // 部屋のカスタム効果音の数（許可待ちも入れて。v1.55.0 でフォルダごと送るので 100 → 300）
+const SND_PEND_MAX = 100; // 1 人の許可待ちの数（フォルダは目次と包みで何個にもなる）
 const SND_SIZE_MAX = 10_000_000; // 1 つの大きさ（バイト。音と、その名前などをまとめたもの）
 const SND_KEY_RE = /^[^\u0000-\u001f\u007f]{1,200}$/; // ブロックの datamodel（カスタムは日本語の名前もある）
+// 部屋のカスタム効果音（k）が、今のブロック（datamodel の Set）に使われているか。フォルダ（pack:ID）は、そのゲームのブロックがあれば
+function sndUsed(k, used) {
+  if (used.has(k)) return true;
+  const m = /^pack:([^#]+)/.exec(k);
+  if (!m) return false;
+  for (const id of used) if (id.startsWith(`${m[1]}/`) || id.startsWith(`${m[1]}_`)) return true;
+  return false;
+}
 const DISPLAY_KEY = 'rhreWebDisplay'; // ゲームの表示のブロックの中身（js/gamedisplay.js と同じ）
 // 部屋を作った人だけができること。ほかの人は「お願い」を送り、許可されたら 2 分間だけできる
 const ASK_KINDS = ['open', 'sample', 'new', 'song', 'tracks', 'flip'];
@@ -963,10 +974,10 @@ export class Room extends DurableObject {
         if (!x || typeof x.k !== 'string' || !SND_KEY_RE.test(x.k) || !HASH_RE.test(x.c || '') || !(x.size > 0 && x.size <= SND_SIZE_MAX)) continue;
         if (sn.list.some((y) => y.k === x.k) || sn.no.includes(x.c)) continue;
         const ok = free || sn.list.some((y) => y.c === x.c && y.ok);
-        if (!ok && pend >= IMG_PEND_MAX) { full = true; break; }
+        if (!ok && pend >= SND_PEND_MAX) { full = true; break; }
         if (sn.list.length >= SND_MAX) {
           used = used || await this.usedModels();
-          sn.list = sn.list.filter((y) => used.has(y.k));
+          sn.list = sn.list.filter((y) => sndUsed(y.k, used));
           if (sn.list.length >= SND_MAX) { full = true; break; }
         }
         sn.list.push({ k: x.k, c: x.c, size: Math.floor(x.size), by: a.id, nick: a.nick, ok, at: now });

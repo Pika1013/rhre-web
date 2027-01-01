@@ -2,17 +2,17 @@ import { loadRemix, loadRemixJSON, emptyRemixJSON, cleanName, isMulti, DEFAULT_D
 import { analyzeTempo, tempoPlan, placeExactPlan, placeFromPosition, planStart } from './tempo.js?v=6';
 import { AudioEngine, Player, Previewer, renderWav, renderMix, mixEndSec, detectOnset, rhreMusicLeadIn, stretchedBuffer } from './audio.js?v=33';
 import { customRegistry, gameFromJSON, parseLenientJSON } from './db.js?v=13';
-import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=120';
+import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=121';
 import { EditorView, fmtTime, LABELS, applyTheme, FONT, setCanvasFont, loadIcon, TEX_SIZE_KEY, texSizeOf } from './view.js?v=60';
 import { makeZip, readZip } from './zip.js?v=6';
 import { PLAYALONG_GAME_ID, PlayalongJudge, WINDOW } from './playalong.js?v=4';
-import { openCalibration } from './calib.js?v=36';
-import { openTapBeats, alignLabel } from './tapbeats.js?v=34';
+import { openCalibration } from './calib.js?v=37';
+import { openTapBeats, alignLabel } from './tapbeats.js?v=35';
 import { canRenderFast, canRecord, renderVideoFast, recordVideoRealtime, makeVideoPreview } from './video.js?v=14';
-import { CHANGELOG } from './changelog.js?v=130';
+import { CHANGELOG } from './changelog.js?v=131';
 import { GAME_NAMES_JA } from './gamenames.js?v=2';
 import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=18';
-import { SongShare, songHash, canShareSongs } from './songshare.js?v=10';
+import { SongShare, songHash, canShareSongs } from './songshare.js?v=11';
 import { extractMp4Audio } from './mp4audio.js?v=1';
 import { guessLang, slantInto } from './translate.js?v=4';
 import { DISPLAY_GAME_ID, DISPLAY_TYPE, DISPLAY_KEY, displayOf } from './gamedisplay.js?v=1';
@@ -20,7 +20,7 @@ import { DISPLAY_GAME_ID, DISPLAY_TYPE, DISPLAY_KEY, displayOf } from './gamedis
 // みんなで編集のリンク（?room=合言葉）で開いたときの合言葉。iPhone の「ホーム画面に追加」の案内にも出す
 const LINK_ROOM = (() => { const c = cleanRoomCode(new URLSearchParams(location.search).get('room')); return isRoomCode(c) ? c : ''; })();
 
-const VERSION = '1.54.0';
+const VERSION = '1.55.0';
 const t2 = t; // ループの変数名 t と重ならないように
 const CUSTOM_GAME_ID = 'custom_web';
 // チャットを別のウィンドウに出している間（chatPip）は、そのウィンドウの中の要素も探す
@@ -7243,6 +7243,13 @@ const room = {
   sndSent: new Set(), // 部屋に載せたが、まだ一覧に入っていない効果音（k）
   sndMine: new Map(), // 自分が載せた許可待ち（k → c）
   sndToast: false, // 受け取ったことを知らせた
+  // フォルダごと送る（v1.55.0）：フォルダは「目次」（k：pack:ゲームの ID）と、4MB くらいずつの「包み」（pack:ゲームの ID#番号）に分ける
+  sndIdx: new Map(), // 届いた目次（ゲームの ID → { c, head, icon, ok, want：受け取る包みの番号 }）
+  myParts: new Map(), // 自分のフォルダの包み（中身の目印 → { gid, i, keys }。頼まれたら端末の保存から作り直す）
+  sndDone: new Set(), // 入れた包みの中身の目印
+  packBusy: false, // 包みを受け取っている途中（重くならないように、1 つずつ）
+  packKeep: 0, // ほかの人に送るために持っている、届いた包みの大きさ
+  packWarned: new Set(), // 大きすぎて送れないと知らせたフォルダ
 };
 const ROOM_HTTP = ROOM_URL.replace(/^ws/, 'http').replace(/\/ws$/, '');
 const ROOM_MAX = 10;
@@ -7900,8 +7907,17 @@ const roomHandlers = {
   // 部屋のカスタム効果音の一覧（v1.54.0）
   snds(list, no) {
     const me = room.you?.id;
-    room.snds = list.filter((x) => x && typeof x.k === 'string' && typeof x.c === 'string').map((x) => ({ ...x, snd: true }));
+    room.snds = list.filter((x) => x && typeof x.k === 'string' && typeof x.c === 'string').map((x) => {
+      const m = /^pack:([^#]+)(?:#(\d+))?$/.exec(x.k); // フォルダの目次・包み（v1.55.0）
+      return { ...x, snd: true, pk: m ? m[1] : null, part: m && m[2] != null ? Number(m[2]) : null };
+    });
     room.sndNo = new Set(no);
+    // 部屋から消えたフォルダ（拒否された・置いた人が抜けた）は、持っている包みを捨てる
+    for (const [gid, idx] of [...room.sndIdx]) {
+      if (room.snds.some((x) => x.k === `pack:${gid}` && x.c === idx.c)) continue;
+      room.sndIdx.delete(gid);
+      for (const pt of idx.head.parts) if (!room.myParts.has(pt.c) && room.imgByC.delete(pt.c) && room.sndDone.has(pt.c)) room.packKeep = Math.max(0, room.packKeep - pt.n);
+    }
     for (const x of room.snds) room.sndSent.delete(x.k);
     let okN = 0, noN = 0, newN = 0;
     for (const [k, c] of [...room.sndMine]) {
@@ -8792,8 +8808,22 @@ function roomImgSoon(ms = 300) {
   clearTimeout(room.imgTimer);
   room.imgTimer = setTimeout(() => { roomSyncImages().catch((e) => console.error(e)); }, ms);
 }
-// 管理者に見せる許可待ち（ほかの人が載せたもの。画像のあとに効果音）
-function roomImgPending() { return room.you?.host ? [...room.imgs, ...room.snds].filter((x) => !x.ok && x.by !== room.you.id) : []; }
+// 管理者に見せる許可待ち（ほかの人が載せたもの。画像のあとに効果音。フォルダは目次と包みをまとめて 1 つ：{ snd, pack, k, xs, by, nick, size }）
+function roomImgPending() {
+  if (!room.you?.host) return [];
+  const me = room.you.id;
+  const out = room.imgs.filter((x) => !x.ok && x.by !== me);
+  const packs = new Map();
+  for (const x of room.snds) {
+    if (x.ok || x.by === me) continue;
+    if (!x.pk) { out.push(x); continue; }
+    let g = packs.get(x.pk);
+    if (!g) { g = { snd: true, pack: x.pk, k: `pack:${x.pk}`, xs: [], by: x.by, nick: x.nick, size: 0 }; packs.set(x.pk, g); out.push(g); }
+    g.xs.push(x);
+    g.size += x.size;
+  }
+  return out;
+}
 // 見本・返事待ちの鍵（画像の名前と効果音の datamodel が同じでも分ける）
 const rk = (x) => (x.snd ? `s:${x.k}` : x.k);
 
@@ -8831,6 +8861,7 @@ function roomFetchImages() {
     else if (isHost && x.by !== me) roomSetPreview(x.k, b);
   }
   for (const x of room.snds) {
+    if (x.pk) continue; // フォルダは roomPackTick
     const b = room.imgByC.get(x.c);
     if (!b) continue;
     if (x.ok) { if (!remix.db.get(x.k)) roomInstallSound(x, b); }
@@ -8850,7 +8881,7 @@ function roomFetchImages() {
   };
   let changed = false;
   for (const x of [...room.imgs, ...room.snds]) {
-    if (room.imgByC.has(x.c) || room.imgFetching.has(x.c)) continue;
+    if (x.pk || room.imgByC.has(x.c) || room.imgFetching.has(x.c)) continue;
     if (x.snd && x.ok && remix.db.get(x.k)) continue; // 同じ効果音をもう持っている
     if (x.ok) {
       // 載せた人・管理者を先に、あとは受け取った人の中から（ばらばらの順で）
@@ -8882,6 +8913,7 @@ function roomFetchImages() {
         roomImgSoon(300); // 届かなかったものは、ほかの人に頼む
       });
   }
+  roomPackTick();
 }
 
 // 届いた画像（中身の目印が合うものだけ使う）
@@ -8896,7 +8928,7 @@ async function roomGotImage(c, bytes) {
     else if (room.you?.host && x.by !== me) roomSetPreview(x.k, bytes);
   }
   for (const x of room.snds) {
-    if (x.c !== c) continue;
+    if (x.pk || x.c !== c) continue;
     if (x.ok) await roomInstallSound(x, bytes);
     else if (room.you?.host && x.by !== me) roomSetSndPreview(x, bytes);
   }
@@ -8931,7 +8963,10 @@ async function roomSyncSounds() {
   if (!room.info.snd || !room.active || !room.client || room.reconnecting || !remix) return;
   const known = new Map(room.snds.map((x) => [x.k, x]));
   const add = [];
+  const packGames = new Map(); // フォルダごと入れたゲーム（ゲームの ID → ゲーム）
   for (const k of usedCustomKeys()) {
+    const g = remix.db.get(k)?.game;
+    if (g && g.id !== CUSTOM_GAME_ID && g.folder != null) { packGames.set(g.id, g); continue; }
     if (room.sndSent.has(k)) continue;
     const x = known.get(k);
     // 部屋にもうある：同じ中身を持っていれば、ほかの人に送れるようにしておく
@@ -8942,6 +8977,23 @@ async function roomSyncSounds() {
     if (room.sndNo.has(p.c)) continue;
     room.imgByC.set(p.c, p.bytes);
     add.push({ k, c: p.c, size: p.bytes.byteLength });
+  }
+  for (const [gid, g] of packGames) {
+    const ik = `pack:${gid}`;
+    if (room.sndSent.has(ik)) continue;
+    const x = known.get(ik);
+    if (x && (room.imgByC.has(x.c) || room.sndIdx.get(gid)?.c === x.c)) continue; // 部屋にもうある（同じ目次を持っている）
+    const plan = await packPlanOf(g);
+    if (!plan || !room.active) continue;
+    if (plan.tooBig) {
+      if (!room.packWarned.has(gid)) { room.packWarned.add(gid); toast(t('「{name}」は大きすぎるので、部屋の人に送れません（フォルダは {n}MB まで）', { name: g.name, n: PACK_MAX / 1_000_000 }), 4500, 'info'); }
+      continue;
+    }
+    // 同じフォルダがもう部屋にある：中身が同じなら、自分もほかの人に送れるようにしておく
+    if (x) { if (x.c === plan.idx.c) packRegister(plan); continue; }
+    if (room.sndNo.has(plan.idx.c)) continue;
+    packRegister(plan);
+    add.push({ k: ik, c: plan.idx.c, size: plan.idx.bytes.byteLength }, ...plan.parts.map((pt, i) => ({ k: `pack:${gid}#${i}`, c: pt.c, size: pt.n })));
   }
   if (add.length && room.active && room.client) {
     for (const x of add) room.sndSent.add(x.k);
@@ -8955,59 +9007,14 @@ function sndPackOf(o) {
   return sndPackMemo.get(o);
 }
 
+// 1 つずつ入れた音（custom_web）の 1 つ分。フォルダの音はフォルダごと（buildPackPlan）。
+// v1.54.0 の dir・json（ブロック 1 つ分）は、前のバージョンのアプリから届いたときのために、受け取る側（installSndPack）だけ残す
 async function buildSndPack(o) {
-  const g = o.game;
   const k = o.id;
-  const files = [];
-  let head;
-  if (g.id === CUSTOM_GAME_ID) {
-    const c = customSounds.find((x) => `${CUSTOM_GAME_ID}/${x.id}` === k);
-    if (!c) return null;
-    head = { k, kind: 'web', name: c.name };
-    files.push({ key: c.id, bytes: c.bytes });
-  } else {
-    const meta = customPacks.find((m) => m.folder === g.folder);
-    if (!meta) return null;
-    // このブロックで鳴らすもの（同じゲームの中だけ。パターンの中のキュー・イントロ・エンディングも）
-    const objs = [];
-    const seen = new Set();
-    const visit = (x) => {
-      if (!x || x.game !== g || seen.has(x.id)) return;
-      seen.add(x.id);
-      objs.push(x);
-      if (x.type === 'cue') { for (const id of [x.introSound, x.endingSound]) if (id) visit(remix.db.get(id)); }
-      else if (isMulti(x)) for (const c of remix.model.options(x)) visit(remix.db.get(c.id));
-    };
-    visit(o);
-    for (const x of objs) {
-      if (x.type !== 'cue' || typeof x.url !== 'string' || !x.url.startsWith('cpack:') || files.some((f) => f.key === x.url)) continue;
-      const ab = await customRegistry.readFile(x.url);
-      if (ab) files.push({ key: x.url, bytes: new Uint8Array(ab) });
-    }
-    if (!files.length) return null;
-    if (meta.json == null) {
-      head = { k, kind: 'dir', folder: meta.folder, name: o.name };
-    } else {
-      const d = parseLenientJSON(meta.json);
-      const gid = String(d.id || meta.folder);
-      const star = (v) => (typeof v === 'string' ? v.split('*').join(gid) : v);
-      const defs = [];
-      for (const raw of d.objects || []) {
-        const id = star(raw.id);
-        if (!seen.has(id)) continue;
-        const def = { ...raw, id };
-        if (Array.isArray(raw.cues)) def.cues = raw.cues.map((c) => ({ ...c, id: star(c.id) }));
-        if (raw.introSound) def.introSound = star(raw.introSound);
-        if (raw.endingSound) def.endingSound = star(raw.endingSound);
-        if (raw.intervals && typeof raw.intervals === 'object') def.intervals = Object.fromEntries(Object.entries(raw.intervals).map(([r, v]) => [r, star(v)]));
-        defs.push(def);
-      }
-      if (!defs.some((x) => x.id === k)) return null;
-      head = { k, kind: 'json', game: { id: gid, name: d.name || gid, series: d.series, group: d.group, noDisplay: d.noDisplay }, defs };
-    }
-    if (meta.icon && meta.icon.byteLength <= 1_000_000) files.push({ key: 'icon.png', bytes: meta.icon });
-  }
-  const bytes = encodeSndPack(head, files);
+  if (o.game.id !== CUSTOM_GAME_ID) return null;
+  const c = customSounds.find((x) => `${CUSTOM_GAME_ID}/${x.id}` === k);
+  if (!c) return null;
+  const bytes = encodeSndPack({ k, kind: 'web', name: c.name }, [{ key: c.id, bytes: c.bytes }]);
   return { c: await songHash(bytes), bytes };
 }
 
@@ -9134,11 +9141,370 @@ async function installSndPack({ head: h, files }) {
   return true;
 }
 
+// ---- フォルダごと送る（v1.55.0。本人「相手がフォルダごと入れてたら、フォルダごと送るようにして。パターンひとつとかでもなく。全部送る。
+// 重くなんない程度の量を一度に。」）。フォルダのブロックを 1 つでも置いたら、そのフォルダの音を全部送る。
+// 目次（kind: pack。k は pack:ゲームの ID）：名前など・data.json の定義（全部）・包みの一覧（中身の目印・大きさ・入っているファイル）・アイコン。
+// 包み（kind: packpart。k は pack:ゲームの ID#番号）：ファイルを決まった順に並べて PACK_PART くらいずつに分けたもの。
+// 受け取る人は目次を見て、持っていないファイルの入った包みだけを、1 つずつ受け取る（置いてあるブロックの音の包みを先に）。
+// 包みが届くたびに自分の「カスタム」に入れる（data.json の定義は、ファイルがそろったキューと、中身がそろったものから足す）。
+// 送る人は包みを持ち続けず、頼まれたら端末の保存から作り直す（同じ中身になるか目印で確かめる）。
+// 届いた包みは、ほかの人にも送れるように PACK_KEEP_MAX まで持っておく
+const PACK_PART = 4_000_000; // 1 つの包みの大きさのめやす
+const PACK_FILE_MAX = 9_500_000; // これより大きいファイルは送らない（部屋のサーバーの 1 つの上限が 10MB）
+const PACK_MAX = 100_000_000; // 1 つのフォルダ
+const PACK_KEEP_MAX = 40_000_000;
+const packPlanMemo = new WeakMap(); // ゲーム → Promise<{ gid, head, idx: { c, bytes }, parts } | { tooBig } | null>
+const packPartHead = (gid, i) => ({ k: `pack:${gid}#${i}`, kind: 'packpart', of: gid });
+const byStr = (a, b) => (a < b ? -1 : a > b ? 1 : 0); // 端末の言語によらない並び
+const packHas = (key) => packFileKeys.has(String(key).toLowerCase());
+
+function starDef(raw, star) {
+  const def = { ...raw, id: star(raw.id) };
+  if (Array.isArray(raw.cues)) def.cues = raw.cues.map((c) => ({ ...c, id: star(c?.id) }));
+  if (raw.introSound) def.introSound = star(raw.introSound);
+  if (raw.endingSound) def.endingSound = star(raw.endingSound);
+  if (raw.intervals && typeof raw.intervals === 'object') def.intervals = Object.fromEntries(Object.entries(raw.intervals).map(([r, v]) => [r, star(v)]));
+  return def;
+}
+
+function packPlanOf(g) {
+  if (!packPlanMemo.has(g)) packPlanMemo.set(g, buildPackPlan(g).catch((e) => { console.error(e); return null; }));
+  return packPlanMemo.get(g);
+}
+
+async function buildPackPlan(g) {
+  const meta = customPacks.find((m) => m.folder === g.folder);
+  if (!meta) return null;
+  const gid = g.id;
+  let d = null, keys;
+  if (meta.json == null) keys = meta.files.filter((f) => !f.includes('/') && PACK_AUDIO.test(f)).sort(byStr).map((f) => `cpack:${meta.folder}/${f}`);
+  else {
+    d = parseLenientJSON(meta.json);
+    keys = [...new Set(g.objects.filter((o) => o.type === 'cue' && typeof o.url === 'string' && o.url.startsWith('cpack:')).map((o) => o.url))].sort(byStr);
+  }
+  const parts = [];
+  let cur = [], curN = 0, total = 0;
+  const flush = async () => {
+    if (!cur.length) return;
+    const bytes = encodeSndPack(packPartHead(gid, parts.length), cur);
+    parts.push({ c: await songHash(bytes), n: bytes.byteLength, files: cur.map((f) => f.key) });
+    cur = [];
+    curN = 0;
+  };
+  for (const key of keys) {
+    const ab = await customRegistry.readFile(key);
+    if (!ab || ab.byteLength > PACK_FILE_MAX) continue;
+    total += ab.byteLength;
+    if (total > PACK_MAX) return { tooBig: true };
+    if (cur.length && curN + ab.byteLength > PACK_PART) await flush();
+    cur.push({ key, bytes: new Uint8Array(ab) });
+    curN += ab.byteLength;
+  }
+  await flush();
+  if (!parts.length) return null;
+  const star = (v) => (typeof v === 'string' ? v.split('*').join(gid) : v);
+  const head = {
+    k: `pack:${gid}`, kind: 'pack',
+    game: { id: gid, name: g.name, series: d?.series, group: d?.group, noDisplay: d?.noDisplay },
+    dir: meta.json == null ? meta.folder : null,
+    defs: d ? (d.objects || []).filter((raw) => raw && typeof raw === 'object').map((raw) => starDef(raw, star)) : null,
+    parts,
+  };
+  const bytes = encodeSndPack(head, meta.icon && meta.icon.byteLength <= 1_000_000 ? [{ key: 'icon.png', bytes: meta.icon }] : []);
+  if (bytes.byteLength > SND_SIZE_MAX) return null;
+  return { gid, head, idx: { c: await songHash(bytes), bytes }, parts };
+}
+
+// 自分のフォルダ：目次は持っておき、包みは頼まれたら作り直す
+function packRegister(plan) {
+  room.imgByC.set(plan.idx.c, plan.idx.bytes);
+  plan.parts.forEach((pt, i) => room.myParts.set(pt.c, { gid: plan.gid, i, keys: pt.files }));
+}
+async function packPartBytes(c) {
+  const mp = room.myParts.get(c);
+  if (!mp) return null;
+  const files = [];
+  for (const key of mp.keys) {
+    const ab = await customRegistry.readFile(key);
+    if (!ab) return null;
+    files.push({ key, bytes: new Uint8Array(ab) });
+  }
+  const bytes = encodeSndPack(packPartHead(mp.gid, mp.i), files);
+  return (await songHash(bytes)) === c ? bytes : null;
+}
+
+// 届いた目次が正しい形か
+function packIdxOk(h, x) {
+  if (!h || h.kind !== 'pack' || h.k !== x.k || typeof h.game?.id !== 'string' || h.game.id !== x.pk || !Array.isArray(h.parts) || !h.parts.length || h.parts.length > 300) return false;
+  if (h.parts.some((pt) => !pt || typeof pt.c !== 'string' || !Array.isArray(pt.files) || !pt.files.length || pt.files.some((k) => typeof k !== 'string' || !k.startsWith('cpack:')))) return false;
+  const gid = h.game.id;
+  if (h.dir != null) {
+    const folder = String(h.dir);
+    const pre = `cpack:${folder}/`;
+    return !!folder && !folder.includes('/') && gid === `custom_${folder}` && h.parts.every((pt) => pt.files.every((k) => k.startsWith(pre) && !k.slice(pre.length).includes('/') && PACK_AUDIO.test(k)));
+  }
+  // 元のゲーム（RHRE-database）と同じ ID のものは入れない（元のゲームの効果音が置き換わらないように）
+  if (!/^[^/\s]{1,64}$/.test(gid) || gamesIndex.some((g) => g.id === gid) || gid.startsWith('special') || gid === DISPLAY_GAME_ID || gid === PLAYALONG_GAME_ID) return false;
+  if (!Array.isArray(h.defs) || h.defs.length > 5000) return false;
+  // ファイルは、定義にあるキューの音だけ
+  const urls = new Set(h.defs.filter((o) => o && typeof o.id === 'string' && (o.type || 'cue') === 'cue').map((o) => `cpack:${o.id}.${o.fileExtension || 'ogg'}`));
+  return h.parts.every((pt) => pt.files.every((k) => urls.has(k)));
+}
+
+// 今のリミックスのブロック（このフォルダのもの）が鳴らすファイル
+function packUsedKeys(idx) {
+  const h = idx.head;
+  const gid = h.game.id;
+  const out = new Set();
+  const ids = remix.entities.map((e) => e.id).filter((id) => id.startsWith(`${gid}/`) || id.startsWith(`${gid}_`));
+  if (!ids.length) return out;
+  if (h.dir != null) {
+    const pre = `cpack:${h.dir}/`;
+    const names = new Set(ids.map((id) => id.slice(gid.length + 1)));
+    for (const pt of h.parts) for (const k of pt.files) {
+      const base = k.slice(pre.length).replace(/\.[^.]+$/, '');
+      if (names.has(base.endsWith('.loop') ? `${base.slice(0, -5)} - loop` : base)) out.add(k);
+    }
+  } else {
+    const byId = new Map(h.defs.filter((o) => typeof o?.id === 'string').map((o) => [o.id, o]));
+    const seen = new Set();
+    const visit = (id) => {
+      const o = byId.get(id);
+      if (!o || seen.has(id)) return;
+      seen.add(id);
+      if ((o.type || 'cue') === 'cue') out.add(`cpack:${o.id}.${o.fileExtension || 'ogg'}`);
+      for (const r of [...(Array.isArray(o.cues) ? o.cues.map((c) => c?.id) : []), ...(o.intervals && typeof o.intervals === 'object' ? Object.values(o.intervals) : []), o.introSound, o.endingSound]) visit(r);
+    };
+    for (const id of ids) visit(id);
+  }
+  return out;
+}
+
+// 受け取る包み：持っていないファイルが入っているもの（置いてあるブロックの音の包みを先に）
+function packWanted(idx) {
+  const h = idx.head;
+  const meta = customPacks.find((m) => m.folder === (h.dir ?? h.game.id));
+  if (meta && (meta.json == null) !== (h.dir != null)) return []; // 同じ名前で、形のちがうフォルダがある
+  const used = packUsedKeys(idx);
+  const want = [];
+  h.parts.forEach((pt, i) => { if (pt.files.some((k) => !packHas(k))) want.push(i); });
+  const first = (i) => (h.parts[i].files.some((k) => used.has(k)) ? 0 : 1);
+  return want.sort((a, b) => first(a) - first(b) || a - b);
+}
+
+// data.json の定義を足す：ファイルがそろったキューと、中で使うものがそろったもの（パターンなど）。足した数を返す
+function mergePackDefs(d, defs, gid, present) {
+  const star = (v) => (typeof v === 'string' ? v.split('*').join(String(d.id || gid)) : v);
+  const have = new Set(d.objects.map((o) => star(o?.id)));
+  const mine = (id) => typeof id === 'string' && (id.startsWith(`${gid}/`) || id.startsWith(`${gid}_`));
+  const rest = new Map((Array.isArray(defs) ? defs : []).filter((o) => o && typeof o === 'object' && mine(o.id) && !have.has(o.id)).map((o) => [o.id, o]));
+  const refs = (o) => [...(Array.isArray(o.cues) ? o.cues.map((c) => c?.id) : []), ...(o.intervals && typeof o.intervals === 'object' ? Object.values(o.intervals) : []), o.introSound, o.endingSound].filter((r) => typeof r === 'string');
+  let n = 0;
+  for (let more = true; more;) {
+    more = false;
+    for (const [id, o] of rest) {
+      const ready = (o.type || 'cue') === 'cue' ? present.has(`cpack:${o.id}.${o.fileExtension || 'ogg'}`.toLowerCase()) : refs(o).every((r) => have.has(r) || !mine(r));
+      if (!ready) continue;
+      d.objects.push(o);
+      have.add(id);
+      rest.delete(id);
+      more = true;
+      n++;
+    }
+  }
+  return n;
+}
+
+// 届いた包み（files。目次だけで定義を足すときは空）を、自分のカスタムに入れる
+async function installPackPart(idx, files) {
+  const h = idx.head;
+  const gid = h.game.id;
+  const writes = files.map((f) => [f.key, f.bytes]);
+  let meta;
+  if (h.dir != null) {
+    const folder = String(h.dir);
+    meta = customPacks.find((m) => m.folder === folder);
+    if (meta && meta.json != null) return false;
+    if (!files.length) return false;
+    if (!meta) { meta = { folder, json: null, files: [], icon: idx.icon, addedAt: Date.now() }; customPacks.push(meta); }
+    for (const f of files) { const rel = f.key.slice(folder.length + 7); if (!meta.files.includes(rel)) meta.files.push(rel); }
+  } else {
+    meta = customPacks.find((m) => m.folder === gid);
+    if (meta && meta.json == null) return false;
+    let d;
+    if (meta) { try { d = parseLenientJSON(meta.json); } catch (_) { return false; } }
+    else {
+      d = { id: gid, name: String(h.game.name || gid).slice(0, 100), series: typeof h.game.series === 'string' ? h.game.series : 'other', objects: [] };
+      if (typeof h.game.group === 'string') d.group = h.game.group;
+      if (h.game.noDisplay) d.noDisplay = true;
+    }
+    if (!Array.isArray(d.objects)) d.objects = [];
+    const present = new Set([...packFileKeys.keys(), ...files.map((f) => f.key.toLowerCase())]);
+    const added = mergePackDefs(d, h.defs, gid, present);
+    if (!files.length && !added) return false;
+    if (!meta) { meta = { folder: gid, json: '', files: [], icon: idx.icon, addedAt: Date.now() }; customPacks.push(meta); }
+    meta.json = JSON.stringify(d, null, 2);
+    for (const f of files) {
+      const rel = f.key.startsWith(`cpack:${gid}/`) ? f.key.slice(gid.length + 7) : null;
+      if (rel && !meta.files.includes(rel)) meta.files.push(rel);
+    }
+  }
+  writes.push(['customPacks', customPacks]);
+  try { await store.putMany(writes); } catch (e) { storeFailed('customPacks', e); }
+  buildCustomPacks();
+  packRefreshSoon();
+  return true;
+}
+
+// 包みが続けて届くので、リミックスの読み直しはまとめて
+let packRefreshTimer = 0;
+function packRefreshSoon() {
+  clearTimeout(packRefreshTimer);
+  packRefreshTimer = setTimeout(() => {
+    refreshCustomInRemix().catch((e) => console.error(e));
+    if (currentTab === 'custom' && !$('search').value) renderGrid();
+  }, 600);
+}
+
+function roomQueuePackInstall(idx, bytes) {
+  const job = sndInstallChain.then(async () => {
+    if (!room.active) return;
+    const files = bytes ? decodeSndPack(bytes)?.files : [];
+    if (!files || !(await installPackPart(idx, files))) return;
+    if (files.length && !room.sndToast) {
+      room.sndToast = true;
+      toast(t('部屋のカスタム効果音を受け取りました。この端末の「カスタム」のタブにも入れたので、部屋を抜けても使えます'), 5000, 'info');
+    }
+  }).catch((e) => console.error(e));
+  sndInstallChain = job;
+}
+
+// フォルダ：許可されたら持っている包みを入れ、次に受け取るもの（目次 → 包み）を 1 つだけ頼む
+function roomPackTick() {
+  if (!room.active || !room.client || room.reconnecting || !remix) return;
+  const me = room.you?.id;
+  const isHost = !!room.you?.host;
+  const entry = (k, c) => room.snds.find((x) => x.k === k && x.c === c);
+  for (const [gid, idx] of room.sndIdx) {
+    const ix = entry(`pack:${gid}`, idx.c);
+    if (!ix) continue;
+    if (ix.ok && !idx.ok) {
+      // 許可された（管理者は、聞くために受け取った包みをそのまま入れる）
+      idx.ok = true;
+      idx.want = packWanted(idx);
+      if (!idx.want.length && idx.head.dir == null) roomQueuePackInstall(idx, null);
+    }
+    if (!idx.ok) continue;
+    for (const i of idx.want) {
+      const pt = idx.head.parts[i];
+      if (room.sndDone.has(pt.c)) continue;
+      const b = room.imgByC.get(pt.c);
+      if (b && entry(`pack:${gid}#${i}`, pt.c)?.ok) { room.sndDone.add(pt.c); roomQueuePackInstall(idx, b); }
+    }
+  }
+  if (room.packBusy || !room.share) return;
+  const ids = room.members.map((m) => m.id);
+  const hostId = room.members.find((m) => m.host)?.id;
+  // 許可されたものは、載せた人・管理者を先に、あとは受け取った人の中から。許可待ちは載せた人だけが持っている
+  const pick = (x) => {
+    const tried = room.imgTried.get(x.c);
+    const order = x.ok ? [x.by, hostId, ...ids.filter((id) => id !== x.by && id !== hostId).sort(() => Math.random() - 0.5)] : [x.by];
+    return order.find((id) => id && id !== me && ids.includes(id) && !tried?.has(id)) || null;
+  };
+  const failed = (gid) => { const k = `s:pack:${gid}`; room.prev.set(k, { ...(room.prev.get(k) || {}), failed: true }); renderImgOk(); };
+  for (const x of room.snds) {
+    if (!x.pk || x.part != null || x.by === me || room.imgByC.has(x.c) || room.imgFetching.has(x.c)) continue;
+    if (room.sndIdx.get(x.pk)?.c === x.c) continue;
+    if (!x.ok && !isHost) continue;
+    const who = pick(x);
+    if (!who) { if (!x.ok && !room.prev.get(`s:pack:${x.pk}`)?.failed) failed(x.pk); continue; }
+    packFetch(x, who);
+    return;
+  }
+  for (const [gid, idx] of room.sndIdx) {
+    const ix = entry(`pack:${gid}`, idx.c);
+    if (!ix || (!ix.ok && !(isHost && ix.by !== me))) continue;
+    for (const i of idx.want) {
+      const pt = idx.head.parts[i];
+      if (room.sndDone.has(pt.c) || room.imgByC.has(pt.c) || room.imgFetching.has(pt.c)) continue;
+      const x = entry(`pack:${gid}#${i}`, pt.c);
+      if (!x || x.ok !== ix.ok) continue; // 包みの許可が目次とずれているあいだは待つ
+      const who = pick(x);
+      if (!who) { if (!x.ok && !room.prev.get(`s:pack:${gid}`)?.failed) failed(gid); continue; }
+      packFetch(x, who);
+      return;
+    }
+  }
+}
+
+function packFetch(x, who) {
+  room.packBusy = true;
+  room.imgFetching.add(x.c);
+  let got = null;
+  room.share.fetchImages(who, [x.c], (c, bytes) => { if (c === x.c) got = bytes; })
+    .catch(() => null)
+    .then(async () => {
+      let ok = false;
+      if (got && room.active && (await songHash(got).catch(() => '')) === x.c) ok = await roomGotPackItem(x, got).catch((e) => { console.error(e); return false; });
+      room.imgFetching.delete(x.c);
+      if (!ok) {
+        if (!room.imgTried.has(x.c)) room.imgTried.set(x.c, new Set());
+        room.imgTried.get(x.c).add(who);
+      }
+      room.packBusy = false;
+      roomImgSoon(ok ? 50 : 300);
+    });
+}
+
+// 届いた目次・包み（中身の目印は確かめてある）
+async function roomGotPackItem(x, bytes) {
+  const pk = decodeSndPack(bytes);
+  if (!pk) return false;
+  if (x.part == null) {
+    if (!packIdxOk(pk.head, x)) return false;
+    const icon = pk.files.find((f) => f.key === 'icon.png')?.bytes || null;
+    const idx = { c: x.c, head: pk.head, icon: icon && icon.byteLength <= 1_000_000 && icon[0] === 0x89 && icon[1] === 0x50 ? icon : null, ok: !!x.ok, want: [] };
+    room.sndIdx.set(x.pk, idx);
+    room.imgByC.set(x.c, bytes); // 目次は小さいので、ほかの人にも送れるように持っておく
+    if (x.ok) {
+      idx.want = packWanted(idx);
+      if (!idx.want.length && pk.head.dir == null) roomQueuePackInstall(idx, null);
+    } else {
+      // 管理者が聞く：包みを全部受け取る
+      idx.want = pk.head.parts.map((_, i) => i);
+      room.prev.set(`s:pack:${x.pk}`, { files: [], name: String(pk.head.game.name || x.pk), count: pk.head.parts.reduce((n, pt) => n + pt.files.length, 0), got: 0, total: pk.head.parts.length, ready: false });
+      renderImgOk();
+    }
+    return true;
+  }
+  const idx = room.sndIdx.get(x.pk);
+  const pt = idx?.head.parts[x.part];
+  if (!pt || pt.c !== x.c) return false;
+  const h = pk.head;
+  if (h.kind !== 'packpart' || h.k !== x.k || h.of !== x.pk || pk.files.length !== pt.files.length || pk.files.some((f, i) => f.key !== pt.files[i])) return false;
+  if (x.ok) {
+    room.sndDone.add(x.c);
+    if (room.packKeep + bytes.byteLength <= PACK_KEEP_MAX) { room.imgByC.set(x.c, bytes); room.packKeep += bytes.byteLength; }
+    roomQueuePackInstall(idx, bytes);
+  } else {
+    room.imgByC.set(x.c, bytes); // 管理者が聞く分（許可したら、これを入れる）
+    const p = room.prev.get(`s:pack:${x.pk}`);
+    if (p) {
+      p.files.push(...pk.files);
+      p.got++;
+      p.ready = p.got >= p.total;
+      renderImgOk();
+    }
+  }
+  return true;
+}
+
 // 管理者：許可待ちの効果音の見本
 function roomSetSndPreview(x, bytes) {
-  if (room.prev.get(rk(x))?.snd) return;
+  if (room.prev.get(rk(x))?.ready) return;
   const pk = decodeSndPack(bytes);
-  room.prev.set(rk(x), pk && pk.head.k === x.k && pk.files.some((f) => f.key !== 'icon.png') ? { snd: pk, name: sndPackName(pk) } : { failed: true });
+  const files = pk && pk.head.k === x.k ? pk.files.filter((f) => f.key !== 'icon.png') : [];
+  room.prev.set(rk(x), files.length ? { files, name: sndPackName(pk), ready: true } : { failed: true });
   renderImgOk();
 }
 
@@ -9156,7 +9522,7 @@ async function roomSndPlay(x) {
   if (roomSndOut?.key === key) { roomSndStop(); return; }
   roomSndStop();
   const p = room.prev.get(key);
-  if (!p?.snd) return;
+  if (!p?.files?.length) return;
   engine.unlock();
   previewer.stop();
   const ctx = engine.context;
@@ -9166,8 +9532,7 @@ async function roomSndPlay(x) {
   roomSndOut = me;
   renderImgOk();
   let at = ctx.currentTime + 0.05;
-  for (const f of p.snd.files) {
-    if (f.key === 'icon.png') continue;
+  for (const f of [...p.files]) {
     let buf = null;
     try { buf = await engine.decodeSfx(f.bytes.slice().buffer); } catch (_) { /* 読めない音 */ }
     if (roomSndOut !== me) return;
@@ -9186,33 +9551,43 @@ function sndOkRow(x, mk) {
   const p = room.prev.get(rk(x));
   const row = mk('div', 'img-ok-row snd');
   const pic = mk('div', 'img-ok-pic');
-  if (p?.snd) {
+  if (p?.files?.length) {
     const pb = mk('button', 'btn', roomSndOut?.key === rk(x) ? t('止める') : t('聞く'));
     pb.type = 'button';
     pb.addEventListener('click', () => roomSndPlay(x));
     pic.append(pb);
   } else pic.textContent = p?.failed ? t('聞けませんでした') : t('読み込み中…');
   const info = mk('div', 'img-ok-info');
-  info.append(mk('b', '', t('{name}の効果音', { name: x.nick || t('名前なし') })), mk('span', '', `${p?.name ? `${p.name} ／ ` : ''}${Math.max(1, Math.round(x.size / 1024))} KB`));
+  const size = x.size >= 1_000_000 ? `${(x.size / 1_000_000).toFixed(1)} MB` : `${Math.max(1, Math.round(x.size / 1024))} KB`;
+  if (x.pack) {
+    // フォルダ：名前・効果音の数・大きさ。届いている途中なら、どこまで届いたか
+    const bits = [p?.name || x.pack];
+    if (p?.count) bits.push(t('効果音 {n} 個', { n: p.count }));
+    bits.push(size);
+    if (p && !p.ready && !p.failed && p.total) bits.push(t('読み込み中 {d}/{n}', { d: p.got, n: p.total }));
+    info.append(mk('b', '', t('{name}のフォルダ', { name: x.nick || t('名前なし') })), mk('span', '', bits.join(' ／ ')));
+  } else info.append(mk('b', '', t('{name}の効果音', { name: x.nick || t('名前なし') })), mk('span', '', `${p?.name ? `${p.name} ／ ` : ''}${size}`));
   const btns = mk('div', 'img-ok-btns');
   const no = mk('button', 'btn', t('拒否'));
   no.type = 'button';
   no.addEventListener('click', () => roomImgAnswer([x], false));
   const ok = mk('button', 'btn primary', t('許可'));
   ok.type = 'button';
-  ok.disabled = !p?.snd; // 聞けない効果音は許可しない
+  ok.disabled = !p?.ready; // 聞けない効果音（フォルダは全部届くまで）は許可しない
   ok.addEventListener('click', () => roomImgAnswer([x], true));
   btns.append(no, ok);
   row.append(pic, info, btns);
   return row;
 }
 
-// ほかの人に送ってよい画像：許可された画像はだれにでも、許可待ちは管理者にだけ（見て決めてもらうため）
-function roomGetImage(c, from) {
+// ほかの人に送ってよい画像：許可された画像はだれにでも、許可待ちは管理者にだけ（見て決めてもらうため）。
+// d：相手の頼み（offer）。フォルダの目次・包みは、受け取れるアプリ（d.pk）にだけ送る（前のバージョンのアプリは入れられないので）
+async function roomGetImage(c, from, d) {
   if (!room.active) return null;
-  const bytes = room.imgByC.get(c);
-  if (!bytes) return null;
   const xs = [...room.imgs, ...room.snds].filter((x) => x.c === c);
+  if (xs.some((x) => x.pk) && !d?.pk) return null;
+  const bytes = room.imgByC.get(c) || (room.myParts.has(c) ? await packPartBytes(c) : null);
+  if (!bytes) return null;
   if (xs.some((x) => x.ok)) return bytes;
   const host = room.members.find((m) => m.host);
   return xs.length && host && host.id === from ? bytes : null;
@@ -9223,7 +9598,7 @@ function roomGetImage(c, from) {
 function roomImgReview() {
   const pend = roomImgPending();
   const keys = new Set(pend.map(rk));
-  for (const [k, p] of [...room.prev]) if (!keys.has(k)) { if (p.url) URL.revokeObjectURL(p.url); if (p.snd) roomSndStop(k); room.prev.delete(k); }
+  for (const [k, p] of [...room.prev]) if (!keys.has(k)) { if (p.url) URL.revokeObjectURL(p.url); if (p.files) roomSndStop(k); room.prev.delete(k); }
   for (const k of [...room.imgAnswered]) if (!keys.has(k)) room.imgAnswered.delete(k);
   for (const k of [...room.imgBig]) if (!keys.has(k)) room.imgBig.delete(k);
   // 管理者になったとき、自分が前に載せた許可待ちがあれば許可する
@@ -9261,7 +9636,7 @@ function roomImgAnswer(xs, ok) {
   if (!xs.length) return;
   for (const x of xs) { room.imgAnswered.add(rk(x)); if (x.snd) roomSndStop(rk(x)); }
   const ki = xs.filter((x) => !x.snd).map((x) => x.k);
-  const ks = xs.filter((x) => x.snd).map((x) => x.k);
+  const ks = xs.filter((x) => x.snd).flatMap((x) => (x.xs ? x.xs.map((y) => y.k) : [x.k]));
   if (ki.length) room.client?.imgOk(ki, ok);
   if (ks.length) room.client?.sndOk(ks, ok);
   if (!roomImgOpen().length) $('imgOkModal').hidden = true;
@@ -9307,7 +9682,7 @@ function renderImgOk() {
   $('imgOkAllowAll').disabled = !list.some(roomPrevReady);
 }
 // 見本が届いている（見られる・聞ける）か
-const roomPrevReady = (x) => { const p = room.prev.get(rk(x)); return !!(x.snd ? p?.snd : p?.url); };
+const roomPrevReady = (x) => { const p = room.prev.get(rk(x)); return !!(x.snd ? p?.ready : p?.url); };
 $('imgOkDenyAll').addEventListener('click', () => roomImgAnswer(roomImgOpen(), false));
 $('imgOkAllowAll').addEventListener('click', () => roomImgAnswer(roomImgOpen().filter(roomPrevReady), true));
 $('imgOkClose').addEventListener('click', () => { $('imgOkModal').hidden = true; roomSndStop(); renderKnocks(); });
@@ -9331,6 +9706,12 @@ function roomImgReset() {
   room.sndSent.clear();
   room.sndMine.clear();
   room.sndToast = false;
+  room.sndIdx.clear();
+  room.myParts.clear();
+  room.sndDone.clear();
+  room.packBusy = false;
+  room.packKeep = 0;
+  room.packWarned.clear();
   $('imgOkModal').hidden = true;
 }
 

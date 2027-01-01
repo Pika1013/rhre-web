@@ -4,6 +4,37 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.55.0', date: '2027-01-01',
+    ja: [
+      "みんなで編集で、フォルダごと入れたカスタム効果音は、ブロックを 1 つ置くと、そのフォルダの音が全部、部屋の人に届くようになりました（置いたパターンの分だけでなく、data.json の定義も全部）。重くならないように少しずつ順に届き、もう持っている音は受け取りません。",
+      "公開の部屋の「画像・効果音の確認」では、フォルダを 1 つの行にまとめて出します。全部届いてから「聞く」「許可」を押せます。",
+    ],
+    en: [
+      "In co-editing rooms, when you add custom sounds as a whole folder, placing one block now sends every sound in that folder to the others (not just the placed pattern; all of data.json too). It arrives a little at a time so it doesn't get heavy, and sounds people already have are skipped.",
+      "In a public room, \"Check images and sounds\" shows each folder as one row. You can press \"Listen\" and \"Allow\" once all of it has arrived.",
+    ],
+    "zh-Hant": [
+      "在共同編輯的房間裡，整個資料夾加入的自訂音效，現在只要放一個方塊，那個資料夾的所有聲音都會傳給房間裡的人（不只放的那個模式，data.json 的定義也全部傳）。為了不變重，會一點一點依序傳送，已經有的聲音不會再收。",
+      "在公開房間的「確認圖片與音效」中，每個資料夾會合成一行顯示。全部傳到後就能按「試聽」和「允許」。",
+    ],
+    ko: [
+      "함께 편집하는 방에서 폴더째로 넣은 커스텀 효과음은, 블록을 하나 놓으면 그 폴더의 소리가 전부 방 사람들에게 전해지게 했어요(놓은 패턴만이 아니라 data.json의 정의도 전부). 무거워지지 않도록 조금씩 차례로 전해지고, 이미 가진 소리는 받지 않아요.",
+      "공개 방의 \"이미지·효과음 확인\"에서는 폴더를 한 줄로 묶어서 보여 줘요. 전부 도착한 뒤에 \"듣기\"와 \"허락하기\"를 누를 수 있어요.",
+    ],
+    es: [
+      "En las salas de edición conjunta, si añadiste sonidos personalizados como una carpeta completa, al poner un bloque ahora se envían a los demás todos los sonidos de esa carpeta (no solo el patrón puesto; también todo el data.json). Llegan poco a poco para que no pese, y los sonidos que ya se tienen no se vuelven a recibir.",
+      "En una sala pública, \"Revisar imágenes y sonidos\" muestra cada carpeta en una sola fila. Puedes pulsar \"Escuchar\" y \"Permitir\" cuando haya llegado entera.",
+    ],
+    fr: [
+      "Dans les salons d'édition à plusieurs, si vous avez ajouté des sons personnalisés sous forme de dossier entier, placer un bloc envoie maintenant tous les sons de ce dossier aux autres (pas seulement le motif placé ; tout le data.json aussi). Ils arrivent petit à petit pour ne pas alourdir, et les sons déjà présents ne sont pas reçus à nouveau.",
+      "Dans un salon public, « Vérifier les images et les sons » affiche chaque dossier sur une seule ligne. Vous pouvez appuyer sur « Écouter » et « Autoriser » une fois qu'il est arrivé en entier.",
+    ],
+    de: [
+      "In Räumen zum gemeinsamen Bearbeiten werden eigene Sounds, die du als ganzen Ordner hinzugefügt hast, jetzt komplett an die anderen gesendet, sobald du einen Block platzierst (nicht nur das platzierte Pattern, sondern auch die ganze data.json). Sie kommen nach und nach an, damit es nicht schwer wird, und Sounds, die jemand schon hat, werden übersprungen.",
+      "In einem öffentlichen Raum zeigt „Bilder und Sounds prüfen“ jeden Ordner in einer Zeile. „Anhören“ und „Erlauben“ gehen, sobald alles angekommen ist.",
+    ],
+  },
+  {
     v: '1.54.0', date: '2027-01-01',
     ja: [
       "みんなで編集で、置いたカスタム効果音のブロックの音も、部屋の人に届くようになりました（画像と同じく、端末どうしで直接送ります）。届いた効果音は、受け取った人の「カスタム」のタブにも入るので、部屋を抜けても使えます。",
