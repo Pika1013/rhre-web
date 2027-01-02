@@ -4,6 +4,30 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.57.1', date: '2027-01-02',
+    ja: [
+      "みんなで編集の「チャットの音」で、ゲームを選ぶ画面の「その他」と同じ音（カウントイン・Extra Sound Effects）も選べるようにしました。言葉ちがいで同じ名前のゲームは、名前のあとに言葉（English など）を出して見分けられるようにしました。",
+    ],
+    en: [
+      "In \"Chat sound\", you can now also pick the sounds from the \"Other\" tab of the game picker (Count-Ins and Extra Sound Effects). Games that share a name in different languages now show the language after the name (English and so on).",
+    ],
+    "zh-Hant": [
+      "在「聊天的聲音」裡，現在也能選選遊戲畫面「其他」裡的聲音（Count-Ins、Extra Sound Effects）了。不同語言但同名的遊戲，會在名字後面標出語言（English 等），方便分辨。",
+    ],
+    ko: [
+      "\"채팅 소리\"에서 게임 고르는 화면의 \"기타\"에 있는 소리(Count-Ins, Extra Sound Effects)도 고를 수 있게 했어요. 언어만 다르고 이름이 같은 게임은 이름 뒤에 언어(English 등)를 붙여 구별할 수 있게 했어요.",
+    ],
+    es: [
+      "En \"Sonido del chat\" ahora también puedes elegir los sonidos de la pestaña \"Otros\" del selector de juegos (Count-Ins y Extra Sound Effects). Los juegos con el mismo nombre en distintos idiomas muestran ahora el idioma tras el nombre (English, etc.).",
+    ],
+    fr: [
+      "Dans « Son du chat », vous pouvez maintenant choisir aussi les sons de l'onglet « Autres » du choix des jeux (Count-Ins et Extra Sound Effects). Les jeux qui portent le même nom dans plusieurs langues affichent maintenant la langue après le nom (English, etc.).",
+    ],
+    de: [
+      "Unter „Chat-Ton“ kannst du jetzt auch die Sounds aus dem Tab „Sonstige“ der Spielauswahl wählen (Count-Ins und Extra Sound Effects). Spiele mit gleichem Namen in verschiedenen Sprachen zeigen jetzt die Sprache hinter dem Namen (English usw.).",
+    ],
+  },
+  {
     v: '1.57.0', date: '2027-01-02',
     ja: [
       "裏拍で鳴るメトロノームを足しました。メトロノームのボタンを長押しすると、フリック入力のように左右に四角が出ます。左へ滑らせて離すと表拍、右へ滑らせて離すと裏拍になります（メトロノームも入ります）。裏拍のときは、ボタンが紫になります。",

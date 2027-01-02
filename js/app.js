@@ -2,14 +2,14 @@ import { loadRemix, loadRemixJSON, emptyRemixJSON, cleanName, isMulti, DEFAULT_D
 import { analyzeTempo, tempoPlan, placeExactPlan, placeFromPosition, planStart } from './tempo.js?v=6';
 import { AudioEngine, Player, Previewer, renderWav, renderMix, mixEndSec, detectOnset, rhreMusicLeadIn, stretchedBuffer } from './audio.js?v=34';
 import { customRegistry, gameFromJSON, parseLenientJSON } from './db.js?v=13';
-import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=125';
+import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=126';
 import { EditorView, fmtTime, LABELS, applyTheme, FONT, setCanvasFont, loadIcon, TEX_SIZE_KEY, texSizeOf } from './view.js?v=60';
 import { makeZip, readZip } from './zip.js?v=6';
 import { PLAYALONG_GAME_ID, PlayalongJudge, WINDOW } from './playalong.js?v=4';
-import { openCalibration } from './calib.js?v=41';
-import { openTapBeats, alignLabel } from './tapbeats.js?v=39';
+import { openCalibration } from './calib.js?v=42';
+import { openTapBeats, alignLabel } from './tapbeats.js?v=40';
 import { canRenderFast, canRecord, renderVideoFast, recordVideoRealtime, makeVideoPreview } from './video.js?v=14';
-import { CHANGELOG } from './changelog.js?v=135';
+import { CHANGELOG } from './changelog.js?v=136';
 import { GAME_NAMES_JA } from './gamenames.js?v=2';
 import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=18';
 import { SongShare, songHash, canShareSongs } from './songshare.js?v=11';
@@ -20,7 +20,7 @@ import { DISPLAY_GAME_ID, DISPLAY_TYPE, DISPLAY_KEY, displayOf } from './gamedis
 // みんなで編集のリンク（?room=合言葉）で開いたときの合言葉。iPhone の「ホーム画面に追加」の案内にも出す
 const LINK_ROOM = (() => { const c = cleanRoomCode(new URLSearchParams(location.search).get('room')); return isRoomCode(c) ? c : ''; })();
 
-const VERSION = '1.57.0';
+const VERSION = '1.57.1';
 const t2 = t; // ループの変数名 t と重ならないように
 const CUSTOM_GAME_ID = 'custom_web';
 // チャットを別のウィンドウに出している間（chatPip）は、そのウィンドウの中の要素も探す
@@ -3239,14 +3239,22 @@ function fillChatSoundUi() {
   const add = (parent, value, text) => { const op = document.createElement('option'); op.value = value; op.textContent = text; parent.appendChild(op); return op; };
   add(sel, 'off', t('鳴らさない'));
   add(sel, 'beep', t('機械音'));
-  const grp = document.createElement('optgroup');
-  grp.label = t('リズム天国の効果音');
+  // ミニゲームの欄と、ゲームを選ぶ画面の「その他」のタブと同じもの（カウントイン・Extra Sound Effects。v1.57.1、本人「「その他」の音も入れて」）
+  // 言葉ちがいで同じ名前のゲームは、名前のあとに言葉を足して見分ける
   const lang = getLang();
-  const games = gamesIndex.filter((g) => !g.id.startsWith('special'))
-    .map((g) => ({ id: g.id, name: gname(g.name) }))
+  const all = gamesIndex.filter((g) => !g.id.startsWith('special'));
+  const same = new Map();
+  for (const g of all) same.set(g.name, (same.get(g.name) || 0) + 1);
+  const games = all
+    .map((g) => ({ id: g.id, other: g.series === 'other' || !!g.noDisplay,
+      name: gname(g.name) + (g.language && same.get(g.name) > 1 ? ` · ${LANG_LABEL[g.language] || g.language.toUpperCase()}` : '') }))
     .sort((a, b) => a.name.localeCompare(b.name, lang));
-  for (const g of games) add(grp, `g:${g.id}`, g.name);
-  sel.appendChild(grp);
+  for (const [label, other] of [[t('リズム天国の効果音'), false], [t('その他'), true]]) {
+    const grp = document.createElement('optgroup');
+    grp.label = label;
+    for (const g of games) if (g.other === other) add(grp, `g:${g.id}`, g.name);
+    sel.appendChild(grp);
+  }
   const id = chatSoundId();
   const gid = id ? settings.chatSoundGame || id.split(/[_/]/)[0] : null;
   sel.value = settings.chatSound === 'beep' ? 'beep' : gid && games.some((g) => g.id === gid) ? `g:${gid}` : 'off';
