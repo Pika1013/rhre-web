@@ -964,6 +964,13 @@ export default {
     "Listen": "Écouter",
     "Couldn't load the sound": "Impossible de charger le son",
     "Sound from {name}": "Son de {name}",
+    "Chat sound": "Son du chat",
+    "The sound played when someone else's chat message arrives in a co-editing room. To use a Rhythm Heaven sound, choose a minigame first, then one of its sounds.": "Le son joué quand un message de chat d'une autre personne arrive dans un salon d'édition à plusieurs. Pour utiliser un son de Rhythm Heaven, choisissez d'abord un mini-jeu, puis l'un de ses sons.",
+    "Beep": "Bip",
+    "Rhythm Heaven sounds": "Sons de Rhythm Heaven",
+    "Couldn't load this sound": "Impossible de charger ce son",
+    "On-beat": "Temps",
+    "Off-beat": "Contre",
     "Remove {n}": "Retirer {n}",
     "Removed \"{name}\" from the list": "« {name} » retiré de la liste",
     "\"{name}\" is too big to send to the room (folders up to {n}MB)": "« {name} » est trop volumineux pour être envoyé au salon (dossiers jusqu'à {n} Mo)",
@@ -1104,7 +1111,7 @@ export default {
   <li>Faites glisser sur le côté le drapeau rouge (début de la musique) et le drapeau vert (début de lecture) pour les déplacer.</li>
   <li>Snap : choisissez le pas de placement et de déplacement (de 1 à 1/32). Sous la ligne se trouvent les triolets 1/6, 1/12 et 1/24.</li>
   <li>Vitesse de lecture : faites glisser le curseur arc-en-ciel à droite de l'affichage du temps (double toucher pour revenir à 1.0).</li>
-  <li>Métronome : activez-le ou désactivez-le avec son bouton dans la barre du haut. Play-Yan saute tant qu'il est activé (vous pouvez le masquer dans « Éditeur » des paramètres).</li>
+  <li>Métronome : activez-le ou désactivez-le avec son bouton dans la barre du haut. Restez appuyé sur le bouton : des carrés apparaissent à gauche et à droite, comme pour la saisie par glissement. Glissez à gauche et relâchez pour le temps, à droite pour le contretemps (cela l'allume aussi ; sur le contretemps, le bouton est violet). Relâcher au milieu l'active ou le désactive. Play-Yan saute tant qu'il est activé (vous pouvez le masquer dans « Éditeur » des paramètres).</li>
   <li>Liste des jeux : « Choisir un jeu » en haut à gauche la masque ou l'affiche. Faites glisser la poignée de la bordure pour changer sa hauteur.</li>
 </ul>
 <p><b>Modifier</b></p>
@@ -1160,6 +1167,7 @@ export default {
   <li>« Nommer hôte » dans la liste des personnes du salon confie le rôle d'hôte à quelqu'un d'autre. Quand l'hôte part, la personne présente depuis le plus longtemps devient hôte, et quand la personne qui a créé le salon (ou à qui le rôle a été confié) revient, elle redevient hôte.</li>
   <li>« Revenir en arrière » : pendant l'édition, le serveur enregistre le salon toutes les 3 minutes (les 5 plus récents sont gardés). L'hôte peut en choisir un et remettre le salon dans cet état pour tout le monde. L'état précédent est aussi enregistré, on peut donc y revenir plus tard.</li>
   <li>Chat : quand vous êtes dans un salon, il apparaît en bas à droite de l'éditeur. Les personnes du salon peuvent s'envoyer de courts messages (120 caractères maximum, 5 toutes les 10 secondes). Touchez « Chat » pour le replier ou l'ouvrir. Faites glisser la poignée du bord supérieur vers le haut ou le bas pour changer la hauteur (double toucher pour réinitialiser). Seules les personnes du salon les voient, et ils disparaissent avec le salon. Dans Chrome, Edge, Brave et les autres navigateurs basés sur Chromium sur ordinateur, le bouton à droite de « Avec bon sens ! » ouvre le chat dans une petite fenêtre à part (elle reste au-dessus des autres fenêtres ; fermez-la pour remettre le chat à sa place). Si vous êtes l'hôte, ce qui attend votre accord (personnes qui veulent entrer, demandes, images) s'affiche aussi en haut de cette fenêtre, avec un son à chaque arrivée (les images se vérifient avec « Voir » sur l'écran principal).</li>
+  <li>Son du chat : dans « Son du chat » des Paramètres → Éditeur, vous pouvez faire retentir un son quand un message de chat d'une autre personne arrive (coupé au départ). Choisissez un bip court ou un son de Rhythm Heaven (choisissez un mini-jeu, puis l'un de ses sons).</li>
   <li>Traduction du chat : quand quelqu'un dans le salon utilise une autre langue, « Traduire en français » apparaît à côté de « Chat » (selon la langue de l'écran). Appuyez dessus pour traduire les messages dans d'autres langues vers la langue de l'écran, affichés en italique. Appuyez sur « Voir l'original » pour revenir au texte d'origine. Si vous rejoignez un salon où tout le monde utilise une autre langue, la traduction est active dès le début. C'est l'IA du serveur du salon (Cloudflare) qui traduit, et les messages du chat ne sont envoyés à aucune autre entreprise. Le nombre de traductions par jour est limité. C'est une traduction automatique, elle peut se tromper</li>
   <li>Ouvrir, ouvrir l'exemple et nouveau (ils remplacent le remix du salon pour tout le monde), choisir la chanson du salon, le nombre de pistes et inverser les pistes : seul l'hôte peut le faire. Si quelqu'un d'autre essaie, il peut demander l'autorisation à l'hôte.</li>
   <li>Un salon disparaît 2 minutes après le départ de tout le monde, ou après 2 heures sans activité.</li>

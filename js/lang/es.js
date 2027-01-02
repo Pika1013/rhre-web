@@ -964,6 +964,13 @@ export default {
     "Listen": "Escuchar",
     "Couldn't load the sound": "No se pudo cargar el sonido",
     "Sound from {name}": "Sonido de {name}",
+    "Chat sound": "Sonido del chat",
+    "The sound played when someone else's chat message arrives in a co-editing room. To use a Rhythm Heaven sound, choose a minigame first, then one of its sounds.": "El sonido que suena cuando llega un mensaje de chat de otra persona en una sala de edición conjunta. Para usar un sonido de Rhythm Heaven, elige primero un minijuego y luego uno de sus sonidos.",
+    "Beep": "Pitido",
+    "Rhythm Heaven sounds": "Sonidos de Rhythm Heaven",
+    "Couldn't load this sound": "No se pudo cargar este sonido",
+    "On-beat": "Tiempo",
+    "Off-beat": "Contra",
     "Remove {n}": "Quitar {n}",
     "Removed \"{name}\" from the list": "Se ha quitado \"{name}\" de la lista",
     "\"{name}\" is too big to send to the room (folders up to {n}MB)": "\"{name}\" es demasiado grande para enviarlo a la sala (carpetas de hasta {n} MB)",
@@ -1104,7 +1111,7 @@ export default {
   <li>Arrastra de lado la bandera roja (inicio de la música) y la verde (inicio de reproducción) para moverlas.</li>
   <li>Snap: elige el paso para colocar y mover (de 1 a 1/32). Debajo de la línea están los tresillos 1/6, 1/12 y 1/24.</li>
   <li>Velocidad de reproducción: arrastra el control arcoíris a la derecha del tiempo (doble toque para volver a 1.0).</li>
-  <li>Metrónomo: actívalo o desactívalo con su botón en la barra superior. Play-Yan salta mientras está activado (puedes ocultarlo en "Editor" de la configuración).</li>
+  <li>Metrónomo: actívalo o desactívalo con su botón en la barra superior. Mantén pulsado el botón y aparecerán cuadros a su izquierda y derecha, como al escribir deslizando. Desliza a la izquierda y suelta para tiempo, o a la derecha para contratiempo (también lo enciende; a contratiempo el botón es morado). Soltar en el centro lo activa o desactiva. Play-Yan salta mientras está activado (puedes ocultarlo en "Editor" de la configuración).</li>
   <li>Lista de juegos: "Elegir juego" en su esquina superior izquierda la oculta o la muestra. Arrastra el asa del borde para cambiar su altura.</li>
 </ul>
 <p><b>Editar</b></p>
@@ -1160,6 +1167,7 @@ export default {
   <li>Con «Hacer anfitrión» en la lista de personas de la sala, pasas el papel de anfitrión a otra persona. Si el anfitrión sale, pasa a serlo quien lleva más tiempo; y cuando vuelve quien creó la sala (o a quien se le pasó), vuelve a ser el anfitrión.</li>
   <li>«Rebobinar la sala»: mientras se edita, el servidor guarda la sala cada 3 minutos (se guardan las 5 más nuevas). El anfitrión puede elegir una y volver la sala a ese momento para todos. Lo que había antes también se guarda, así que se puede volver otra vez más tarde.</li>
   <li>Chat: mientras estás en una sala, aparece abajo a la derecha del editor. Las personas de la sala pueden enviarse mensajes cortos (hasta 120 caracteres, 5 cada 10 segundos). Toca «Chat» para plegarlo o abrirlo. Arrastra hacia arriba o abajo el tirador del borde superior para cambiar la altura (doble toque para restablecerla). Solo los ven las personas de la sala y desaparecen con la sala. En Chrome, Edge, Brave y otros navegadores basados en Chromium en el ordenador, el botón a la derecha de «¡Con sentido común!» abre el chat en una pequeña ventana aparte (queda encima de las demás ventanas; ciérrala para devolver el chat a su sitio). Si eres el anfitrión, lo que espera tu permiso (quien quiere entrar, peticiones, imágenes) también aparece arriba de esa ventana, con un sonido cuando llega (las imágenes se revisan con «Ver» en la pantalla principal).</li>
+  <li>Sonido del chat: en "Sonido del chat" de Configuración → Editor puedes hacer que suene algo cuando llega un mensaje de chat de otra persona (al principio no suena). Elige un pitido corto o un sonido de Rhythm Heaven (elige un minijuego y luego uno de sus sonidos).</li>
   <li>Traducción del chat: cuando alguien de la sala usa otro idioma, aparece «Traducir al español» junto a «Chat» (según el idioma de la pantalla). Al pulsarlo, los mensajes en otros idiomas se traducen al idioma de la pantalla y se muestran en cursiva. Pulsa «Ver original» para volver al texto original. Si entras en una sala donde todos usan otro idioma, se traduce desde el principio. Lo traduce la IA del servidor de la sala (Cloudflare) y los mensajes del chat no se envían a ninguna otra empresa. Hay un límite diario de traducciones. Es traducción automática, así que puede equivocarse</li>
   <li>Abrir, abrir el ejemplo y nuevo (reemplazan el remix de la sala para todos), elegir la canción de la sala, el número de pistas e invertir pistas solo los puede hacer el anfitrión. Si otra persona lo intenta, puede pedirle permiso al anfitrión.</li>
   <li>Una sala desaparece 2 minutos después de que todos salgan, o tras 2 horas sin actividad.</li>

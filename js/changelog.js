@@ -4,6 +4,44 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.57.0', date: '2027-01-02',
+    ja: [
+      "裏拍で鳴るメトロノームを足しました。メトロノームのボタンを長押しすると、フリック入力のように左右に四角が出ます。左へ滑らせて離すと表拍、右へ滑らせて離すと裏拍になります（メトロノームも入ります）。裏拍のときは、ボタンが紫になります。",
+      "いくつかのブロックを選んでいるときも、編集バーの「…」の「分解」で、まとめて分けられるようになりました（分けられないブロックはそのまま残ります）。",
+      "みんなで編集で、ほかの人のチャットが届いたときに音を鳴らせるようにしました。設定の「編集画面」の「チャットの音」で、短い機械音か、リズム天国の効果音を選べます（ミニゲームを選んでから、そのゲームの効果音を選びます。選ぶとその場で鳴ります）。はじめは鳴りません。",
+    ],
+    en: [
+      "Added an off-beat metronome. Press and hold the metronome button to show squares on its left and right, like flick typing on a phone keyboard. Slide left and let go for on-beat, or right for off-beat (this also turns the metronome on). The button turns purple while it is on the off-beat.",
+      "You can now split several selected blocks at once with \"Split\" in the edit bar's \"…\" (blocks that can't be split stay as they are).",
+      "In co-editing rooms, you can now have a sound play when someone else's chat message arrives. Under \"Chat sound\" in Settings → Editor, choose a short beep or a Rhythm Heaven sound (choose a minigame, then one of its sounds; it plays as you choose). It's off at first.",
+    ],
+    "zh-Hant": [
+      "新增了在反拍響的節拍器。長按節拍器按鈕，左右會像注音的滑動輸入一樣出現方塊。往左滑再放開是正拍，往右滑再放開是反拍（節拍器也會打開）。反拍時按鈕會變成紫色。",
+      "選了好幾個方塊時，也能用編輯列「…」裡的「拆分」一次分開了（不能分開的方塊會保持原樣）。",
+      "在共同編輯的房間裡，現在可以讓別人的聊天訊息傳來時發出聲音了。在設定的「編輯畫面」的「聊天的聲音」裡，可以選短短的嗶聲，或節奏天國的音效（先選迷你遊戲，再選那個遊戲的音效。選了就會馬上響）。一開始不會響。",
+    ],
+    ko: [
+      "엇박에 울리는 메트로놈을 추가했어요. 메트로놈 버튼을 길게 누르면 플릭 입력처럼 좌우에 네모가 나와요. 왼쪽으로 밀고 떼면 정박, 오른쪽으로 밀고 떼면 엇박이 돼요(메트로놈도 켜져요). 엇박일 때는 버튼이 보라색이 돼요.",
+      "블록을 여러 개 골랐을 때도 편집 바의 \"…\"에 있는 \"나누기\"로 한꺼번에 나눌 수 있게 했어요(나눌 수 없는 블록은 그대로 남아요).",
+      "함께 편집하는 방에서 다른 사람의 채팅이 도착했을 때 소리가 나게 할 수 있어요. 설정의 \"편집 화면\"에 있는 \"채팅 소리\"에서 짧은 삐 소리나 리듬 세상 효과음을 고를 수 있어요(미니게임을 고른 다음 그 게임의 효과음을 골라요. 고르면 바로 울려요). 처음에는 나지 않아요.",
+    ],
+    es: [
+      "Se añadió un metrónomo a contratiempo. Mantén pulsado el botón del metrónomo y aparecerán cuadros a su izquierda y derecha, como al escribir deslizando en un teclado de móvil. Desliza a la izquierda y suelta para tiempo, o a la derecha para contratiempo (también enciende el metrónomo). Mientras está a contratiempo, el botón se pone morado.",
+      "Ahora puedes dividir varios bloques seleccionados a la vez con \"Dividir\" en el \"…\" de la barra de edición (los que no se pueden dividir se quedan igual).",
+      "En las salas de edición conjunta, ahora puedes hacer que suene algo cuando llega un mensaje de chat de otra persona. En \"Sonido del chat\" de Configuración → Editor, elige un pitido corto o un sonido de Rhythm Heaven (elige un minijuego y luego uno de sus sonidos; suena al elegirlo). Al principio no suena.",
+    ],
+    fr: [
+      "Ajout d'un métronome sur le contretemps. Restez appuyé sur le bouton du métronome : des carrés apparaissent à sa gauche et à sa droite, comme pour la saisie par glissement d'un clavier de téléphone. Glissez à gauche et relâchez pour le temps, ou à droite pour le contretemps (cela allume aussi le métronome). Sur le contretemps, le bouton devient violet.",
+      "Vous pouvez maintenant diviser plusieurs blocs sélectionnés d'un coup avec « Diviser » dans le « … » de la barre d'édition (les blocs qu'on ne peut pas diviser restent tels quels).",
+      "Dans les salons d'édition à plusieurs, vous pouvez maintenant faire retentir un son quand un message de chat d'une autre personne arrive. Dans « Son du chat » des Paramètres → Éditeur, choisissez un bip court ou un son de Rhythm Heaven (choisissez un mini-jeu, puis l'un de ses sons ; il est joué quand vous le choisissez). Il est coupé au départ.",
+    ],
+    de: [
+      "Ein Metronom auf dem Offbeat ist dazugekommen. Halte den Metronom-Knopf gedrückt: Links und rechts erscheinen Felder, wie bei der Wischeingabe einer Handy-Tastatur. Nach links wischen und loslassen für den Schlag, nach rechts für den Offbeat (das Metronom geht dabei auch an). Auf dem Offbeat wird der Knopf lila.",
+      "Mehrere ausgewählte Blöcke lassen sich jetzt auf einmal mit „Aufteilen“ im „…“ der Bearbeitungsleiste aufteilen (Blöcke, die sich nicht aufteilen lassen, bleiben, wie sie sind).",
+      "In Räumen zum gemeinsamen Bearbeiten kann jetzt ein Ton ertönen, wenn eine Chat-Nachricht von jemand anderem ankommt. Unter „Chat-Ton“ in Einstellungen → Editor wählst du einen kurzen Piepton oder einen Rhythm-Heaven-Sound (zuerst ein Minispiel, dann einen seiner Sounds wählen; er wird beim Auswählen abgespielt). Anfangs ist er aus.",
+    ],
+  },
+  {
     v: '1.56.0', date: '2027-01-02',
     ja: [
       "「カスタム」のタブの効果音の一覧で、効果音を 1 つずつ消せるようになりました（名前の右の ×）。1 つずつ入れた音と、data.json の無いフォルダの音で使えます。置いてある音を消すときだけ、先に確かめます。みんなで編集の部屋の中では、この端末の一覧から隠すだけなので、部屋のリミックスでは今までどおり鳴ります。",

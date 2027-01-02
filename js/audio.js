@@ -489,6 +489,11 @@ function metroTickAtOrAfter(remix, beat) {
   for (const t of remix.timeSignatures) if (t.beat > beat + 1e-9 && t.beat < next) { next = t.beat; break; }
   return next;
 }
+// beat 以前で、少し前（拍子の下の数が 1 でも 1 拍ぶんの間隔より前）から数え始める拍。裏拍は拍と次の拍のまん中で鳴らすので、
+// 今より少し前の拍から見ないと、今より後ろの裏拍を飛ばしてしまう（前の分は metroFrom で飛ばす）
+function metroTickBefore(remix, beat) {
+  return metroTickAtOrAfter(remix, beat - 4);
+}
 function scheduleCowbell(ctx, dest, buf, when, accent) {
   const src = ctx.createBufferSource();
   src.buffer = buf;
@@ -649,10 +654,18 @@ export class Player {
     this.engine = engine;
     this.playing = false;
     this.metronome = false;
+    this.metroOff = false; // 裏拍で鳴らす（v1.57.0）
+    this.metroFrom = 0; // ここ（秒）より前のメトロノームの音は、もう予定に入れた（または鳴らさない）
     this.visual = [];
     this.onEnd = null;
     this.speed = 1;
     this.speedSetting = 1;
+  }
+
+  // 表拍・裏拍を切り替える。再生中なら、まだ予定に入れていない所から、新しいほうで鳴らす
+  setMetroOff(on) {
+    this.metroOff = !!on;
+    if (this.playing && this.remix) this.metroBeat = metroTickBefore(this.remix, this.remix.tempo.s2b(this.metroFrom));
   }
 
   get time() {
@@ -686,7 +699,8 @@ export class Player {
     let lo = 0, hi = this.events.length;
     while (lo < hi) { const m = (lo + hi) >> 1; if (this.events[m].start < fromSec) lo = m + 1; else hi = m; }
     this.idx = lo;
-    this.metroBeat = metroTickAtOrAfter(remix, remix.tempo.s2b(fromSec));
+    this.metroFrom = fromSec;
+    this.metroBeat = metroTickBefore(remix, remix.tempo.s2b(fromSec));
     const m = scheduleMusic(ctx, this.out, remix, musicBuf, this.ctxT0, fromSec, this.speed);
     if (m) this.sources.push(m);
     this.playing = true;
@@ -718,12 +732,16 @@ export class Player {
     }
     this.horizon = Math.max(this.horizon, horizon);
     if (this.metronome) {
+      // 裏拍のときは、拍と次の拍のまん中で鳴らす（スウィングのときは拍から秒にするときにずれる）。高い音は小節の頭の拍のあと
       const T = this.remix.tempo;
-      while (T.b2s(this.metroBeat) < horizon) {
+      for (let n = 0; n < 512; n++) {
         const b = this.metroBeat;
-        this.metroBeat = metroTickAtOrAfter(this.remix, b + 1e-6);
-        const at = T.b2s(b);
-        if (at < this.t0 - 1e-6) continue;
+        const next = metroTickAtOrAfter(this.remix, b + 1e-6);
+        const at = T.b2s(this.metroOff ? (b + next) / 2 : b);
+        if (at >= horizon) break;
+        this.metroBeat = next;
+        if (at < this.metroFrom - 1e-6) continue;
+        this.metroFrom = at + 1e-6;
         const when = this.ctxT0 + (at - this.t0) / this.speed;
         const accent = metroPart(this.remix, b) === 0;
         const buf = this.metronomeUrl && this.engine.buffers.get(this.metronomeUrl);
@@ -731,7 +749,8 @@ export class Player {
         else scheduleClick(ctx, this.out, when, accent);
       }
     } else {
-      this.metroBeat = metroTickAtOrAfter(this.remix, this.remix.tempo.s2b(horizon));
+      this.metroFrom = Math.max(this.metroFrom, horizon);
+      this.metroBeat = metroTickBefore(this.remix, this.remix.tempo.s2b(horizon));
     }
     if (this.sources.length > 400) this.sources = this.sources.slice(-200);
     if (this.live.length > 300) this.live = this.live.filter((x) => x.ev.end > now - 1);

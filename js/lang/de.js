@@ -964,6 +964,13 @@ export default {
     "Listen": "Anhören",
     "Couldn't load the sound": "Sound konnte nicht geladen werden",
     "Sound from {name}": "Sound von {name}",
+    "Chat sound": "Chat-Ton",
+    "The sound played when someone else's chat message arrives in a co-editing room. To use a Rhythm Heaven sound, choose a minigame first, then one of its sounds.": "Der Ton, wenn in einem Raum zum gemeinsamen Bearbeiten eine Chat-Nachricht von jemand anderem ankommt. Für einen Rhythm-Heaven-Sound wähle zuerst ein Minispiel und dann einen seiner Sounds.",
+    "Beep": "Piepton",
+    "Rhythm Heaven sounds": "Rhythm-Heaven-Sounds",
+    "Couldn't load this sound": "Dieser Sound konnte nicht geladen werden",
+    "On-beat": "Schlag",
+    "Off-beat": "Offbeat",
     "Remove {n}": "{n} entfernen",
     "Removed \"{name}\" from the list": "„{name}“ aus der Liste entfernt",
     "\"{name}\" is too big to send to the room (folders up to {n}MB)": "„{name}“ ist zu groß, um es an den Raum zu senden (Ordner bis {n} MB)",
@@ -1104,7 +1111,7 @@ export default {
   <li>Die rote Flagge (Musikstart) und die grüne Flagge (Wiedergabestart) lassen sich seitlich ziehen.</li>
   <li>Snap: wähle den Abstand zum Platzieren und Verschieben (1 bis 1/32). Unter der Linie stehen die Triolen 1/6, 1/12 und 1/24.</li>
   <li>Wiedergabegeschwindigkeit: zieh den Regenbogen-Regler rechts neben der Zeitanzeige (doppelt tippen für 1.0).</li>
-  <li>Metronom: mit seinem Knopf in der oberen Leiste ein-/ausschalten. Solange es an ist, hüpft Play-Yan (ausblendbar unter „Editor“ in den Einstellungen).</li>
+  <li>Metronom: mit seinem Knopf in der oberen Leiste ein-/ausschalten. Halte den Knopf gedrückt: Links und rechts erscheinen Felder wie bei der Wischeingabe. Nach links wischen und loslassen für den Schlag, nach rechts für den Offbeat (es geht dabei auch an; auf dem Offbeat ist der Knopf lila). In der Mitte loslassen schaltet ein/aus. Solange es an ist, hüpft Play-Yan (ausblendbar unter „Editor“ in den Einstellungen).</li>
   <li>Spieleliste: „Spiel wählen“ oben links blendet sie ein oder aus. Zieh den Griff am Rand, um ihre Höhe zu ändern.</li>
 </ul>
 <p><b>Bearbeiten</b></p>
@@ -1160,6 +1167,7 @@ export default {
   <li>Mit „Zum Gastgeber machen“ unter „Personen im Raum“ gibst du die Gastgeber-Rolle weiter. Wenn der Gastgeber geht, wird die Person Gastgeber, die am längsten da ist; kommt die Person zurück, die den Raum erstellt hat (oder der die Rolle übergeben wurde), wird sie wieder Gastgeber.</li>
   <li>„Raum zurücksetzen“: Während bearbeitet wird, speichert der Raumserver den Raum alle 3 Minuten (die neuesten 5 bleiben). Der Gastgeber kann einen Stand wählen und den Raum für alle darauf zurücksetzen. Der vorherige Stand wird auch gespeichert, du kannst also später wieder zurück.</li>
   <li>Chat: Solange du in einem Raum bist, erscheint er unten rechts im Editor. Die Leute im Raum können sich kurze Nachrichten schicken (bis zu 120 Zeichen, 5 alle 10 Sekunden). Tippe auf „Chat“, um ihn ein- oder auszuklappen. Ziehe den Griff am oberen Rand nach oben oder unten, um die Höhe zu ändern (doppelt tippen zum Zurücksetzen). Nur Leute im Raum sehen sie, und sie verschwinden mit dem Raum. In Chrome, Edge, Brave und anderen Chromium-Browsern am Computer öffnet der Knopf rechts neben „Bitte mit Vernunft!“ den Chat in einem kleinen eigenen Fenster (es bleibt über anderen Fenstern; schließe es, um den Chat zurückzuholen). Als Gastgeber siehst du oben in diesem Fenster auch, was auf deine Erlaubnis wartet (Leute, die rein wollen, Anfragen, Bilder), mit einem Ton, wenn etwas ankommt (Bilder prüfst du mit „Ansehen“ im Hauptfenster).</li>
+  <li>Chat-Ton: Unter „Chat-Ton“ in Einstellungen → Editor kannst du einen Ton abspielen lassen, wenn eine Chat-Nachricht von jemand anderem ankommt (anfangs aus). Wähle einen kurzen Piepton oder einen Rhythm-Heaven-Sound (zuerst ein Minispiel wählen, dann einen seiner Sounds).</li>
   <li>Chat-Übersetzung: Wenn jemand im Raum eine andere Sprache nutzt, erscheint neben „Chat“ „Auf Deutsch übersetzen“ (je nach Anzeigesprache). Tippst du darauf, werden Nachrichten in anderen Sprachen in deine Anzeigesprache übersetzt und kursiv angezeigt. Mit „Original anzeigen“ kommst du zum Originaltext zurück. Betrittst du einen Raum, in dem alle eine andere Sprache nutzen, wird von Anfang an übersetzt. Übersetzt wird von der KI des Raumservers (Cloudflare), und Chatnachrichten werden an keine andere Firma gesendet. Pro Tag gibt es eine Grenze für Übersetzungen. Es ist eine maschinelle Übersetzung und kann Fehler machen</li>
   <li>Öffnen, Beispiel öffnen und Neu (ersetzen den Remix des Raums für alle), das Lied des Raums wählen, die Anzahl der Spuren und das Umdrehen der Spuren kann nur der Gastgeber. Wenn jemand anderes es versucht, kann er den Gastgeber um Erlaubnis bitten.</li>
   <li>Ein Raum verschwindet 2 Minuten, nachdem alle gegangen sind, oder nach 2 Stunden ohne Aktivität.</li>

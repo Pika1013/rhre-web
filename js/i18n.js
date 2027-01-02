@@ -48,6 +48,13 @@ const EN = {
   "聞く": "Listen",
   "聞けませんでした": "Couldn't load the sound",
   "{name}の効果音": "Sound from {name}",
+  "チャットの音": "Chat sound",
+  "みんなで編集の部屋で、ほかの人のチャットが届いたときに鳴らす音です。リズム天国の効果音にするときは、ミニゲームを選んでから、そのゲームの効果音を選びます。": "The sound played when someone else's chat message arrives in a co-editing room. To use a Rhythm Heaven sound, choose a minigame first, then one of its sounds.",
+  "機械音": "Beep",
+  "リズム天国の効果音": "Rhythm Heaven sounds",
+  "この効果音を読み込めませんでした": "Couldn't load this sound",
+  "表": "On-beat",
+  "裏": "Off-beat",
   "{n} を消す": "Remove {n}",
   "「{name}」を一覧から消しました": "Removed \"{name}\" from the list",
   "「{name}」は大きすぎるので、部屋の人に送れません（フォルダは {n}MB まで）": "\"{name}\" is too big to send to the room (folders up to {n}MB)",
@@ -676,11 +683,11 @@ const EN = {
 export const LANGS = [
   { code: 'ja', name: '日本語' },
   { code: 'en', name: 'English' },
-  { code: 'zh-Hant', name: '繁體中文', v: 75 },
-  { code: 'ko', name: '한국어', v: 75 },
-  { code: 'es', name: 'Español', v: 75 },
-  { code: 'fr', name: 'Français', v: 75 },
-  { code: 'de', name: 'Deutsch', v: 75 },
+  { code: 'zh-Hant', name: '繁體中文', v: 78 },
+  { code: 'ko', name: '한국어', v: 78 },
+  { code: 'es', name: 'Español', v: 78 },
+  { code: 'fr', name: 'Français', v: 78 },
+  { code: 'de', name: 'Deutsch', v: 78 },
 ];
 const CODES = LANGS.map((l) => l.code);
 export const validLang = (l) => (CODES.includes(l) ? l : null);

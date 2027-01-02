@@ -73,6 +73,7 @@
     --pause: #c9b51e;
     --stop: #cf2626;
     --on: #2d6c9a;
+    --on-ura: #6f40a6; /* 裏拍のメトロノーム */
     --danger: #a83232;
     --btn-size: 40px;
     /* 画面の端の、ボタンを置かない所（iPhone の切り欠き・下のバーなど）。ページを回しているときは、回した向きに合わせて入れ替える */
@@ -141,6 +142,26 @@
   .tb svg { width: 72%; height: 72%; stroke: #fff; stroke-width: 2.2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
   .tb:disabled { opacity: 0.32; cursor: default; }
   .tb.on { background: var(--on); }
+  #metroBtn { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: none; }
+  #metroBtn.on.ura { background: var(--on-ura); }
+  /* メトロノームを長押ししたときの、フリック入力のような四角（左が表拍・右が裏拍。位置は app.js の metroFlickShow） */
+  #metroFlick { position: fixed; z-index: 70; display: flex; gap: 4px; pointer-events: none; }
+  #metroFlick[hidden] { display: none; }
+  #metroFlick .mf {
+    width: 56px; height: 56px; border-radius: 9px; display: grid; place-items: center; box-sizing: border-box;
+    background: #3a3a3a; color: #fff; border: 1px solid rgba(255, 255, 255, 0.2); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+    font-weight: 800; font-size: 20px; line-height: 1.1; text-align: center; padding: 0 2px; word-break: break-word;
+  }
+  #metroFlick .mf.long { font-size: 12px; }
+  #metroFlick .mf svg { width: 60%; height: 60%; stroke: #fff; stroke-width: 2.2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  #metroFlick .mf.sel { background: #5c5c5c; }
+  #metroFlick .mf[data-m="0"].sel { background: var(--on); }
+  #metroFlick .mf[data-m="1"].sel { background: var(--on-ura); }
+  :root[data-theme="light"] #metroFlick .mf { background: #fff; color: #1b2430; border-color: #c3c9d1; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); }
+  :root[data-theme="light"] #metroFlick .mf svg { stroke: #1b2430; }
+  :root[data-theme="light"] #metroFlick .mf.sel { background: #c9d0d8; }
+  :root[data-theme="light"] #metroFlick .mf[data-m="0"].sel { background: var(--on); }
+  :root[data-theme="light"] #metroFlick .mf[data-m="1"].sel { background: var(--on-ura); }
   #snapBtn { width: auto; padding: 0 10px; font-weight: 700; font-size: 16px; background: #2e2e2e; gap: 6px; display: flex; align-items: center; }
   #snapBtn span { font-size: 20px; }
   #transport { gap: 6px; }
@@ -642,6 +663,13 @@
     font: 700 15px var(--font); padding: 0 8px;
   }
   .set-range { flex: none; width: clamp(150px, 48%, 260px); display: flex; align-items: center; gap: 8px; }
+  /* チャットの音（ミニゲーム → 効果音・試聴） */
+  .chat-snd { flex: none; width: clamp(150px, 48%, 260px); display: flex; flex-direction: column; gap: 6px; }
+  .chat-snd select, .chat-snd-row select { width: 100%; min-width: 0; }
+  .chat-snd-row { display: flex; gap: 6px; align-items: center; }
+  .chat-snd-row select { flex: 1; }
+  .chat-snd-try { flex: none; width: 40px; height: 40px; padding: 0; display: grid; place-items: center; }
+  .chat-snd-try svg { width: 22px; height: 22px; stroke: currentColor; stroke-width: 2.2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
   .set-range input[type=range] { flex: 1; min-width: 0; height: 32px; margin: 0; accent-color: var(--accent); }
   /* 入／切のスイッチ */
   .switch { position: relative; flex: none; width: 52px; height: 30px; cursor: pointer; }
@@ -1294,7 +1322,7 @@
   /* テーマ（ライト・ブラック） */
   :root[data-theme="black"] { --chrome: #141414; --chrome-edge: #000; --btn: #262626; --btn-hi: #333; --panel: #050505; --panel-line: #2a2a2a; }
   :root[data-theme="black"] body, :root[data-theme="black"] #editor { background: #000; }
-  :root[data-theme="light"] { color-scheme: light; --chrome: #dfe3e8; --chrome-edge: #c3c9d1; --btn: #c9d0d8; --btn-hi: #b7c0ca; --panel: #f4f6f8; --panel-line: #cfd5dc; --text: #1b2430; --muted: #5c6774; --accent: #1f8fc0; --on: #8cc4e6; }
+  :root[data-theme="light"] { color-scheme: light; --chrome: #dfe3e8; --chrome-edge: #c3c9d1; --btn: #c9d0d8; --btn-hi: #b7c0ca; --panel: #f4f6f8; --panel-line: #cfd5dc; --text: #1b2430; --muted: #5c6774; --accent: #1f8fc0; --on: #8cc4e6; --on-ura: #c6a3ee; }
   :root[data-theme="light"] body, :root[data-theme="light"] #editor { background: #eef1f5; }
   :root[data-theme="light"] .tb svg { stroke: #1b2430; }
   :root[data-theme="light"] #timebox, :root[data-theme="light"] #snapBtn, :root[data-theme="light"] #transport .tb { background: #c9d0d8; }
@@ -1538,6 +1566,7 @@
 </div>
 
 <div class="popover" id="snapMenu" hidden role="menu" aria-label="スナップ"></div>
+<div id="metroFlick" hidden aria-hidden="true"><div class="mf" data-m="0">表</div><div class="mf" data-m="c"><svg viewBox="0 0 24 24"><path d="M9 3h6l4 18H5z"/><path d="M8 15h8"/><path d="M12 15l5-9"/></svg></div><div class="mf" data-m="1">裏</div></div>
 <div class="popover list" id="moreMenu" hidden role="menu"></div>
 <div class="popover semipad" id="semiPad" hidden role="dialog"></div>
 
@@ -2074,6 +2103,13 @@
             <label class="switch"><input type="checkbox" id="groupPatternsToggle" role="switch"><span aria-hidden="true"></span></label>
           </div>
           <div class="set-item">
+            <div class="set-text"><label for="chatSoundSel">チャットの音</label><p class="set-note">みんなで編集の部屋で、ほかの人のチャットが届いたときに鳴らす音です。リズム天国の効果音にするときは、ミニゲームを選んでから、そのゲームの効果音を選びます。</p></div>
+            <div class="chat-snd">
+              <select id="chatSoundSel"></select>
+              <div class="chat-snd-row" id="chatSoundCueRow" hidden><select id="chatSoundCue"></select><button type="button" class="btn chat-snd-try" id="chatSoundTry" title="試聴" aria-label="試聴"></button></div>
+            </div>
+          </div>
+          <div class="set-item">
             <div class="set-text"><label for="roomNoticeToggle">公開の部屋のお知らせ</label><p class="set-note">だれかが公開の部屋を作ったとき、左上に小さく知らせるかどうかです。</p></div>
             <label class="switch"><input type="checkbox" id="roomNoticeToggle" role="switch"><span aria-hidden="true"></span></label>
           </div>
@@ -2117,7 +2153,7 @@
       <li>赤い旗（音楽開始）と緑の旗（再生開始）は、横にドラッグして動かせます</li>
       <li>Snap：置く・動かす間隔（1〜1/32）を選ぶ。横線の下は 3 連符の 1/6・1/12・1/24</li>
       <li>再生速度：時間の表示の右にある虹色のつまみを横にドラッグ（ダブルタップで 1.0 に戻す）</li>
-      <li>メトロノーム：上のバーのボタンで入／切。入れている間はプレイやん（Play-Yan）が跳ねます（設定の「編集画面」で消せます）</li>
+      <li>メトロノーム：上のバーのボタンで入／切。ボタンを長押しすると、フリック入力のように左右に四角が出ます。左へ滑らせて離すと表拍、右は裏拍（メトロノームも入ります。裏拍のときはボタンが紫）。まん中で離すと入／切。入れている間はプレイやん（Play-Yan）が跳ねます（設定の「編集画面」で消せます）</li>
       <li>ゲーム一覧：左上の「ゲームを選ぶ」で隠す／出す。境目のつまみをドラッグすると高さを変えられます</li>
     </ul>
     <p><b>編集</b></p>
@@ -2175,6 +2211,7 @@
       <li>「部屋を巻き戻す」：部屋の中身は、編集があると 3 分ごとに部屋のサーバーに取っておかれます（新しい 5 個まで）。管理者は、その中から選んで、部屋の中身を全員の分戻せます。戻す前の中身も取っておくので、またあとで戻せます</li>
       <li>開く・サンプル・新規作成（部屋のリミックスが全員の分入れ替わります）、部屋の曲を決める、トラックの数・上下反転は、管理者だけができます。ほかの人が押すと、管理者に許可をお願いできます（管理者が「トラックの数のお願いを受けない」をオンにしているときは、トラックの数はお願いもできません）</li>
       <li>チャット：部屋に入っている間、編集画面の右下に出ます。部屋の人どうしで短いメッセージを送り合えます（120 文字まで、10 秒に 5 回まで）。「チャット」を押すと畳んだり開いたりできます。上の端のつまみを上下にドラッグすると、高さを変えられます（ダブルタップで元に戻ります）。部屋にいる人にだけ見え、部屋がなくなると消えます。パソコンの Chrome・Edge・Brave など（Chromium を使ったブラウザ）では、「常識の範囲内で！」の右のボタンで、チャットを別の小さなウィンドウに出せます（ほかのウィンドウより上に出ます。閉じると元の場所に戻ります）。管理者には、そのウィンドウの上にも許可を待っているもの（入りたい人・お願い・画像）が出て、届くと音が鳴ります（画像は元の画面の「見る」で確かめます）</li>
+      <li>チャットの音：設定の「編集画面」の「チャットの音」で、ほかの人のチャットが届いたときに音を鳴らせます（はじめは鳴りません）。短い機械音か、リズム天国の効果音（ミニゲームを選んでから、そのゲームの効果音を選ぶ）を選べます</li>
       <li>チャットの翻訳：ほかの言語の人が部屋にいるときは、チャットの「チャット」の横に「日本語に翻訳」が出ます（画面の言語で変わります）。押すと、ほかの言語のメッセージを画面の言語に訳して、斜めの文字で出します。「原文を表示」を押すと元の文に戻ります。ほかの言語の人ばかりの部屋に入ったときは、はじめから訳します。訳すのは部屋のサーバー（Cloudflare）の AI で、チャットの文をほかの会社には送りません。1 日に訳せる数には上限があります。機械翻訳なので、まちがえることがあります</li>
       <li>全員が抜けると 2 分で、だれも何もしない時間が 2 時間続くと、部屋はなくなります</li>
       <li>チャットやみんなで編集でのやりとりは、使う人どうしの自己責任でお願いします。作者はチャットの中身を見ておらず、やりとりで起きたトラブルの責任は負えません。名前・住所・連絡先など、自分のことが分かる情報は書かないでください。困った人がいたら、部屋を抜けるか、管理者が外してください。</li>
@@ -2199,7 +2236,7 @@
       <li>Drag the red flag (music start) and the green flag (playback start) sideways to move them.</li>
       <li>Snap: choose the step for placing and moving (1 to 1/32). Below the line are the triplet steps 1/6, 1/12 and 1/24.</li>
       <li>Playback speed: drag the rainbow slider to the right of the time display (double-tap to reset to 1.0).</li>
-      <li>Metronome: turn it on/off with its button on the top bar. Play-Yan jumps while it is on (you can hide it under "Editor" in Settings).</li>
+      <li>Metronome: turn it on/off with its button on the top bar. Press and hold the button to show squares on its left and right, like flick typing. Slide left and let go for on-beat, right for off-beat (this also turns it on; the button is purple on the off-beat). Letting go in the middle turns it on/off. Play-Yan jumps while it is on (you can hide it under "Editor" in Settings).</li>
       <li>Game list: "Choose a game" at its top left hides/shows it. Drag the grip on the border to change its height.</li>
     </ul>
     <p><b>Editing</b></p>
@@ -2256,6 +2293,7 @@
       <li>"Make host" in "People in the room" hands the host role to someone else. When the host leaves, the person who has been there longest becomes the host, and when the person who made the room (or the person it was handed to) comes back, they become the host again.</li>
       <li>"Rewind the room": while people edit, the room is saved on the room server every 3 minutes (the newest 5 are kept). The host can pick one and take the room back to it for everyone. What it was before is saved too, so you can go back again later.</li>
       <li>Chat: while you are in a room, it appears at the bottom right of the editor. People in the room can send each other short messages (up to 120 characters, 5 every 10 seconds). Tap "Chat" to fold or open it. Drag the grip on its top edge up or down to change its height (double-tap to reset). Only people in the room see them, and they disappear with the room. In Chrome, Edge, Brave and other Chromium-based browsers on a computer, the button to the right of "Use common sense!" opens the chat in a small separate window (it stays on top of other windows; close it to put the chat back). If you are the host, things waiting for your OK (people who want to join, requests, images) also show at the top of that window, with a chime when one arrives (check images with "View" on the main screen).</li>
+      <li>Chat sound: under "Chat sound" in Settings → Editor, you can have a sound play when someone else's chat message arrives (it's off at first). Choose a short beep or a Rhythm Heaven sound (choose a minigame, then one of its sounds).</li>
       <li>Chat translation: when someone in the room uses another language, "Translate to English" appears next to "Chat" (it follows your display language). Press it to translate messages in other languages into your language, shown in italics. Press "Show original" to go back to the original text. If you join a room where everyone uses another language, it translates from the start. It's translated by AI on the room server (Cloudflare), and chat messages are not sent to any other company. There's a daily limit on translations. It's machine translation, so it can make mistakes</li>
       <li>Open, open sample and new (these replace the room's remix for everyone), choosing the room's song, the number of tracks and flipping tracks can only be done by the host. If someone else tries, they can ask the host for permission (when the host turns on "Don't take requests for the number of tracks", nobody can even ask to change the number of tracks).</li>
       <li>A room disappears 2 minutes after everyone leaves, or after 2 hours with no activity.</li>
@@ -2282,7 +2320,7 @@
 <input type="file" id="customInput" accept="audio/*,.mp3,.ogg,.wav,.m4a,.aac,.flac" multiple hidden>
 <input type="file" id="customZipInput" accept=".zip,application/zip" multiple hidden>
 <input type="file" id="customDirInput" webkitdirectory hidden>
-<script type="module" src="js/app.js?v=247"></script>
+<script type="module" src="js/app.js?v=250"></script>
 <!-- アクセス数（GoatCounter：Cookie なし・個人を特定する情報は集めない）。
      更新したときの ?u=… などで別のページに分かれないように、ページ名は場所だけにする -->
 <script>window.goatcounter = { path: function () { return location.pathname || '/'; } };</script>

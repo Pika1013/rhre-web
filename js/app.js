@@ -1,15 +1,15 @@
 import { loadRemix, loadRemixJSON, emptyRemixJSON, cleanName, isMulti, DEFAULT_DB_COMMIT, TempoMap, subtitleKind, roundSemi } from './remix.js?v=31';
 import { analyzeTempo, tempoPlan, placeExactPlan, placeFromPosition, planStart } from './tempo.js?v=6';
-import { AudioEngine, Player, Previewer, renderWav, renderMix, mixEndSec, detectOnset, rhreMusicLeadIn, stretchedBuffer } from './audio.js?v=33';
+import { AudioEngine, Player, Previewer, renderWav, renderMix, mixEndSec, detectOnset, rhreMusicLeadIn, stretchedBuffer } from './audio.js?v=34';
 import { customRegistry, gameFromJSON, parseLenientJSON } from './db.js?v=13';
-import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=122';
+import { t, setLang, applyStatic, getLang, loadLang, langReady, langPack, tEn, validLang, detectLang, PICK_TEXT, LANGS } from './i18n.js?v=125';
 import { EditorView, fmtTime, LABELS, applyTheme, FONT, setCanvasFont, loadIcon, TEX_SIZE_KEY, texSizeOf } from './view.js?v=60';
 import { makeZip, readZip } from './zip.js?v=6';
 import { PLAYALONG_GAME_ID, PlayalongJudge, WINDOW } from './playalong.js?v=4';
-import { openCalibration } from './calib.js?v=38';
-import { openTapBeats, alignLabel } from './tapbeats.js?v=36';
+import { openCalibration } from './calib.js?v=41';
+import { openTapBeats, alignLabel } from './tapbeats.js?v=39';
 import { canRenderFast, canRecord, renderVideoFast, recordVideoRealtime, makeVideoPreview } from './video.js?v=14';
-import { CHANGELOG } from './changelog.js?v=132';
+import { CHANGELOG } from './changelog.js?v=135';
 import { GAME_NAMES_JA } from './gamenames.js?v=2';
 import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=18';
 import { SongShare, songHash, canShareSongs } from './songshare.js?v=11';
@@ -20,7 +20,7 @@ import { DISPLAY_GAME_ID, DISPLAY_TYPE, DISPLAY_KEY, displayOf } from './gamedis
 // みんなで編集のリンク（?room=合言葉）で開いたときの合言葉。iPhone の「ホーム画面に追加」の案内にも出す
 const LINK_ROOM = (() => { const c = cleanRoomCode(new URLSearchParams(location.search).get('room')); return isRoomCode(c) ? c : ''; })();
 
-const VERSION = '1.56.0';
+const VERSION = '1.57.0';
 const t2 = t; // ループの変数名 t と重ならないように
 const CUSTOM_GAME_ID = 'custom_web';
 // チャットを別のウィンドウに出している間（chatPip）は、そのウィンドウの中の要素も探す
@@ -48,6 +48,7 @@ let pausedSec = 0;
 let rewound = false; // 0拍目に戻したあと（プレイモードの判定を最初からにする）
 let loading = false;
 let metronome = false;
+let metroOff = false; // メトロノームを裏拍で鳴らす（v1.57.0）
 let multiSelect = false;
 let armed = null; // 置こうとしているデータモデル（一覧で名前を押したもの）
 let sw = null; // わたり鳥を自動で作っているとき（v1.45.0）：{ o: { down, up, pass, fdown, fup, fsucc }, marks: [{ beat, track }] }
@@ -1343,27 +1344,31 @@ function pasteAt(beat, track) {
     : m ? t('テンポの変更 {m} 個を貼り付けました', { m }) : t('{n} 個を貼り付けました', { n: items.length }));
 }
 
+// 選んでいるブロックのうち、分けられるものを全部分ける（v1.57.0 から、いくつ選んでいても。分けられないものはそのまま）
 function splitSelection() {
-  const sel = [...view.selection];
-  if (sel.length !== 1 || !remix.model.canSplit(sel[0].o)) { toast(t('このブロックは分けられません'), 2200, 'info'); return; }
-  const e = sel[0];
-  const kids = remix.model.children(e.o, e.beat, e.track, e.width, e.semitone, e.volume, remix.trackCount).map((j) => remix.entFromJSON(j));
-  if (groupOf(e)) for (const k of kids) { if (!k.extra) k.extra = {}; k.extra[GROUP_KEY] = groupOf(e); }
-  const ignore = new Set([e]);
-  for (let i = 0; i < kids.length; i++) {
-    const k = kids[i];
-    if (remix.collides(k.beat, k.track, k.width, k.height, ignore)) { toast(t('分けると、ほかのブロックと重なります'), 2500); return; }
-    ignore.add(k);
+  const sel = [...view.selection].filter((e) => remix.model.canSplit(e.o));
+  if (!sel.length) { toast(t('このブロックは分けられません'), 2200, 'info'); return; }
+  const ignore = new Set(sel);
+  const all = [];
+  for (const e of sel) {
+    const kids = remix.model.children(e.o, e.beat, e.track, e.width, e.semitone, e.volume, remix.trackCount).map((j) => remix.entFromJSON(j));
+    if (groupOf(e)) for (const k of kids) { if (!k.extra) k.extra = {}; k.extra[GROUP_KEY] = groupOf(e); }
+    // 子どうしの重なりは RHRE でも起きうるので、外のブロックとの重なりだけ確かめる
+    for (const k of kids) {
+      if (remix.collides(k.beat, k.track, k.width, k.height, ignore)) { toast(t('分けると、ほかのブロックと重なります'), 2500); return; }
+      ignore.add(k);
+    }
+    all.push(...kids);
   }
-  // 子どうしの重なりは RHRE でも起きうるので、外のブロックとの重なりだけ確かめる
-  if (!edit(() => { remix.entities = remix.entities.filter((x) => x !== e); remix.entities.push(...kids); })) return;
+  const gone = new Set(sel);
+  if (!edit(() => { remix.entities = remix.entities.filter((x) => !gone.has(x)); remix.entities.push(...all); })) return;
   // 分けたら、選んでいるものをすべて外す（「複数選択」もオフ。本人の希望。v1.43.2）
   view.selection.clear();
   view.tempoSel.clear();
   multiSelect = false;
   view.dirty = true;
   updateCtxbar();
-  setStatus(t('{n} 個に分けました', { n: kids.length }));
+  setStatus(t('{n} 個に分けました', { n: all.length }));
 }
 
 // 選んでいるテンポの変更も、ブロックと同じだけ後ろに写す（v1.38.0。テンポの変更は 1 拍の幅があるものとして数える）
@@ -1599,7 +1604,7 @@ function updateCtxbar() {
 function openMore(anchor) {
   const m = $('moreMenu');
   const sel = [...view.selection];
-  const canSplit = sel.length === 1 && remix.model.canSplit(sel[0].o);
+  const canSplit = sel.some((e) => remix.model.canSplit(e.o));
   m.innerHTML = `<button data-m="copy"${sel.length || view.tempoSel.size ? '' : ' disabled'}>${esc(t('コピー'))}</button>`
     + `<button data-m="paste"${clipboard ? '' : ' disabled'}>${esc(t('貼り付け'))}</button>`
     + `<button data-m="split"${canSplit ? '' : ' disabled'}>${esc(t('分解'))}</button>`
@@ -2564,6 +2569,7 @@ function startPlayback(fromSec) {
   }
   soundWait++;
   player.metronome = metronome;
+  player.metroOff = metroOff;
   player.onEnd = () => {
     mode = 'stopped';
     room.together = false;
@@ -2816,14 +2822,90 @@ async function loadMetronomeSound() {
     player.metronomeUrl = url;
   } catch (_) { /* 読めなければ、代わりの音で鳴らす */ }
 }
-$('metroBtn').addEventListener('click', () => {
-  metronome = !metronome;
+function setMetronome(on) {
+  metronome = on;
   player.metronome = metronome;
   view.metronome = metronome; // Play-Yan も（RHRE fresh と同じく、メトロノームを入れているときだけ）
   view.dirty = true;
   if (metronome) loadMetronomeSound();
   $('metroBtn').classList.toggle('on', metronome);
+  $('metroBtn').classList.toggle('ura', metroOff); // 裏拍のときは紫
   $('metroBtn').setAttribute('aria-pressed', String(metronome));
+}
+// 押すと入／切。長押しすると、iPhone のフリック入力のように左右に四角が出て、左へ滑らせて離すと表拍・右は裏拍（メトロノームも入る）。
+// まん中で離すと、押したときと同じ入／切。長押しを待たずに左右へ滑らせてもよい（v1.57.0）。
+// 長押しかは、時計（setTimeout）ではなく指の動きの時刻で決める（読み込みの途中などで時計が遅れても、同じように動く）
+const METRO_HOLD_MS = 350, METRO_FLICK_PX = 20;
+let metroHold = null; // { id, x, y, t, timer, flick, sel }
+let metroNoClick = 0; // この時刻（performance.now）までの次の click は、押したことにしない
+function metroFlickShow() {
+  const box = $('metroFlick');
+  const [l, , r] = box.children;
+  l.textContent = t('表');
+  r.textContent = t('裏');
+  for (const el of [l, r]) el.classList.toggle('long', el.textContent.length > 3);
+  box.hidden = false;
+  const bt = $('metroBtn').getBoundingClientRect();
+  const w = box.offsetWidth, h = box.offsetHeight;
+  box.style.left = `${Math.max(4, Math.min(innerWidth - w - 4, bt.left + bt.width / 2 - w / 2))}px`;
+  box.style.top = `${Math.max(4, Math.min(innerHeight - h - 4, bt.top + bt.height / 2 - h / 2))}px`;
+}
+function metroFlickSel(sel) {
+  for (const el of $('metroFlick').children) el.classList.toggle('sel', el.dataset.m === sel);
+}
+// 左右どちらに滑らせたか（'0' 表拍・'1' 裏拍・'c' まん中・null 上下に大きく外れた）
+const metroDir = (dx, dy) => (dx <= -METRO_FLICK_PX ? '0' : dx >= METRO_FLICK_PX ? '1' : Math.abs(dy) < 40 ? 'c' : null);
+function metroFlickStart(h) {
+  if (h.flick) return;
+  h.flick = true;
+  clearTimeout(h.timer);
+  metroFlickShow();
+  metroFlickSel(h.sel);
+}
+function metroFlickEnd() {
+  const h = metroHold;
+  if (h) clearTimeout(h.timer);
+  metroHold = null;
+  $('metroFlick').hidden = true;
+}
+$('metroBtn').addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  metroFlickEnd();
+  metroNoClick = 0;
+  const h = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, flick: false, sel: 'c' };
+  h.timer = setTimeout(() => { if (metroHold === h) metroFlickStart(h); }, METRO_HOLD_MS);
+  metroHold = h;
+  try { $('metroBtn').setPointerCapture(e.pointerId); } catch (_) { /* そのまま */ }
+});
+$('metroBtn').addEventListener('pointermove', (e) => {
+  const h = metroHold;
+  if (!h || e.pointerId !== h.id) return;
+  const dx = e.clientX - h.x, dy = e.clientY - h.y;
+  h.sel = metroDir(dx, dy);
+  if (!h.flick && (e.timeStamp - h.t >= METRO_HOLD_MS || Math.hypot(dx, dy) > 10)) metroFlickStart(h);
+  if (h.flick) metroFlickSel(h.sel);
+});
+$('metroBtn').addEventListener('pointerup', (e) => {
+  const h = metroHold;
+  if (!h || e.pointerId !== h.id) return;
+  const flick = h.flick || e.timeStamp - h.t >= METRO_HOLD_MS;
+  const sel = metroDir(e.clientX - h.x, e.clientY - h.y);
+  metroFlickEnd();
+  if (!flick) return; // 普通に押した：click で入／切
+  metroNoClick = performance.now() + 1000;
+  if (sel === '0' || sel === '1') {
+    metroOff = sel === '1';
+    player.setMetroOff(metroOff);
+    setMetronome(true);
+  } else if (sel === 'c') setMetronome(!metronome);
+});
+$('metroBtn').addEventListener('pointercancel', (e) => { if (metroHold?.id === e.pointerId) metroFlickEnd(); });
+// 長押しのメニューも出さない（ボタンの上では画面やバーも動かさない：index.html の touch-action: none）
+$('metroBtn').addEventListener('touchmove', (e) => { if (metroHold) e.preventDefault(); }, { passive: false });
+$('metroBtn').addEventListener('contextmenu', (e) => e.preventDefault());
+$('metroBtn').addEventListener('click', () => {
+  if (performance.now() < metroNoClick) { metroNoClick = 0; return; }
+  setMetronome(!metronome);
 });
 // スナップ：押すと選択肢が出る（1〜1/32）。選んだものは覚えておく
 function setSnap(v) {
@@ -3031,6 +3113,7 @@ $('settingsBtn').addEventListener('click', () => {
   $('gameNamesSelect').value = settings.gameNamesJa ? 'ja' : 'en';
   $('playYanToggle').checked = settings.playYan !== false;
   $('cueFlashToggle').checked = settings.cueFlash !== false;
+  fillChatSoundUi();
   $('roomNoticeToggle').checked = settings.roomNotice !== false;
   $('roomPushToggle').checked = !!settings.roomPush;
   if (!$('roomPushToggle').disabled) roomPushNote(pushCan() ? '' : roomPushUnsupported());
@@ -3083,6 +3166,147 @@ $('cueFlashToggle').addEventListener('change', () => {
   if (!settings.cueFlash && remix) for (const e of remix.entities) { e.flashAt = 0; e.leafFlash = []; }
   view.dirty = true;
 });
+// チャットの音（v1.57.0）：みんなで編集の部屋で、ほかの人のチャットが届いたら鳴らす。はじめは鳴らさない（本人の希望）。
+// 設定で、短い機械音や、リズム天国の効果音（ミニゲームを選んでから、そのゲームの効果音を選ぶ）にできる。
+// settings.chatSound：なし（鳴らさない）・'beep'・'rh:<効果音の ID>'。settings.chatSoundGame：選んだミニゲーム（設定の画面で出し直すため）
+const CHAT_SOUND_GAP_MS = 800; // 続けて届いたときは、これより短い間には鳴らさない
+const CHAT_SOUND_MAX_S = 3; // 長い効果音は 3 秒で止める
+let chatSoundAt = 0;
+const chatSoundId = () => (typeof settings.chatSound === 'string' && settings.chatSound.startsWith('rh:') ? settings.chatSound.slice(3) : null);
+// リズム天国の効果音の音を読む（読めなければ null）
+async function chatSoundBuffer(id) {
+  const db = remix?.db;
+  if (!db || !id) return null;
+  try {
+    await db.ensureAll([id]);
+    const o = db.get(id);
+    if (!o || (o.type || 'cue') !== 'cue') return null;
+    const url = db.soundUrl(o);
+    if (!engine.buffers.get(url)) await engine.loadSounds([url], db);
+    return engine.buffers.get(url) || null;
+  } catch (_) { return null; }
+}
+function chatBeep(ctx) {
+  const t0 = ctx.currentTime + 0.01;
+  for (const [f, dt] of [[1046.5, 0], [1568, 0.09]]) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'sine';
+    o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t0 + dt);
+    g.gain.exponentialRampToValueAtTime(0.25, t0 + dt + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dt + 0.12);
+    o.connect(g);
+    g.connect(engine.master);
+    o.start(t0 + dt);
+    o.stop(t0 + dt + 0.13);
+  }
+}
+// trial：設定の画面で試しに鳴らす（押したときなので、音を使えるようにしてから鳴らす）
+async function playChatSound(trial = false) {
+  const v = settings.chatSound || 'off';
+  if (v === 'off') return;
+  if (!trial) {
+    const now = performance.now();
+    if (now - chatSoundAt < CHAT_SOUND_GAP_MS) return;
+    chatSoundAt = now;
+  }
+  if (trial) engine.unlock();
+  const ctx = trial ? engine.context : engine.ctx;
+  if (!ctx || (!trial && ctx.state !== 'running')) return;
+  if (trial) { try { await ctx.resume(); } catch (_) { /* そのまま */ } }
+  const id = chatSoundId();
+  if (!id) { chatBeep(ctx); return; }
+  const buf = await chatSoundBuffer(id);
+  if (!buf) { if (trial) toast(t('この効果音を読み込めませんでした'), 2500); return; }
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  const g = ctx.createGain();
+  src.connect(g);
+  g.connect(engine.master);
+  const t0 = ctx.currentTime + 0.01;
+  src.start(t0);
+  if (buf.duration > CHAT_SOUND_MAX_S) {
+    g.gain.setValueAtTime(1, t0 + CHAT_SOUND_MAX_S - 0.3);
+    g.gain.linearRampToValueAtTime(0, t0 + CHAT_SOUND_MAX_S);
+    src.stop(t0 + CHAT_SOUND_MAX_S + 0.02);
+  }
+  src.onended = () => { try { g.disconnect(); } catch (_) { /* 済み */ } };
+}
+// 設定の画面：1 つ目の選ぶ欄は「機械音・鳴らさない・ミニゲーム」、ミニゲームを選んだら 2 つ目にそのゲームの効果音
+function fillChatSoundUi() {
+  const sel = $('chatSoundSel');
+  sel.textContent = '';
+  const add = (parent, value, text) => { const op = document.createElement('option'); op.value = value; op.textContent = text; parent.appendChild(op); return op; };
+  add(sel, 'off', t('鳴らさない'));
+  add(sel, 'beep', t('機械音'));
+  const grp = document.createElement('optgroup');
+  grp.label = t('リズム天国の効果音');
+  const lang = getLang();
+  const games = gamesIndex.filter((g) => !g.id.startsWith('special'))
+    .map((g) => ({ id: g.id, name: gname(g.name) }))
+    .sort((a, b) => a.name.localeCompare(b.name, lang));
+  for (const g of games) add(grp, `g:${g.id}`, g.name);
+  sel.appendChild(grp);
+  const id = chatSoundId();
+  const gid = id ? settings.chatSoundGame || id.split(/[_/]/)[0] : null;
+  sel.value = settings.chatSound === 'beep' ? 'beep' : gid && games.some((g) => g.id === gid) ? `g:${gid}` : 'off';
+  fillChatSoundCues(sel.value.startsWith('g:') ? sel.value.slice(2) : null, id);
+}
+let chatCueFill = 0;
+async function fillChatSoundCues(gid, pickId) {
+  const row = $('chatSoundCueRow');
+  const cue = $('chatSoundCue');
+  const my = ++chatCueFill;
+  row.hidden = !gid;
+  if (!gid) return null;
+  cue.textContent = '';
+  cue.disabled = true;
+  const wait = document.createElement('option');
+  wait.textContent = t('読み込み中…');
+  cue.appendChild(wait);
+  let game = null;
+  try { game = await remix.db.loadGame(gid); } catch (_) { /* 下で */ }
+  if (my !== chatCueFill) return null;
+  cue.textContent = '';
+  const objs = game ? listObjects(game.objects, (o) => (o.type || 'cue') === 'cue') : [];
+  for (const o of objs) {
+    const op = document.createElement('option');
+    op.value = o.id;
+    op.textContent = objName(o);
+    cue.appendChild(op);
+  }
+  cue.disabled = !objs.length;
+  if (!objs.length) { const op = document.createElement('option'); op.textContent = t('この効果音を読み込めませんでした'); cue.appendChild(op); return null; }
+  cue.value = pickId && objs.some((o) => o.id === pickId) ? pickId : objs[0].id;
+  return cue.value;
+}
+function setChatSound(v, gid) {
+  if (!v || v === 'off') delete settings.chatSound; else settings.chatSound = v;
+  if (gid) settings.chatSoundGame = gid; else delete settings.chatSoundGame;
+  saveSettings();
+}
+$('chatSoundSel').addEventListener('change', async () => {
+  const v = $('chatSoundSel').value;
+  if (!v.startsWith('g:')) {
+    fillChatSoundCues(null);
+    setChatSound(v);
+    if (v === 'beep') playChatSound(true);
+    return;
+  }
+  const gid = v.slice(2);
+  const id = await fillChatSoundCues(gid, null);
+  if ($('chatSoundSel').value !== v || !id) return;
+  setChatSound(`rh:${id}`, gid);
+  playChatSound(true);
+});
+$('chatSoundCue').addEventListener('change', () => {
+  const v = $('chatSoundSel').value;
+  if (!v.startsWith('g:') || !$('chatSoundCue').value) return;
+  setChatSound(`rh:${$('chatSoundCue').value}`, v.slice(2));
+  playChatSound(true);
+});
+$('chatSoundTry').innerHTML = PV_SVG;
+$('chatSoundTry').addEventListener('click', () => playChatSound(true));
 // 画面の遅れ（ワイヤレスイヤホン用）
 $('avDelay').addEventListener('input', () => { settings.avDelay = Number($('avDelay').value); $('avDelayVal').textContent = `${settings.avDelay}ms`; });
 $('avDelay').addEventListener('change', () => saveSettings());
@@ -7945,6 +8169,7 @@ const roomHandlers = {
   // チャット：畳んでいれば、「チャット」の横に届いた数を出す
   chat(m) {
     roomChatAdd(m);
+    if (m.id !== room.you?.id && typeof m.text === 'string') playChatSound(); // チャットの音（v1.57.0）
     if (!chatShown() && m.id !== room.you?.id) {
       room.unread++;
       renderRoomChatHead();
@@ -7954,6 +8179,7 @@ const roomHandlers = {
   },
   tr(m) { chatTrGot(m); },
   chatlog(list) {
+    if (chatSoundId()) chatSoundBuffer(chatSoundId()); // 部屋に入ったら、チャットの音を先に読んでおく
     room.chat = [];
     for (const m of list) roomChatAdd(m, true);
     renderRoomChat();
