@@ -4,6 +4,30 @@
 // 使う人に向けた短い言葉で書く。隠し機能は書かない
 export const CHANGELOG = [
   {
+    v: '1.57.2', date: '2027-01-02',
+    ja: [
+      "みんなで編集の「チャットの音」で、チャットが続けて届いたときも、1 つずつ音が鳴るようにしました。",
+    ],
+    en: [
+      "With \"Chat sound\" in co-editing rooms, a sound now plays for every message, even when several arrive in a row.",
+    ],
+    "zh-Hant": [
+      "共同編輯的「聊天的聲音」，現在即使聊天訊息接連傳來，也會每則都響一次。",
+    ],
+    ko: [
+      "함께 편집하기의 \"채팅 소리\"가, 채팅이 연달아 도착해도 하나씩 울리게 했어요.",
+    ],
+    es: [
+      "Con \"Sonido del chat\" en las salas de edición conjunta, ahora suena con cada mensaje, aunque lleguen varios seguidos.",
+    ],
+    fr: [
+      "Avec « Son du chat » dans les salons d'édition à plusieurs, un son retentit maintenant pour chaque message, même quand plusieurs arrivent à la suite.",
+    ],
+    de: [
+      "Mit „Chat-Ton“ in Räumen zum gemeinsamen Bearbeiten ertönt jetzt bei jeder Nachricht ein Ton, auch wenn mehrere direkt hintereinander ankommen.",
+    ],
+  },
+  {
     v: '1.57.1', date: '2027-01-02',
     ja: [
       "みんなで編集の「チャットの音」で、ゲームを選ぶ画面の「その他」と同じ音（カウントイン・Extra Sound Effects）も選べるようにしました。言葉ちがいで同じ名前のゲームは、名前のあとに言葉（English など）を出して見分けられるようにしました。",

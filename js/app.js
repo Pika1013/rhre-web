@@ -9,7 +9,7 @@ import { PLAYALONG_GAME_ID, PlayalongJudge, WINDOW } from './playalong.js?v=4';
 import { openCalibration } from './calib.js?v=42';
 import { openTapBeats, alignLabel } from './tapbeats.js?v=40';
 import { canRenderFast, canRecord, renderVideoFast, recordVideoRealtime, makeVideoPreview } from './video.js?v=14';
-import { CHANGELOG } from './changelog.js?v=136';
+import { CHANGELOG } from './changelog.js?v=137';
 import { GAME_NAMES_JA } from './gamenames.js?v=2';
 import { RoomClient, newRoomCode, cleanRoomCode, isRoomCode, PEER_COLORS } from './room.js?v=18';
 import { SongShare, songHash, canShareSongs } from './songshare.js?v=11';
@@ -20,7 +20,7 @@ import { DISPLAY_GAME_ID, DISPLAY_TYPE, DISPLAY_KEY, displayOf } from './gamedis
 // みんなで編集のリンク（?room=合言葉）で開いたときの合言葉。iPhone の「ホーム画面に追加」の案内にも出す
 const LINK_ROOM = (() => { const c = cleanRoomCode(new URLSearchParams(location.search).get('room')); return isRoomCode(c) ? c : ''; })();
 
-const VERSION = '1.57.1';
+const VERSION = '1.57.2';
 const t2 = t; // ループの変数名 t と重ならないように
 const CUSTOM_GAME_ID = 'custom_web';
 // チャットを別のウィンドウに出している間（chatPip）は、そのウィンドウの中の要素も探す
@@ -3169,9 +3169,7 @@ $('cueFlashToggle').addEventListener('change', () => {
 // チャットの音（v1.57.0）：みんなで編集の部屋で、ほかの人のチャットが届いたら鳴らす。はじめは鳴らさない（本人の希望）。
 // 設定で、短い機械音や、リズム天国の効果音（ミニゲームを選んでから、そのゲームの効果音を選ぶ）にできる。
 // settings.chatSound：なし（鳴らさない）・'beep'・'rh:<効果音の ID>'。settings.chatSoundGame：選んだミニゲーム（設定の画面で出し直すため）
-const CHAT_SOUND_GAP_MS = 800; // 続けて届いたときは、これより短い間には鳴らさない
 const CHAT_SOUND_MAX_S = 3; // 長い効果音は 3 秒で止める
-let chatSoundAt = 0;
 const chatSoundId = () => (typeof settings.chatSound === 'string' && settings.chatSound.startsWith('rh:') ? settings.chatSound.slice(3) : null);
 // リズム天国の効果音の音を読む（読めなければ null）
 async function chatSoundBuffer(id) {
@@ -3205,11 +3203,7 @@ function chatBeep(ctx) {
 async function playChatSound(trial = false) {
   const v = settings.chatSound || 'off';
   if (v === 'off') return;
-  if (!trial) {
-    const now = performance.now();
-    if (now - chatSoundAt < CHAT_SOUND_GAP_MS) return;
-    chatSoundAt = now;
-  }
+  // 続けて届いても、1 つずつ鳴らす（v1.57.2、本人「0.8秒に一回ってやつ無くして」）
   if (trial) engine.unlock();
   const ctx = trial ? engine.context : engine.ctx;
   if (!ctx || (!trial && ctx.state !== 'running')) return;
